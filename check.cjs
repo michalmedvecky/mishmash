@@ -4,14 +4,14 @@ const els={},frames=[]
 function el(id){
  return els[id]??={clientWidth:1000,clientHeight:535,style:{},setAttribute(k,v){this[k]=v},append(n){els[n.id]=n},showModal(){},close(){}}
 }
-const ctx=vm.createContext({document:{getElementById:el,createElement:()=>el(Math.random())},window:{addEventListener(){}},localStorage:{},requestAnimationFrame:f=>frames.push(f),setTimeout(){}})
+const ctx=vm.createContext({URLSearchParams,document:{getElementById:el,createElement:()=>el(Math.random())},window:{addEventListener(){}},localStorage:{},requestAnimationFrame:f=>frames.push(f),setTimeout(){}})
 const run=s=>vm.runInContext(s,ctx)
 run(script)
 if(process.argv[2])fs.writeFileSync(process.argv[2],'<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="535" viewBox="'+els.scene.viewBox+'"><rect width="100%" height="100%" fill="#a3e6f4"/>'+els.scene.innerHTML+'</svg>')
-function play(){
+function play(read=run){
  els.go.onclick()
  for(let n=0;frames.length&&n<500;n++)frames.shift()(n*16)
- assert.equal(run('flying'),false)
+ assert.equal(read('flying'),false)
 }
 play()
 assert.equal(run('won'),false)
@@ -69,3 +69,28 @@ const legacy=reload(JSON.stringify({level:2,log:[{key:'1',hits:[]}]}))
 assert.equal(legacy('level'),2)
 assert.equal(legacy('log.length'),1)
 assert.equal(legacy('free'),false)
+
+const successes=[]
+for(const [task,target,partId] of [['A','0.68,105',1],['B','0.44,180',5]]){
+ const test=vm.createContext({...ctx,window:{...ctx.window,location:{search:'?pilot='+task}},
+   get localStorage(){throw Error('Pilot nesmí používat deník')}})
+ vm.runInContext(script,test)
+ const value=expr=>vm.runInContext(expr,test)
+ assert.equal(value('goal().join()'),target)
+ assert.ok(els.book.hidden&&els.help.hidden)
+ for(const i of [0,partId])els['p'+i].onclick()
+ play(value)
+ assert.equal(value('won'),true)
+ assert.equal(els.go.textContent,'▶ Letět!')
+ assert.doesNotMatch(els.tip.textContent,/zkus|další/i)
+ els['p'+partId].onclick()
+ play(value)
+ assert.equal(value('won'),false)
+ assert.equal(value('goal().join()'),target)
+ assert.equal(value('log.length'),0)
+ const hits=value('Array.from({length:64},(_,i)=>items.map((_,j)=>j).filter(j=>i>>j&1)).filter(k=>k.length<=3 && simulate(k,goal()).hit).map(k=>k.join(""))')
+ assert.equal(hits.length,7)
+ assert.ok(hits.every(k=>k.length>=2))
+ successes.push(hits)
+}
+assert.equal(successes[0].filter(k=>successes[1].includes(k)).length,1)

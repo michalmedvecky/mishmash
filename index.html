@@ -31,7 +31,7 @@ header{flex-wrap:wrap;gap:8px;padding:10px 4% 0}#mission{order:3;width:100%}foot
 @media(max-height:520px){header{padding:4px 2%}header button,#mission{padding:5px 10px}.logo{font-size:25px}footer{padding:6px 2% 9px}.part{width:10vw;border-radius:12px;font-size:11px;padding:0 0 2px}.part svg{height:10vh}#go{min-height:38px;padding:9px}#tip{padding:3px 10px}}
 @media(max-width:365px){header{padding-inline:2%}.logo{font-size:20px}nav{gap:5px}nav button{padding-inline:8px}}
 </style>
-<header><a class="logo" style="text-decoration:none" href="demo/index.html" aria-label="Otevřít 3D dílnu">MISH<span>MASH</span> <small style="font-size:.52em">3D ↗</small></a><div id="mission"></div><nav><button id="book" aria-label="Deník pokusů"></button><button id="sound" aria-label="Zvuk">♫</button><button id="help" aria-label="Nápověda">?</button></nav></header>
+<header><a id="logo" class="logo" style="text-decoration:none" href="demo/index.html" aria-label="Otevřít 3D dílnu">MISH<span>MASH</span> <small style="font-size:.52em">3D ↗</small></a><div id="mission"></div><nav><button id="book" aria-label="Deník pokusů"></button><button id="sound" aria-label="Zvuk">♫</button><button id="help" aria-label="Nápověda">?</button></nav></header>
 <main><svg id="scene" xmlns="http://www.w3.org/2000/svg"></svg><div id="tip" role="status"></div></main>
 <footer><div id="parts"></div><div class="row"><button id="clear" aria-label="Sundat výbavu">↺</button><button id="go">▶ Letět!</button></div></footer>
 <dialog id="panel"><div id="info"></div><form method="dialog"><button>Zpátky do hry</button></form></dialog>
@@ -39,9 +39,17 @@ header{flex-wrap:wrap;gap:8px;padding:10px 4% 0}#mission{order:3;width:100%}foot
 <script>
 const $=id=>document.getElementById(id)
 let level=0,kit=[],log=[],flying=false,won=false,audio,mute=false,trail=[],free=false
+// Two isolated tasks for observation. No journal, progression or strategy prompts.
+const task=new URLSearchParams(window.location?.search).get('pilot')
+const pilot=task==='A'||task==='B'
+const pilotTarget=task==='B'?[.44,180]:levels[0]
+if(pilot){
+ $('book').hidden=$('help').hidden=true
+ $('logo').outerHTML='<div class="logo">MISH<span>MASH</span></div>'
+}
 let custom=[.65,120]
 try{
- const saved=JSON.parse(localStorage.mish1)
+ const saved=!pilot&&JSON.parse(localStorage.mish1)
  if(saved){
  if(Number.isInteger(saved.level)&&levels[saved.level])level=saved.level
  if(Array.isArray(saved.log))log=saved.log
@@ -49,7 +57,7 @@ try{
  if(Array.isArray(saved.custom)&&saved.custom.length===2&&saved.custom.every(Number.isFinite))custom=saved.custom
  }
 }catch{}
-function save(){try{localStorage.mish1=JSON.stringify({level,log,free,custom})}catch{}}
+function save(){if(pilot)return;try{localStorage.mish1=JSON.stringify({level,log,free,custom})}catch{}}
 function chime(n){
  if(mute)return
  try{audio??=new AudioContext();audio.resume();let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
@@ -116,11 +124,11 @@ function celebrate(){
  $('fx').innerHTML=Array.from({length:24},(_,i)=>group(pos(goal()[0]*700,Y(goal()[1]),S)+' rotate('+i*15+')','<rect width="6" height="10" rx="2" fill="'+items[i%6][2]+'"><animate attributeName="y" from="22" to="105" dur=".75s" fill="freeze"/><animate attributeName="opacity" from="1" to="0" dur=".75s" fill="freeze"/></rect>')).join('')
 }
 const note=t=>$('tip').textContent=t
-let goal=()=>free?custom:levels[level]
+let goal=()=>pilot?pilotTarget:free?custom:levels[level]
 function sync(){
- $('mission').textContent=free?'Volný let · Klepni do nebe':(level+1)+' / 6  ·  '+(level===3?'Chyť jablko s kamenem!':'Chyť s Mimem jablko!')
+ $('mission').textContent=pilot?'Chyť s Mimem jablko!':free?'Volný let · Klepni do nebe':(level+1)+' / 6  ·  '+(level===3?'Chyť jablko s kamenem!':'Chyť s Mimem jablko!')
  $('book').textContent='▤  '+log.length
- $('go').textContent=won&&!free?(level===5?'Volný let ➜':'Další ➜'):'▶ Letět!'
+ $('go').textContent=won&&!free&&!pilot?(level===5?'Volný let ➜':'Další ➜'):'▶ Letět!'
  $('go').disabled=flying
  $('clear').disabled=flying
  items.forEach((v,i)=>{
@@ -136,7 +144,7 @@ function toggle(i){
  else if(kit.length===3)return note('Už máš tři díly. Klepnutím jeden sundej.')
  else kit.push(i)
  won=false;chime(330+i*55)
- update(kit.includes(i)?items[i][1]:'Co zkusíš místo toho?')
+ update(pilot?kit.map(n=>items[n][0]).join(' + ')||'Bez výbavy':kit.includes(i)?items[i][1]:'Co zkusíš místo toho?')
 }
 items.forEach(([name],i)=>{
  let el=document.createElement('button')
@@ -167,7 +175,7 @@ items.forEach(([name],i)=>{
 })
 function launch(){
  if(flying)return
- if(won&&!free){
+ if(won&&!free&&!pilot){
  if(level===5)free=true
  else level++
  save();trail=[];won=false;kit=[]
@@ -184,6 +192,12 @@ function launch(){
  $('hero').setAttribute('transform',pos(X(x),Math.max(30*S,Y(y)),S)+' rotate('+Math.min(50,(idx/points.length-.4)*65)+')')
  if(idx<points.length-1)return requestAnimationFrame(frame)
  trail=points.filter((_,i)=>i%14===0)
+ if(pilot){
+ flying=false;won=hit
+ chime(hit?660:210)
+ update(hit?'Mňam! Jablko je tvoje.':'Tentokrát Mimo jablko minul.')
+ return
+ }
  let key=kit.slice().sort().join('')
  let entry=log.find(e=>e.key===key)
  if(!entry){entry={key,hits:[]};log.push(entry)}
@@ -231,5 +245,5 @@ $('book').onclick=()=>{
  })
 }
 window.addEventListener('resize',render)
-update(free?'Klepni do nebe a přesuň jablko.':'Klepni na díly dole a vybav Mima na let!')
+update(pilot?'Vyber až tři díly a klepni na Letět.':free?'Klepni do nebe a přesuň jablko.':'Klepni na díly dole a vybav Mima na let!')
 </script></html>

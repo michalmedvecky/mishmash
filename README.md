@@ -1,6 +1,22 @@
-# MishMash – Létající dílna
+# MishMash · Deset her na zkoušení
 
-Otevři index.html v prohlížeči. Hra funguje offline bez instalace, externích služeb a měření návštěvnosti. Pro ukládání deníku, aktuální výzvy, režimu a polohy jablka ve volném letu používá localStorage, pokud je dostupné. Na souborových URL závisí trvalost úložiště na prohlížeči.
+V kořeni projektu spusť `python3 -m http.server 8197 --bind 127.0.0.1` a otevři [rozcestník](http://127.0.0.1:8197/). Moduly potřebují HTTP. Hry fungují bez externích služeb a instalace balíčků. Každá nabízí tři úlohy se společným ovládáním a volitelným tipem. Nejdřív zkoušíme hry sami.
+
+[Přehled pokusů](http://127.0.0.1:8197/#stats) umožňuje začít novou sérii, porovnat výsledky, stáhnout JSON a smazat všechny série hřiště. Záznamy jsou místní v localStorage pod klíčem `mishmash.play.v1`, bez účtu či jména. Při blokovaném úložišti zůstanou v paměti do obnovení stránky. Mezi prohlížeči se nesynchronizují.
+
+[Mapa dovedností, katalog her a pravidla měření](pilot/README.md)
+
+## Ověření hřiště
+
+Při běžícím serveru spusť `node check-games.cjs`. Vyžaduje Playwright a jeho Chromium, pro systémový Chrome nastav `CHROME_CHANNEL=chrome`. Volitelný první argument určuje URL rozcestníku. Test se spouští v čistém profilu a kontroluje všech třicet úloh, porovnání pokusů, oddělení sérií, export a smazání zkušebních výsledků.
+
+## Hosting
+
+Vystav `index.html`, `dilna.html`, `workshop.js` a adresáře `games/`, `demo/`. Dockerfile používá neprivilegovaný nginx na portu 8080.
+
+## Původní Létající dílna
+
+[Samostatný prototyp](http://127.0.0.1:8197/dilna.html) má šest výzev, vlastní deník a volný let. Nesdílí měření s rozcestníkem. Staré odkazy `?pilot=A` a `?pilot=B` stále vedou na samostatné úlohy bez ukládání.
 
 Vyber až tři díly, spusť let a sleduj tečkovanou stopu. Ve čtvrté výzvě musí Mimo nést kámen. V nabídce ? lze kdykoli přepnout do volného letu. Deník obnoví vybavení klepnutím na pokus.
 
@@ -8,17 +24,9 @@ Vyber až tři díly, spusť let a sleduj tečkovanou stopu. Ve čtvrté výzvě
 
 Spusť `node check.cjs` s Node 20+. Test prověří všech 42 výběrů v každé výzvě, první neúspěch a průchod až do volného letu pomocí náhradního DOM. Kontroluje i přetažení dílů, obnovení volného letu a načtení staršího deníku. Nenahrazuje test na dotykovém zařízení.
 
-## První zkouška s dětmi
-
-Začni [plánem pilotu, mapou dovedností a katalogem deseti her](pilot/README.md). [Úloha A](http://127.0.0.1:8197/?pilot=A) a [úloha B](http://127.0.0.1:8197/?pilot=B) jsou samostatné varianty bez deníku a rad k řešení. [Pozorovací list](pilot/list.html) je určený k vytištění. Server spustíš příkazem níže.
-
-## Hosting
-
-Soubory pro statický hosting jsou uvedené níže. Volitelný Dockerfile používá neprivilegovaný nginx na portu 8080. Nevyžaduje serverové úložiště.
-
 ## 3D ukázka
 
-V kořeni projektu spusť `python3 -m http.server 8197 --bind 127.0.0.1` a otevři [Nebeskou dílnu](http://127.0.0.1:8197/demo/). Vyžaduje WebGL 2 a HTTP kvůli modulům. Kamera se dá přepnout i během letu. Vybavení měníš klepnutím. Let zůstává v jedné rovině, vyhodnocení zásahu a všech šest výzev sdílí obě verze v `workshop.js`. Deník a volný režim jsou zatím pouze v původní dílně. Pro statický hosting zkopíruj `index.html`, `workshop.js` a adresář `demo/`. Three.js 0.169.0 je přibalený s licencí v `demo/vendor/`.
+V kořeni projektu spusť `python3 -m http.server 8197 --bind 127.0.0.1` a otevři [Nebeskou dílnu](http://127.0.0.1:8197/demo/). Vyžaduje WebGL 2 a HTTP kvůli modulům. Kamera se dá přepnout i během letu. Vybavení měníš klepnutím. Let zůstává v jedné rovině, vyhodnocení zásahu a všech šest výzev sdílí obě verze v `workshop.js`. Deník a volný režim jsou zatím pouze v původní dílně. Three.js 0.169.0 je přibalený s licencí v `demo/vendor/`.
 
 Volitelný test `node check-3d.cjs` potřebuje běžící server, Playwright a jeho Chromium. Pro systémový Chrome nastav `CHROME_CHANNEL=chrome`. Jako argument můžeš předat jinou URL ukázky. Test přepíná kameru, ověří neúspěšný pokus, všech šest úspěchů a návrat do původní hry.
 

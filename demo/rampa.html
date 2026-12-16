@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="cs">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <link rel="icon" href="data:," />
+  <title>Mimo · Na startu</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #94cde2;
+      font: 650 clamp(13px, 1.3vw, 17px) system-ui;
+      color: #fff4d8;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100dvh;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas:active {
+      cursor: grabbing;
+    }
+    header,
+    footer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2.5%;
+      pointer-events: none;
+    }
+    header {
+      top: max(2.5%, env(safe-area-inset-top));
+    }
+    footer {
+      bottom: max(3%, env(safe-area-inset-bottom));
+      justify-content: center;
+      gap: 8px;
+    }
+    nav,
+    a,
+    button {
+      font: inherit;
+      color: inherit;
+      pointer-events: auto;
+      border-radius: 20px;
+    }
+    nav,
+    a {
+      display: flex;
+      background: linear-gradient(#173e48f5, #0a2733fb);
+      border: 1px solid #ffdc92;
+      box-shadow: 0 3px 12px #29160255;
+      padding: 4px;
+    }
+    button,
+    a {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0.65em 1em;
+      text-decoration: none;
+    }
+    button[aria-pressed='true'],
+    a {
+      background: linear-gradient(#ffe49b, #ffae31);
+      color: #472302;
+      box-shadow: inset 0 -2px #ad651d;
+    }
+    h1 {
+      font:
+        bold clamp(18px, 2.2vw, 32px) Georgia,
+        serif;
+      text-shadow: 0 2px 6px #331e0a;
+      margin: 0;
+    }
+    #tip {
+      position: absolute;
+      top: 6%;
+      width: 100%;
+      text-align: center;
+      pointer-events: none;
+      text-shadow: 0 1px 5px #000;
+      transition: opacity 0.5s;
+    }
+    @media (max-width: 500px) {
+      button {
+        padding: 0.75em 0.64em;
+      }
+      footer {
+        gap: 4px;
+      }
+    }
+    @media (max-width: 720px) {
+      #tip {
+        top: 12%;
+      }
+    }
+  </style>
+  <canvas aria-label="Mimo na startovní rampě"></canvas>
+  <header>
+    <h1>Zlatý průsmyk</h1>
+    <a href="./index.html">Do hry →</a>
+  </header>
+  <div id="tip">Táhni pro otočení</div>
+  <footer>
+    <nav aria-label="Pohled"><button id="front">Zepředu</button><button id="back">Zezadu</button></nav>
+    <nav><button id="wings" aria-pressed="false">Křídla</button></nav>
+    <nav aria-label="Přiblížení">
+      <button id="out" aria-label="Oddálit">−</button><button id="in" aria-label="Přiblížit">+</button>
+    </nav>
+  </footer>
+  <script type="module" src="rampa.js"></script>
+</html>

@@ -193,3 +193,17 @@ button:disabled {
     padding: 6px;
   }
 }
+@media (max-width: 750px) {
+  header .svit {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  header {
+    gap: 3px;
+  }
+  header a,
+  nav button {
+    padding: 7px;
+  }
+}

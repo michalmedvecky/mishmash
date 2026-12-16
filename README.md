@@ -23,3 +23,7 @@ V kořeni projektu spusť `python3 -m http.server 8197 --bind 127.0.0.1` a otev�
 Volitelný test `node check-3d.cjs` potřebuje běžící server, Playwright a jeho Chromium. Pro systémový Chrome nastav `CHROME_CHANNEL=chrome`. Jako argument můžeš předat jinou URL ukázky. Test přepíná kameru, ověří neúspěšný pokus, všech šest úspěchů a návrat do původní hry.
 
 [Zlatý průsmyk](http://127.0.0.1:8197/demo/svit/) je samostatná malovaná scéna s nastavitelnou silou odrazu. Má vlastní krátký let a nemění deník.
+
+## Mimo na rampě
+
+[Prohlídka 360°](http://127.0.0.1:8197/demo/rampa.html) používá stejné modely jako 3D dílna. Kameru otočíš tahem a přiblížíš kolečkem, dvěma prsty nebo tlačítky. Tlačítko Křídla přepíná jejich rozevření. Obloha a vzdálené ostrovy v prohlídce tvoří panoramatické pozadí. Postava, výstroj a rampa mají vlastní geometrii.

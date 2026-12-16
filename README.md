@@ -10,7 +10,7 @@ Spusť `node check.cjs` s Node 20+. Test prověří všech 42 výběrů v každ�
 
 ## První zkouška s dětmi
 
-Nech dítě chvíli hrát bez rad. Sleduj, co udělá po prvním neúspěchu. Po prvním úspěchu nabídni možnost skončit. Pokud pokračuje, zeptej se, co se podle něj změní výměnou jednoho dílu. Zaznamenej si, jestli samo zkusí jinou sestavu i po úspěchu.
+Začni [plánem pilotu, mapou dovedností a katalogem deseti her](pilot/README.md). [Úloha A](http://127.0.0.1:8197/?pilot=A) a [úloha B](http://127.0.0.1:8197/?pilot=B) jsou samostatné varianty bez deníku a rad k řešení. [Pozorovací list](pilot/list.html) je určený k vytištění. Server spustíš příkazem níže.
 
 ## Hosting
 

@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
-const script=fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0]
+const script=fs.readFileSync('workshop.js','utf8')+'\n'+fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0]
 const els={},frames=[]
 function el(id){
  return els[id]??={clientWidth:1000,clientHeight:535,style:{},setAttribute(k,v){this[k]=v},append(n){els[n.id]=n},showModal(){},close(){}}
@@ -16,7 +16,7 @@ function play(){
 play()
 assert.equal(run('won'),false)
 for(let i=0;i<6;i++){
- const sets=run('Array.from({length:64},(_,i)=>items.map((_,j)=>j).filter(j=>i>>j&1)).filter(k=>k.length<=3 && simulate(k,goal()).hit)')
+ const sets=run('Array.from({length:64},(_,i)=>items.map((_,j)=>j).filter(j=>i>>j&1)).filter(k=>k.length<=3 && simulate(k,goal(),level===3).hit)')
  console.log('Challenge',i+1,sets.length,'solutions')
  assert.ok(sets.length>=2)
  sets[0].forEach(n=>els['p'+n].onclick())

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><title>MishMash · Nebeská dílna</title>
+<link rel="stylesheet" href="style.css">
+<canvas id="sky" aria-label="Mimo na startovní rampě"></canvas>
+<header>
+ <a href="../index.html" aria-label="Zpět do původní dílny">‹ 2D</a>
+ <div id="mission"></div>
+ <nav aria-label="Kamera"><button id="side">Z boku</button><button id="rear">Za Mimem</button></nav>
+</header>
+<footer>
+ <div id="tip" role="status">Chystám start…</div>
+ <div class="tray"><div id="parts"></div><button id="go" disabled>Letět ▶</button></div>
+</footer>
+<script src="../workshop.js"></script>
+<script type="module" src="main.js"></script>
+</html>

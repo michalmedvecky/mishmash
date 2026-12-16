@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
-const script=fs.readFileSync('workshop.js','utf8')+'\n'+fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0]
+const script=fs.readFileSync('workshop.js','utf8')+'\n'+fs.readFileSync('dilna.html','utf8').split('<script>')[1].split('</script>')[0]
 const els={},frames=[]
 function el(id){
  return els[id]??={clientWidth:1000,clientHeight:535,style:{},setAttribute(k,v){this[k]=v},append(n){els[n.id]=n},showModal(){},close(){}}

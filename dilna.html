@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><title>MishMash · Létající dílna</title>
+<style>
+*{box-sizing:border-box;touch-action:manipulation}
+body{margin:0;height:100dvh;background:#9be7f6;color:#193954;display:flex;flex-direction:column;overflow:hidden;font:800 clamp(14px,1.65vw,20px) ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;user-select:none}
+button{color:inherit;font:inherit;cursor:pointer;border:none;background:#fffdf1;border-radius:20px;box-shadow:0 4px #20546e42;transition:transform .13s;padding:9px 14px}
+button:active{transform:translateY(3px)}button:disabled{cursor:default;opacity:.65}
+header,footer,nav,#parts,.row{display:flex;align-items:center;gap:10px}
+header{padding:14px 3%;justify-content:space-between;background:#73d3f6;z-index:1}
+.logo{font-size:clamp(24px,3.8vw,52px);letter-spacing:-.07em;font-weight:1000;color:white;transform:rotate(-4deg);line-height:1;text-shadow:0 .09em #27537c;-webkit-text-stroke:.08em #27537c;paint-order:stroke fill}
+.logo span{color:#ffdc52}header button{min-width:44px}
+#mission{background:#ffffffce;padding:9px 18px;border-radius:30px;text-align:center}
+main{flex:1;min-height:0;position:relative;background:linear-gradient(#73d3f6,#dcfaef 67%,#9ddbe7);touch-action:none}
+#scene{width:100%;height:100%;display:block;touch-action:none}
+#tip{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);background:#143956e8;color:white;border-radius:18px;text-align:center;padding:8px 18px;width:max-content;max-width:96%;font-size:.87em;pointer-events:none}
+footer{justify-content:center;padding:13px 2% max(14px,env(safe-area-inset-bottom));background:#193850;border-top:5px solid #406785;gap:2vw}
+#parts{gap:clamp(4px,1vw,15px)}
+.part{position:relative;padding:3px 1px 6px;width:min(11vw,13vh,124px);font-size:clamp(12px,1.4vw,17px);border:3px solid white;background:linear-gradient(#e9faff,#bcdeed);box-shadow:0 5px #739bb4;touch-action:none}
+.part svg{width:78%;display:block;margin:auto;pointer-events:none}
+.part[aria-pressed=true]{border-color:#ffde59;background:#fff3ae;box-shadow:0 5px #d79124;transform:translateY(-5px)}
+.part[aria-pressed=true]:after{content:'✓';position:absolute;right:-5px;top:-7px;background:#ffda35;border-radius:50%;width:1.55em;line-height:1.55em}
+#go{background:#ffcf39;box-shadow:0 6px #dd8029,inset 0 3px #ffe890;font-size:1.22em;font-weight:950;min-height:56px;padding:12px 20px;white-space:nowrap}
+#clear{background:#315571;color:white;font-size:1.35em}
+dialog{background:#fffcef;color:inherit;border:4px solid white;border-radius:26px;width:min(460px,94%);font-size:16px;box-shadow:0 10px 40px #17395166}dialog::backdrop{background:#11335388}dialog button{background:#c9eff6;margin:4px}h2{margin:6px 0 14px}p{font-weight:550}#entries{max-height:42vh;overflow:auto}#entries button{display:block;width:95%;text-align:left;font-size:14px}
+@media(max-width:680px) and (orientation:portrait){
+header{flex-wrap:wrap;gap:8px;padding:10px 4% 0}#mission{order:3;width:100%}footer{flex-wrap:wrap;gap:12px}.part{width:15vw;border-radius:14px;font-size:clamp(10px,2.95vw,15px)}#go{min-height:42px;padding:9px 44px}#clear{padding:6px 16px}
+}
+@media(max-height:520px){header{padding:4px 2%}header button,#mission{padding:5px 10px}.logo{font-size:25px}footer{padding:6px 2% 9px}.part{width:10vw;border-radius:12px;font-size:11px;padding:0 0 2px}.part svg{height:10vh}#go{min-height:38px;padding:9px}#tip{padding:3px 10px}}
+@media(max-width:365px){header{padding-inline:2%}.logo{font-size:20px}nav{gap:5px}nav button{padding-inline:8px}}
+</style>
+<header><a id="logo" class="logo" style="text-decoration:none" href="demo/index.html" aria-label="Otevřít 3D dílnu">MISH<span>MASH</span> <small style="font-size:.52em">3D ↗</small></a><div id="mission"></div><nav><button id="book" aria-label="Deník pokusů"></button><button id="sound" aria-label="Zvuk">♫</button><button id="help" aria-label="Nápověda">?</button></nav></header>
+<main><svg id="scene" xmlns="http://www.w3.org/2000/svg"></svg><div id="tip" role="status"></div></main>
+<footer><div id="parts"></div><div class="row"><button id="clear" aria-label="Sundat výbavu">↺</button><button id="go">▶ Letět!</button></div></footer>
+<dialog id="panel"><div id="info"></div><form method="dialog"><button>Zpátky do hry</button></form></dialog>
+<script src="workshop.js"></script>
+<script>
+const $=id=>document.getElementById(id)
+let level=0,kit=[],log=[],flying=false,won=false,audio,mute=false,trail=[],free=false
+// Two isolated tasks for observation. No journal, progression or strategy prompts.
+const task=new URLSearchParams(window.location?.search).get('pilot')
+const pilot=task==='A'||task==='B'
+const pilotTarget=task==='B'?[.44,180]:levels[0]
+if(pilot){
+ $('book').hidden=$('help').hidden=true
+ $('logo').outerHTML='<div class="logo">MISH<span>MASH</span></div>'
+}
+let custom=[.65,120]
+try{
+ const saved=!pilot&&JSON.parse(localStorage.mish1)
+ if(saved){
+ if(Number.isInteger(saved.level)&&levels[saved.level])level=saved.level
+ if(Array.isArray(saved.log))log=saved.log
+ free=saved.free===true
+ if(Array.isArray(saved.custom)&&saved.custom.length===2&&saved.custom.every(Number.isFinite))custom=saved.custom
+ }
+}catch{}
+function save(){if(pilot)return;try{localStorage.mish1=JSON.stringify({level,log,free,custom})}catch{}}
+function chime(n){
+ if(mute)return
+ try{audio??=new AudioContext();audio.resume();let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
+ o.connect(g).connect(audio.destination);o.frequency.value=n;g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+.32);o.start();o.stop(t+.32)}catch{}
+}
+let H,S,X,Y
+const pos=(x,y,s=1)=>'translate('+x+' '+y+') scale('+s+')'
+const circle=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
+const group=(tf,body)=>'<g transform="'+tf+'">'+body+'</g>'
+function island(x,y,k){
+ let a='<path fill="#81526a" d="M-94 4L-80 46L-47 62L-34 90L-6 101L10 81L37 74L47 53L74 44L91 3Z"/><path fill="#aa6563" d="M-89 6L-74 41L-38 53L-28 84L-15 92L-3 49L28 37L43 8Z"/><path fill="#d58d68" d="M-84 6L-71 33L-39 40L-23 27L-1 35L20 12Z"/><path fill="#5a4567" d="M16 48L42 34L54 9L86 11L70 40L43 47L33 69L6 78Z"/>'
+ for(let i of [-65,53,70]){
+ a+=group(pos(i,4),'<path d="M0 0q-10 23 0 42t-3 25" stroke="#35836c" stroke-width="3" fill="none"/><path fill="#4cbc67" d="M-4 35q-17 -2 -12 -15q14 1 12 15M2 50q-1 -14 12 -16q0 12 -12 16M0 69q-12 -2 -11 -12q11 1 11 12"/>')
+ }
+ for(let i=-3;i<=3;i++)a+=circle(i*24,5,14+(i*i*3)%11,'#319365')
+ a+='<rect x="-98" y="-4" width="196" height="19" rx="9" fill="#6ccc47"/><rect x="-96" y="-5" width="192" height="10" rx="5" fill="#b5ec57"/>'
+ for(let i of [-80,-58,62,81]){
+ a+=group(pos(i,-3,i%3?.8:1),'<path d="M0 0q-15 0 -18 -14q12 1 16 9q-5 -14 4 -19q6 10 1 18q6 -9 14 -7q-4 13 -17 13" fill="#36a855"/>'+circle(1,-17,5,'#fff9d6')+circle(1,-17,2.4,'#ffb13c'))
+ }
+ return group(pos(x,y,k),a)
+}
+function landscape(){
+ let a=''
+ for(let i=0;i<10;i++){
+ let k=.4+i%4*.25
+ a+=group(pos((i*237)%790-40,H*(.12+(i*37%70)/100),k),'<g opacity=".57" fill="#fff"><rect x="-66" y="0" width="140" height="17" rx="9"/><circle cx="-25" cy="-1" r="20"/><circle cy="-11" r="28"/><circle cx="27" r="16"/></g>')
+ }
+ for(let j=0;j<2;j++)for(let i=0;i<9;i++){
+ let h=H*(.17+(i*37%27)/100-j*.09)
+ a+='<rect x="'+(i*98-80+j*25)+'" y="'+(H-h)+'" rx="55" width="118" height="'+(h+110)+'" fill="'+(j?'#89d4cf':'#b0e5df')+'"/>'
+ }
+ a+='<g opacity=".49">'+island(32,H*.37,S*.29)+island(368,H*.49,S*.21)+island(673,H*.27,S*.32)+'</g>'
+ for(let i=0;i<24;i++)a+=circle(i*34-30,H+12,24+i*13%36,'#d7f6f7')
+ return a
+}
+function mimo(){
+ let has=i=>kit.includes(i),b=has(5)?1.35:1
+ let a=has(2)?'<path stroke="#28425b" fill="none" stroke-width="2" d="M-12 -5L-28 -52"/>'+icon(2,-28-32*b,-46-58*b,64*b):''
+ if(has(3))a+=group('translate(-14 -14) scale(-.56 .56)',icon(3))
+ if(has(1))a+=group(pos(-35,3,b),'<animateTransform attributeName="transform" type="rotate" additive="sum" from="0" to="360" dur=".55s" repeatCount="indefinite"/>'+icon(1,-23,-23,46))
+ a+='<g stroke="#18425a" stroke-width="2.6" stroke-linejoin="round"><path fill="#168cab" d="M-14 11Q-30 30 -9 28L1 20L14 28Q30 27 16 11"/><path fill="#38d7cd" d="M-26 1Q-28 -10 -21 -16Q-31 -37 -15 -30L-6 -23Q3 -26 11 -22Q24 -37 23 -16Q34 -2 26 12Q18 25 -4 23Q-32 23 -26 1Z"/><path fill="#ff8751" d="M-21 -12L-48 -22L-39 -11L-49 -7L-23 -4Z"/></g><ellipse cx="4" cy="4" rx="21" ry="16" fill="#fff9df"/><path d="M-1 7q5 7 10 0" fill="none" stroke="#193650" stroke-linecap="round" stroke-width="2"/>'
+ for(let x of [-5,14])a+=circle(x,1,4.2,'#18374f')+circle(x+1,-.3,1.35,'white')+circle(x+(x<0?-5:5),7,3,'#ff9e92')
+ if(has(4))a+=icon(4,-35,5,27)
+ if(has(5))a+=icon(5,-9,-38,20)
+ return a
+}
+function render(){
+ let svg=$('scene')
+ H=700*svg.clientHeight/Math.max(1,svg.clientWidth);S=Math.max(.56,Math.min(1.48,H/370))
+ X=x=>126+x;Y=y=>H*(.733-y/390)
+ let [x,y]=goal(),tx=x*700,ty=Y(y)
+ svg.setAttribute('viewBox','0 0 700 '+H)
+ let a=landscape()+island(116,Y(0)+35*S,S)+island(tx,ty+56*S,.67*S)
+ a+=group(pos(126,Y(0)+32*S,S),'<ellipse rx="39" ry="5" fill="#27854d"/>'+(kit.includes(0)?icon(0,-29,-31,58):'<rect x="-35" y="-6" width="70" height="8" rx="4" fill="#915343"/>'))
+ a+='<g id="path">'+trail.map(([u,v])=>circle(X(u),Math.max(30*S,Y(v)),3*S,'#39799688')).join('')+'</g>'
+ a+='<g id="fruit" transform="'+pos(tx,ty,S)+'"><circle r="32" fill="#ffffbf" opacity=".45"/><circle r="27" stroke="white" fill="none" stroke-dasharray="3 5" stroke-width="2"/><g><animateTransform attributeName="transform" type="translate" values="0 -3;0 3;0 -3" dur="2s" repeatCount="indefinite"/><path d="M0 -9Q2 -32 18 -26Q15 -11 0 -9" fill="#5ac747" stroke="#276345" stroke-width="2"/><path d="M0 -8C-21 -23 -25 5 -10 17Q-5 21 0 18Q10 24 17 6Q24 -18 0 -8Z" fill="#ff4c54" stroke="#99294b" stroke-width="2.5"/>'+circle(-8,-2,4,'#ffbca2')+'</g></g>'
+ a+='<g id="hero" transform="'+pos(126,Y(0),S)+'"><g><animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0" dur="1.7s" repeatCount="indefinite"/>'+mimo()+'</g></g><g id="fx"></g>'
+ svg.innerHTML=a
+ if(won)celebrate()
+}
+function celebrate(){
+ $('fruit').style.display='none'
+ $('hero').setAttribute('transform',pos(goal()[0]*700,Y(goal()[1])+23*S,S))
+ $('fx').innerHTML=Array.from({length:24},(_,i)=>group(pos(goal()[0]*700,Y(goal()[1]),S)+' rotate('+i*15+')','<rect width="6" height="10" rx="2" fill="'+items[i%6][2]+'"><animate attributeName="y" from="22" to="105" dur=".75s" fill="freeze"/><animate attributeName="opacity" from="1" to="0" dur=".75s" fill="freeze"/></rect>')).join('')
+}
+const note=t=>$('tip').textContent=t
+let goal=()=>pilot?pilotTarget:free?custom:levels[level]
+function sync(){
+ $('mission').textContent=pilot?'Chyť s Mimem jablko!':free?'Volný let · Klepni do nebe':(level+1)+' / 6  ·  '+(level===3?'Chyť jablko s kamenem!':'Chyť s Mimem jablko!')
+ $('book').textContent='▤  '+log.length
+ $('go').textContent=won&&!free&&!pilot?(level===5?'Volný let ➜':'Další ➜'):'▶ Letět!'
+ $('go').disabled=flying
+ $('clear').disabled=flying
+ items.forEach((v,i)=>{
+ let el=$('p'+i)
+ el.setAttribute('aria-pressed',kit.includes(i))
+ el.disabled=flying
+ })
+}
+function update(t){sync();render();note(t)}
+function toggle(i){
+ if(flying)return
+ if(kit.includes(i))kit=kit.filter(n=>n!==i)
+ else if(kit.length===3)return note('Už máš tři díly. Klepnutím jeden sundej.')
+ else kit.push(i)
+ won=false;chime(330+i*55)
+ update(pilot?kit.map(n=>items[n][0]).join(' + ')||'Bez výbavy':kit.includes(i)?items[i][1]:'Co zkusíš místo toho?')
+}
+items.forEach(([name],i)=>{
+ let el=document.createElement('button')
+ el.id='p'+i;el.className='part'
+ el.innerHTML='<svg viewBox="0 0 100 100">'+icon(i)+'</svg>'+name
+ let ghost,dragged=false
+ el.onclick=e=>{if(!dragged||!e?.detail)toggle(i)}
+ el.onpointerdown=e=>{dragged=false;el.setPointerCapture(e.pointerId)}
+ el.onpointermove=e=>{
+ if(!el.hasPointerCapture(e.pointerId)||flying)return
+ if(!ghost&&e.clientY<el.getBoundingClientRect().top-5){
+ ghost=document.createElement('div')
+ ghost.innerHTML='<svg viewBox="0 0 100 100">'+icon(i)+'</svg>'
+ ghost.style.cssText='position:fixed;pointer-events:none;width:70px;z-index:5'
+ document.body.append(ghost)
+ }
+ if(ghost){ghost.style.left=e.clientX-35+'px';ghost.style.top=e.clientY-45+'px'}
+ }
+ el.onpointercancel=()=>{ghost?.remove();ghost=null}
+ el.onpointerup=e=>{
+ if(!ghost)return
+ ghost.remove();ghost=null
+ dragged=true
+ const r=$('scene').getBoundingClientRect()
+ if(e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top&&e.clientY<r.bottom&&!kit.includes(i))toggle(i)
+ }
+ $('parts').append(el)
+})
+function launch(){
+ if(flying)return
+ if(won&&!free&&!pilot){
+ if(level===5)free=true
+ else level++
+ save();trail=[];won=false;kit=[]
+ update(free?'Klepni do nebe a přesuň jablko.':'Kam až doletíš tentokrát?')
+ return
+ }
+ flying=true;won=false;sync();render();chime(490);note('Fííí!')
+ const {points,hit,hint}=simulate(kit,goal(),!free&&level===3)
+ let start,idx=0
+ function frame(t){
+ start??=t
+ idx=Math.min(points.length-1,Math.floor((t-start)*.19))
+ let [x,y]=points[idx]
+ $('hero').setAttribute('transform',pos(X(x),Math.max(30*S,Y(y)),S)+' rotate('+Math.min(50,(idx/points.length-.4)*65)+')')
+ if(idx<points.length-1)return requestAnimationFrame(frame)
+ trail=points.filter((_,i)=>i%14===0)
+ if(pilot){
+ flying=false;won=hit
+ chime(hit?660:210)
+ update(hit?'Mňam! Jablko je tvoje.':'Tentokrát Mimo jablko minul.')
+ return
+ }
+ let key=kit.slice().sort().join('')
+ let entry=log.find(e=>e.key===key)
+ if(!entry){entry={key,hits:[]};log.push(entry)}
+ if(hit&&!free&&!entry.hits.includes(level))entry.hits.push(level)
+ save();flying=false;won=hit
+ if(hit){
+ chime(660);setTimeout(()=>chime(880),130)
+ update(free?'Mňam! Přesuň jablko nebo změň výbavu.':level===5?'Všech šest jablek! Teď si můžeš vymyslet vlastní výzvu.':'Mňam! Zkus jinou sestavu, nebo pokračuj dál.')
+ }else{
+ chime(210);update(hint)
+ }
+ }
+ requestAnimationFrame(frame)
+}
+$('go').onclick=launch
+$('sound').onclick=()=>{mute=!mute;$('sound').textContent=mute?'×♫':'♫';chime(520)}
+$('clear').onclick=()=>{kit=[];won=false;trail=[];update('Vyber až tři díly a zkus letět.')}
+$('scene').onclick=e=>{
+ if(flying)return
+ let r=$('scene').getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height
+ if(free){
+ custom=[Math.max(.32,Math.min(.89,x)),Math.max(10,Math.min(236,(.733-y)*390))]
+ save();won=false;update('Zkus doletět k jablku. Klepnutím ho můžeš přesunout.')
+ }else if(x<.31&&y>.49&&!won)launch()
+}
+function panel(html){
+ if(flying)return false
+ $('info').innerHTML=html
+ $('panel').showModal()
+ return true
+}
+$('help').onclick=()=>{
+ if(!panel('<h2>Létající dílna</h2><p>Vyber až tři díly klepnutím nebo je přetáhni do nebe. Dalším klepnutím díl sundáš.</p><p>Stiskni Letět! Zkus chytit jablko. Tečky ukážou minulý let. Změň jeden díl a porovnej výsledek.</p><p>V deníku ▤ najdeš vyzkoušené sestavy. Ve volném letu si jablko umístíš kamkoli do nebe. Některá místa mohou být mimo dosah.</p><button id="mode">'+(free?'Zpět na výzvy':'Volný let')+'</button><button id="restart">Od první výzvy</button>'))return
+ function reset(){save();won=false;trail=[];$('panel').close();update(free?'Klepni do nebe a přesuň jablko.':'Vyber až tři díly a zkus letět.')}
+ $('mode').onclick=()=>{free=!free;reset()}
+ $('restart').onclick=()=>{free=false;level=0;kit=[];reset()}
+}
+$('book').onclick=()=>{
+ if(!panel('<h2>Deník pokusů</h2><p>'+(log.length?'Klepni na sestavu a vyzkoušej ji znovu. Hvězdy označují čísla splněných výzev.':'Po prvním letu se tu objeví tvoje sestava.')+'</p><div id="entries"></div>'))return
+ log.slice().reverse().forEach(e=>{
+ let b=document.createElement('button')
+ b.textContent=(Array.from(e.key,i=>items[i][0]).join(' + ')||'Bez výbavy')+e.hits.map(n=>' ★'+(n+1)).join('')
+ b.onclick=()=>{kit=Array.from(e.key,Number);won=false;$('panel').close();update('Sestava je připravená!')}
+ $('entries').append(b)
+ })
+}
+window.addEventListener('resize',render)
+update(pilot?'Vyber až tři díly a klepni na Letět.':free?'Klepni do nebe a přesuň jablko.':'Klepni na díly dole a vybav Mima na let!')
+</script></html>

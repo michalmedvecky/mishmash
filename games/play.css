@@ -1,0 +1,343 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color: #182f42;
+  background: #f9f6ec;
+  font:
+    600 16px/1.35 ui-rounded,
+    'Avenir Next',
+    system-ui,
+    sans-serif;
+}
+body {
+  margin: 0 auto;
+  width: min(1140px, 94%);
+  padding-bottom: 32px;
+}
+button,
+input,
+a,
+select {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+a {
+  text-decoration: none;
+}
+button,
+select,
+#nav,
+.action {
+  border: 1.5px solid #c0cfc9;
+  background: #fffefa;
+  padding: 9px 15px;
+  border-radius: 14px;
+  min-height: 44px;
+}
+button:active,
+.card:active {
+  transform: translateY(2px);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button[aria-pressed='true'],
+button.selected {
+  background: #ffdf72;
+  color: #182f42;
+  border-color: #80590e;
+}
+button.primary,
+.action {
+  background: #15384b;
+  color: white;
+  border: 0;
+  padding: 12px 24px;
+  font-weight: 800;
+}
+button.primary:hover,
+.action:hover {
+  background: #13675e;
+}
+button:hover,
+#nav:hover {
+  border-color: #14384e;
+}
+input[type='range'] {
+  accent-color: #147d72;
+  max-width: 70vw;
+}
+header,
+.line,
+.levels,
+.tools,
+.opts,
+#controls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+header,
+.line {
+  justify-content: space-between;
+}
+header {
+  padding: 21px 0 16px;
+  border-bottom: 1px solid #d5d9cd;
+}
+.brand {
+  font-size: clamp(23px, 3vw, 34px);
+  font-weight: 1000;
+  letter-spacing: -0.075em;
+  transform: rotate(-3deg);
+}
+.brand span {
+  color: #08796f;
+}
+#nav {
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1,
+h2 {
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+h1 {
+  font-size: clamp(27px, 4vw, 48px);
+}
+h2 {
+  font-size: clamp(19px, 2.4vw, 25px);
+}
+.intro {
+  padding: clamp(20px, 4vw, 42px) 0 24px;
+}
+.intro p,
+.fine {
+  color: #526372;
+  font-size: 15px;
+  margin-top: 8px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 18px 14px;
+}
+.card {
+  border-radius: 21px;
+  background: white;
+  box-shadow: 0 3px 0 #172f4217;
+  overflow: hidden;
+  transition: transform 0.15s;
+}
+.card svg {
+  display: block;
+  width: 100%;
+  background: var(--sky);
+}
+.card .label {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.card strong {
+  font-size: clamp(16px, 1.56vw, 19px);
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+.card small {
+  color: #526372;
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-4px);
+  }
+}
+.game {
+  max-width: 900px;
+  margin: auto;
+}
+.game h1 {
+  font-size: clamp(22px, 3vw, 32px);
+}
+.game .line {
+  padding: 14px 0 7px;
+}
+.levels a {
+  display: grid;
+  place-items: center;
+  background: white;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid #ccd4cc;
+}
+.levels a[aria-current] {
+  background: #15384b;
+  color: #fff;
+}
+#stage {
+  margin: 12px auto;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--sky);
+  max-width: min(100%, 103vh);
+}
+#stage > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: manipulation;
+}
+#controls {
+  justify-content: center;
+  max-width: 100%;
+  margin: 12px auto;
+}
+#controls > * {
+  max-width: 100%;
+}
+#controls label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.opts {
+  justify-content: center;
+  padding: 8px 0;
+  font-size: 14px;
+}
+.opts button {
+  padding: 5px 12px;
+  min-height: 38px;
+}
+#feedback {
+  text-align: center;
+  background: #e6eeea;
+  padding: 11px 15px;
+  border-radius: 14px;
+  min-height: 44px;
+}
+#feedback:empty {
+  display: none;
+}
+#feedback.hit {
+  background: #b4edcb;
+}
+.tools {
+  margin: 16px 0;
+}
+.table {
+  overflow: auto;
+  background: white;
+  border-radius: 16px;
+  margin: 18px 0;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  text-align: right;
+}
+td,
+th {
+  padding: 12px;
+  border-bottom: 1px solid #e6e9e2;
+}
+th {
+  background: #e2eee8;
+}
+tr > :first-child {
+  text-align: left;
+}
+details {
+  margin: 14px 0;
+  line-height: 1.6;
+}
+summary {
+  cursor: pointer;
+  color: #116557;
+}
+.notice {
+  color: #932e10;
+}
+@media (max-width: 1000px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .card .label {
+    padding: 11px;
+  }
+  header {
+    padding: 11px 0;
+  }
+  #nav {
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+  .game p,
+  #controls {
+    font-size: 14px;
+  }
+  button {
+    padding: 8px 11px;
+  }
+  .levels {
+    gap: 4px;
+  }
+  .levels a {
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .game .line {
+    padding: 6px 0;
+  }
+  #stage {
+    width: 60%;
+    float: left;
+    margin: 6px 10px 0 0;
+  }
+  .game {
+    display: flow-root;
+  }
+  header {
+    padding: 5px 0;
+  }
+  #controls {
+    gap: 4px;
+    margin: 6px 0;
+  }
+  .opts {
+    clear: both;
+  }
+}
+
+#controls button[data-direction] {
+  font-size: 21px;
+  min-width: 44px;
+}

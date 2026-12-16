@@ -1,3 +1,4 @@
+import { buildDeck } from './deck.js'
 import * as T from './vendor/three.module.min.js'
 import { makeIsland } from './islands.js'
 
@@ -8,58 +9,13 @@ export function buildWorld(scene) {
   const sun = new T.DirectionalLight(0xffe2ab, 2.1)
   sun.position.set(6, 10, 5)
   scene.add(sun)
-  const sky = new T.Mesh(
-    new T.SphereGeometry(160, 36, 24),
-    new T.ShaderMaterial({
-      side: T.BackSide,
-      depthWrite: false,
-      vertexShader: `varying vec3 dir;
-  void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec3 dir;
-  void main(){
-   vec3 d=normalize(dir);
-   vec3 c=mix(vec3(.52,.81,.93),vec3(.012,.29,.65),smoothstep(-.18,.4,d.y));
-   float s=max(0.,dot(d,normalize(vec3(.83,.33,.32))));
-   gl_FragColor=vec4(c+vec3(1.,.74,.35)*(.45*pow(s,28.)+2.*pow(s,1100.)),1.);
-   #include <colorspace_fragment>
-  }`,
-    }),
-  )
-  scene.add(sky)
+  const sky = new T.TextureLoader().load('./horizon.png')
+  sky.mapping = T.EquirectangularReflectionMapping
+  sky.colorSpace = T.SRGBColorSpace
+  scene.background = sky
+  scene.backgroundRotation.y = 0.59
   let seed = 217
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  // Puffy cloud banks with soft edges, drawn once and reused across the horizon.
-  const c = document.createElement('canvas')
-  c.width = 512
-  c.height = 256
-  const ctx = c.getContext('2d')
-  for (let i = 0; i < 70; i++) {
-    const x = 75 + rand() * 362,
-      y = 155 - rand() * 80 * Math.sin(((x - 75) / 362) * Math.PI),
-      r = 24 + rand() * 46
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r)
-    g.addColorStop(0, '#fffdf4')
-    g.addColorStop(0.7, '#fffaf0df')
-    g.addColorStop(1, '#ffffff00')
-    ctx.fillStyle = g
-    ctx.fillRect(x - r, y - r, 2 * r, 2 * r)
-  }
-  const map = new T.CanvasTexture(c)
-  map.colorSpace = T.SRGBColorSpace
-  const clouds = []
-  for (let i = 0; i < 95; i++) {
-    const a = rand() * Math.PI * 2,
-      d = 24 + rand() * 75,
-      w = 12 + rand() * 33
-    const cloud = new T.Sprite(
-      new T.SpriteMaterial({ map, opacity: 0.76, depthWrite: false, fog: false }),
-    )
-    cloud.scale.set(w, w * 0.4, 1)
-    cloud.position.set(Math.cos(a) * d, i < 65 ? -11 - rand() * 14 : rand() * 22 + 3, Math.sin(a) * d)
-    cloud.userData.x = cloud.position.x
-    clouds.push(cloud)
-    scene.add(cloud)
-  }
   const mills = []
   function island(x, y, z, r, kind) {
     const obj = makeIsland(T, r, ++seed, kind)
@@ -91,28 +47,7 @@ export function buildWorld(scene) {
   function box(x, y, z, w, h, d, color) {
     return mesh(new T.BoxGeometry(w, h, d), color, x, y, z)
   }
-  for (let i = 0; i < 22; i++) {
-    box(
-      0.6 - i * 0.47,
-      -0.09,
-      0,
-      0.45,
-      0.18,
-      4.2 + rand() * 0.16,
-      [0xad6037, 0xc57844, 0xd18a52, 0xb96c3e][i % 4],
-    )
-  }
-  for (const s of [-1, 1]) {
-    box(-4, -0.31, s * 1.65, 10, 0.35, 0.23, 0x653525)
-    for (let i = 0; i < 5; i++) {
-      const x = -1.1 - i * 1.8
-      box(x, -0.1, s * 2, 0.24, 1.45, 0.24, 0x78442f)
-      box(x, 0.59, s * 2, 0.27, 0.12, 0.27, 0xeeb452)
-      if (i < 4) box(x - 0.9, 0.38, s * 2, 1.8, 0.08, 0.08, 0xffcf8a)
-    }
-    for (let i = 0; i < 3; i++)
-      box(0.48 - i * 0.55, 0.01, s * 0.54, 0.15, 0.025, 1.15, 0xffefbf).rotation.y = -s * 0.38
-  }
+  buildDeck(T, scene)
   // Striped windsock on a brass-capped mast.
   box(-1.6, 1.6, -2, 0.1, 3.2, 0.1, 0x69402c)
   const sock = new T.Group()
@@ -144,11 +79,8 @@ export function buildWorld(scene) {
     goal,
     apple,
     update(t, camera) {
-      sky.position.copy(camera.position)
       sock.rotation.z = 0.13 + 0.075 * Math.sin(t * 4)
       for (const m of mills) m.rotation.z = t * 0.55
-      for (let i = 0; i < clouds.length; i++)
-        clouds[i].position.x = clouds[i].userData.x + 2 * Math.sin(i + t * 0.05)
       apple.position.copy(goal.position)
       apple.position.y += 1.2 + 0.1 * Math.sin(t * 3)
       apple.quaternion.copy(camera.quaternion)

@@ -49,8 +49,17 @@ function icon(i,x=0,y=0,s=100){
 }
 const levels=[[0.68,105],[0.83,205],[0.46,207],[0.49,26],[0.57,152],[0.89,128]]
 let level=0,kit=[],log=[],flying=false,won=false,audio,mute=false,trail=[],free=false
-try{({level,log}=JSON.parse(localStorage.mish1)||{level:0,log:[]})}catch{}
-function save(){try{localStorage.mish1=JSON.stringify({level,log})}catch{}}
+let custom=[.65,120]
+try{
+ const saved=JSON.parse(localStorage.mish1)
+ if(saved){
+ if(Number.isInteger(saved.level)&&levels[saved.level])level=saved.level
+ if(Array.isArray(saved.log))log=saved.log
+ free=saved.free===true
+ if(Array.isArray(saved.custom)&&saved.custom.length===2&&saved.custom.every(Number.isFinite))custom=saved.custom
+ }
+}catch{}
+function save(){try{localStorage.mish1=JSON.stringify({level,log,free,custom})}catch{}}
 function chime(n){
  if(mute)return
  try{audio??=new AudioContext();audio.resume();let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
@@ -125,7 +134,7 @@ function celebrate(){
  $('fx').innerHTML=Array.from({length:24},(_,i)=>group(pos(goal()[0]*700,Y(goal()[1]),S)+' rotate('+i*15+')','<rect width="6" height="10" rx="2" fill="'+items[i%6][2]+'"><animate attributeName="y" from="22" to="105" dur=".75s" fill="freeze"/><animate attributeName="opacity" from="1" to="0" dur=".75s" fill="freeze"/></rect>')).join('')
 }
 const note=t=>$('tip').textContent=t
-let goal=()=>free?custom:levels[level],custom=[.65,120]
+let goal=()=>free?custom:levels[level]
 function sync(){
  $('mission').textContent=free?'Volný let · Klepni do nebe':(level+1)+' / 6  ·  '+(level===3?'Chyť jablko s kamenem!':'Chyť s Mimem jablko!')
  $('book').textContent='▤  '+log.length
@@ -231,7 +240,7 @@ $('scene').onclick=e=>{
  let r=$('scene').getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height
  if(free){
  custom=[Math.max(.32,Math.min(.89,x)),Math.max(10,Math.min(236,(.733-y)*390))]
- won=false;update('Zkus doletět k jablku. Klepnutím ho můžeš přesunout.')
+ save();won=false;update('Zkus doletět k jablku. Klepnutím ho můžeš přesunout.')
  }else if(x<.31&&y>.49&&!won)launch()
 }
 function panel(html){
@@ -242,9 +251,9 @@ function panel(html){
 }
 $('help').onclick=()=>{
  if(!panel('<h2>Létající dílna</h2><p>Vyber až tři díly klepnutím nebo je přetáhni do nebe. Dalším klepnutím díl sundáš.</p><p>Stiskni Letět! Zkus chytit jablko. Tečky ukážou minulý let. Změň jeden díl a porovnej výsledek.</p><p>V deníku ▤ najdeš vyzkoušené sestavy. Ve volném letu si jablko umístíš kamkoli do nebe. Některá místa mohou být mimo dosah.</p><button id="mode">'+(free?'Zpět na výzvy':'Volný let')+'</button><button id="restart">Od první výzvy</button>'))return
- function reset(){won=false;trail=[];$('panel').close();update(free?'Klepni do nebe a přesuň jablko.':'Vyber až tři díly a zkus letět.')}
+ function reset(){save();won=false;trail=[];$('panel').close();update(free?'Klepni do nebe a přesuň jablko.':'Vyber až tři díly a zkus letět.')}
  $('mode').onclick=()=>{free=!free;reset()}
- $('restart').onclick=()=>{free=false;level=0;kit=[];save();reset()}
+ $('restart').onclick=()=>{free=false;level=0;kit=[];reset()}
 }
 $('book').onclick=()=>{
  if(!panel('<h2>Deník pokusů</h2><p>'+(log.length?'Klepni na sestavu a vyzkoušej ji znovu. Hvězdy označují čísla splněných výzev.':'Po prvním letu se tu objeví tvoje sestava.')+'</p><div id="entries"></div>'))return
@@ -256,5 +265,5 @@ $('book').onclick=()=>{
  })
 }
 window.addEventListener('resize',render)
-update('Klepni na díly dole a vybav Mima na let!')
+update(free?'Klepni do nebe a přesuň jablko.':'Klepni na díly dole a vybav Mima na let!')
 </script></html>

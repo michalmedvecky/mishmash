@@ -29,7 +29,7 @@ assert.ok(JSON.parse(ctx.localStorage.mish1).log.length>1)
 els.book.onclick()
 els.help.onclick()
 
-els.scene.getBoundingClientRect=()=>({left:0,right:390,top:100,bottom:650})
+els.scene.getBoundingClientRect=()=>({left:0,right:390,top:100,bottom:650,width:390,height:550})
 ctx.document.body={append(node){node.remove=()=>{}}}
 const part=els.p1
 part.setPointerCapture=()=>{}
@@ -50,3 +50,22 @@ assert.equal(run('kit.join()'),'1')
 part.onpointerdown({pointerId:2})
 part.onclick({detail:1})
 assert.equal(run('kit.length'),0)
+
+els.scene.onclick({clientX:195,clientY:320})
+function reload(saved){
+ const fresh=vm.createContext({...ctx,localStorage:{mish1:saved}})
+ vm.runInContext(script,fresh)
+ return expr=>vm.runInContext(expr,fresh)
+}
+const freeSave=ctx.localStorage.mish1
+els.help.onclick()
+els.mode.onclick()
+const restored=reload(freeSave)
+assert.equal(restored('free'),true)
+assert.equal(restored('custom.join()'),run('custom.join()'))
+assert.equal(restored('JSON.stringify(log)'),run('JSON.stringify(log)'))
+assert.equal(reload(ctx.localStorage.mish1)('free'),false)
+const legacy=reload(JSON.stringify({level:2,log:[{key:'1',hits:[]}]}))
+assert.equal(legacy('level'),2)
+assert.equal(legacy('log.length'),1)
+assert.equal(legacy('free'),false)

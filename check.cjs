@@ -28,3 +28,25 @@ assert.equal(run('free'),true)
 assert.ok(JSON.parse(ctx.localStorage.mish1).log.length>1)
 els.book.onclick()
 els.help.onclick()
+
+els.scene.getBoundingClientRect=()=>({left:0,right:390,top:100,bottom:650})
+ctx.document.body={append(node){node.remove=()=>{}}}
+const part=els.p1
+part.setPointerCapture=()=>{}
+part.hasPointerCapture=()=>true
+part.getBoundingClientRect=()=>({top:670})
+function drop(x,y){
+ part.onpointerdown({pointerId:1})
+ part.onpointermove({pointerId:1,clientX:80,clientY:500})
+ part.onpointerup({clientX:x,clientY:y})
+ part.onclick({detail:1})
+}
+drop(80,25)
+drop(-1,500)
+drop(80,670)
+assert.equal(run('kit.length'),0)
+drop(80,500)
+assert.equal(run('kit.join()'),'1')
+part.onpointerdown({pointerId:2})
+part.onclick({detail:1})
+assert.equal(run('kit.length'),0)

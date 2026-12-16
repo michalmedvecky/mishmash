@@ -151,9 +151,9 @@ items.forEach(([name],i)=>{
  let el=document.createElement('button')
  el.id='p'+i;el.className='part'
  el.innerHTML='<svg viewBox="0 0 100 100">'+icon(i)+'</svg>'+name
- el.onclick=()=>toggle(i)
- let ghost
- el.onpointerdown=e=>{el.setPointerCapture(e.pointerId)}
+ let ghost,dragged=false
+ el.onclick=e=>{if(!dragged||!e?.detail)toggle(i)}
+ el.onpointerdown=e=>{dragged=false;el.setPointerCapture(e.pointerId)}
  el.onpointermove=e=>{
  if(!el.hasPointerCapture(e.pointerId)||flying)return
  if(!ghost&&e.clientY<el.getBoundingClientRect().top-5){
@@ -168,8 +168,9 @@ items.forEach(([name],i)=>{
  el.onpointerup=e=>{
  if(!ghost)return
  ghost.remove();ghost=null
- el.onclick=null;setTimeout(()=>el.onclick=()=>toggle(i),100)
- if(e.clientY<$('scene').getBoundingClientRect().bottom&&!kit.includes(i))toggle(i)
+ dragged=true
+ const r=$('scene').getBoundingClientRect()
+ if(e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top&&e.clientY<r.bottom&&!kit.includes(i))toggle(i)
  }
  $('parts').append(el)
 })

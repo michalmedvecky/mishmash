@@ -21,3 +21,5 @@ Soubory pro statický hosting jsou uvedené níže. Volitelný Dockerfile použ�
 V kořeni projektu spusť `python3 -m http.server 8197 --bind 127.0.0.1` a otevři [Nebeskou dílnu](http://127.0.0.1:8197/demo/). Vyžaduje WebGL 2 a HTTP kvůli modulům. Kamera se dá přepnout i během letu. Vybavení měníš klepnutím. Let zůstává v jedné rovině, vyhodnocení zásahu a všech šest výzev sdílí obě verze v `workshop.js`. Deník a volný režim jsou zatím pouze v původní dílně. Pro statický hosting zkopíruj `index.html`, `workshop.js` a adresář `demo/`. Three.js 0.169.0 je přibalený s licencí v `demo/vendor/`.
 
 Volitelný test `node check-3d.cjs` potřebuje běžící server, Playwright a jeho Chromium. Pro systémový Chrome nastav `CHROME_CHANNEL=chrome`. Jako argument můžeš předat jinou URL ukázky. Test přepíná kameru, ověří neúspěšný pokus, všech šest úspěchů a návrat do původní hry.
+
+[Zlatý průsmyk](http://127.0.0.1:8197/demo/svit/) je samostatná malovaná scéna s nastavitelnou silou odrazu. Má vlastní krátký let a nemění deník.

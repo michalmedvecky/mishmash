@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>MishMash · Zlatý průsmyk</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;background:#102e36;color:#fff4d8;font:700 clamp(13px,1.35vw,19px) system-ui,sans-serif;overflow:hidden;isolation:isolate}
+body:before{content:'';position:fixed;inset:-40px;background:center/cover url(sky.png);filter:blur(25px) brightness(.42);z-index:-1}
+main{position:absolute;inset:0;margin:auto;width:min(100vw,198dvh);height:min(100dvh,64vw);overflow:hidden}
+canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max(100%,min(113.8vw,177.7dvh));height:auto}
+header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;padding:0 2.4%;gap:10px}
+header{top:max(env(safe-area-inset-top),3%);justify-content:space-between}
+footer{bottom:max(env(safe-area-inset-bottom),4%);flex-direction:column}
+a,button,section,output{font:inherit;color:inherit;text-decoration:none;background:linear-gradient(#173c44f7,#081e29fa);box-shadow:0 4px 12px #23160e60,inset 0 0 0 3px #14232b,inset 0 0 0 4px #c099557d;border:2px solid #deb377;border-radius:16px;padding:.65em 1em;text-shadow:0 2px 2px #0006}
+h1{font: bold 1.2em Georgia,serif;letter-spacing:.03em;margin:0;text-shadow:0 2px 5px #361b08,0 0 12px #361b08}
+section{display:flex;align-items:center;gap:14px;padding:.55em .65em .55em 1.25em}
+label{display:flex;flex-direction:column;gap:3px}
+span{display:flex;justify-content:space-between;color:#ffe1a3;font-size:.84em}
+input{margin:0;width:clamp(155px,24vw,340px);accent-color:#ffc153;cursor:grab;height:25px;touch-action:none}
+button{color:#492204;cursor:pointer;background:linear-gradient(#ffdf80,#f09720);box-shadow:inset 0 -4px 0 #af5714,inset 0 0 0 2px #fff3ae;border-color:#913e12;border-radius:11px;font:bold 1.1em Georgia,serif;letter-spacing:.05em;text-shadow:0 1px #fff7;min-width:7em}
+button:active{transform:translateY(2px)}
+output{font-size:.87em;text-align:center;padding:.5em 1.2em}
+output:empty{display:none}
+@media(max-aspect-ratio: 6/5){
+ main{overflow:visible}
+ header{top:auto;bottom:104%}footer{top:104%;bottom:auto}
+ section{gap:7px;padding:.55em .65em}
+}
+@media(max-height:500px){section{padding:4px 9px}footer{bottom:2%;gap:3px}input{height:20px}a{padding:.5em .9em}}
+</style>
+<main>
+<canvas width="1672" height="941" aria-label="Mimo letí z dílny k jablku na protějším ostrově"></canvas>
+<header><a href="../">‹ 3D dílna</a><h1>Zlatý průsmyk</h1></header>
+<footer>
+<output aria-live="polite"></output>
+<section>
+<label><span>Síla odrazu <b>48 %</b></span><input type="range" min="0" max="100" value="48"></label>
+<button disabled>LETĚT ▸</button>
+</section>
+</footer>
+</main>
+<script type="module" src="flight.js"></script>
+</html>

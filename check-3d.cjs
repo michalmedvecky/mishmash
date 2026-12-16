@@ -39,7 +39,7 @@ const { chromium } = require('playwright')
       await tap('#go')
     }
     assert.deepEqual(errors, [])
-    await tap('a')
+    await tap('a[href*=index]')
     await p.setViewportSize({ width: 320, height: 568 })
     await p.waitForSelector('#scene #hero')
     assert.deepEqual(errors, [])

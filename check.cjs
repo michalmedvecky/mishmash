@@ -1,0 +1,30 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const script=fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0]
+const els={},frames=[]
+function el(id){
+ return els[id]??={clientWidth:1000,clientHeight:535,style:{},setAttribute(k,v){this[k]=v},append(n){els[n.id]=n},showModal(){},close(){}}
+}
+const ctx=vm.createContext({document:{getElementById:el,createElement:()=>el(Math.random())},window:{addEventListener(){}},localStorage:{},requestAnimationFrame:f=>frames.push(f),setTimeout(){}})
+const run=s=>vm.runInContext(s,ctx)
+run(script)
+if(process.argv[2])fs.writeFileSync(process.argv[2],'<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="535" viewBox="'+els.scene.viewBox+'"><rect width="100%" height="100%" fill="#a3e6f4"/>'+els.scene.innerHTML+'</svg>')
+function play(){
+ els.go.onclick()
+ for(let n=0;frames.length&&n<500;n++)frames.shift()(n*16)
+ assert.equal(run('flying'),false)
+}
+play()
+assert.equal(run('won'),false)
+for(let i=0;i<6;i++){
+ const sets=run('Array.from({length:64},(_,i)=>items.map((_,j)=>j).filter(j=>i>>j&1)).filter(k=>k.length<=3 && simulate(k,goal()).hit)')
+ console.log('Challenge',i+1,sets.length,'solutions')
+ assert.ok(sets.length>=2)
+ sets[0].forEach(n=>els['p'+n].onclick())
+ play()
+ assert.equal(run('won'),true)
+ els.go.onclick()
+}
+assert.equal(run('free'),true)
+assert.ok(JSON.parse(ctx.localStorage.mish1).log.length>1)
+els.book.onclick()
+els.help.onclick()

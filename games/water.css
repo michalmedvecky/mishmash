@@ -1,0 +1,79 @@
+.water-hint {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+}
+
+.water-panel {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: min(100%, 430px);
+  gap: 3px;
+  padding: 4px;
+  box-sizing: border-box;
+  background: #102637;
+  border: 1px solid #536e7c;
+  border-radius: 14px;
+}
+
+#controls .water-valve {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px 0 5px;
+  border: 1px solid #37546a;
+  border-radius: 9px;
+  background: linear-gradient(160deg, #274a5f, #152e40 76%);
+  color: #ffc256;
+  touch-action: manipulation;
+}
+
+#controls .water-valve[aria-pressed='true'] {
+  color: #58e3cf;
+  border-color: #428577;
+}
+
+#controls .water-valve:hover:not(:disabled) {
+  border-color: currentColor;
+}
+
+#controls .water-valve:focus-visible {
+  outline: 2px solid #fff9eb;
+  outline-offset: -3px;
+}
+
+.water-valve svg {
+  display: block;
+  width: min(100%, 64px);
+}
+
+.water-valve strong {
+  color: #fff9eb;
+  font: 800 14px/1 system-ui, sans-serif;
+}
+
+.water-valve-state {
+  color: #fff9eb;
+  font: 700 10px/1.2 system-ui, sans-serif;
+}
+
+.water-valve-handle {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transition: transform 180ms ease-out;
+}
+
+.water-valve-flow {
+  stroke: #58e3cf;
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+
+.water-valve[aria-pressed='true'] .water-valve-handle { transform: rotate(90deg); }
+.water-valve[aria-pressed='true'] .water-valve-flow { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .water-valve-handle, .water-valve-flow { transition: none; }
+}

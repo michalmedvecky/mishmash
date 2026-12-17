@@ -66,6 +66,22 @@ const assert = require('node:assert/strict')
         if (i) await tap('.levels a:nth-child(' + (i + 1) + ')')
         await p.waitForSelector('.levels a:nth-child(' + (i + 1) + ')[aria-current]')
         assert.equal(await p.locator('.levels [aria-disabled=true]').count(), 5 - i)
+        assert.equal(await p.locator('#controls .primary svg').count(), 1)
+        if (!i && id === 'colors') {
+          await tap('[data-color=red]')
+          await tap('[data-remove-color=red]')
+          assert.equal(await p.locator('[data-pigment-count=red]').innerText(), '0')
+        }
+        if (!i && id === 'post') {
+          await tap('[data-direction=right]')
+          await tap('.post-actions button:first-child')
+          assert.match(await p.locator('.post-count').innerText(), /^0 /)
+        }
+        if (!i && id === 'water') {
+          await tap('[data-gate=A]')
+          assert.equal(await p.locator('[data-gate=A]').getAttribute('aria-pressed'), 'true')
+          await tap('[data-gate=A]')
+        }
         if (!i) await snap('test-' + id)
         assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id)
         if (id === 'flight') {

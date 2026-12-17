@@ -1,0 +1,75 @@
+#controls:has(.pigment-rack) {
+  gap: 8px 10px;
+}
+#controls .pigment-instruction,
+#controls [data-capacity] {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+}
+#controls [data-capacity] {
+  font-size: .85rem;
+  font-weight: 750;
+}
+#controls .pigment-rack {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  width: min(100%, 380px);
+}
+.pigment {
+  min-width: 0;
+  padding: 8px 4px 4px;
+  border-radius: 14px;
+  text-align: center;
+  background: linear-gradient(155deg, #274a5f, #102637 76%);
+  box-shadow: inset 0 0 0 2px #344f60, inset 0 0 0 4px #0f2330;
+  color: #fff9eb;
+}
+.pigment strong {
+  display: block;
+  font: 800 12px/1.1 system-ui, sans-serif;
+  text-transform: uppercase;
+}
+#controls .pigment-add {
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  touch-action: manipulation;
+}
+.pigment-add svg {
+  display: block;
+  width: min(100%, 94px);
+  margin: 0 auto;
+  transition: transform .12s ease;
+}
+.pigment-add:active:not([aria-disabled="true"]) svg { transform: translateY(3px); }
+.pigment-meter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+#controls .pigment-meter button {
+  flex: 0 0 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  color: #fff;
+  background: radial-gradient(circle, #31566b 46%, #628697 48%, #0c202e 52%, transparent 57%);
+  font: 800 22px/1 system-ui, sans-serif;
+  touch-action: manipulation;
+}
+#controls .pigment button[aria-disabled="true"] { opacity: .53; cursor: default; }
+#controls .pigment button:focus-visible { outline: 2px solid #ffc256; outline-offset: -2px; }
+#controls .pigment output {
+  min-width: 1.15em;
+  color: #ffc256;
+  font: 800 1rem/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pigment-add svg { transition: none; }
+}

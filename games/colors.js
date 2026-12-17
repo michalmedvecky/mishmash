@@ -23,6 +23,32 @@ function mixed(drops) {
   return `rgb(${rgb.join(',')})`
 }
 
+function dispenser({ key, name, rgb }) {
+  return `<div class="pigment" style="--pigment:rgb(${rgb.join(',')})">
+    <strong>${name}</strong>
+    <button type="button" class="pigment-add" data-color="${key}" aria-label="Přidat kapku: ${name}">
+      <svg viewBox="0 0 94 74" aria-hidden="true">
+        <defs>
+          <linearGradient id="pigment-${key}"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".47" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#142539" stop-opacity=".45"/></linearGradient>
+        </defs>
+        <ellipse cx="46" cy="68" rx="28" ry="4" fill="#081722"/>
+        <path d="M37 9V5h20v4M28 52h38l-8 9H36z" stroke="#7097a9" stroke-width="2" fill="#243f52"/>
+        <rect x="22" y="9" width="50" height="44" rx="11" fill="#122536" stroke="#7097a9" stroke-width="2"/>
+        <rect x="28" y="14" width="38" height="34" rx="7" fill="var(--pigment)"/>
+        <rect x="28" y="14" width="38" height="34" rx="7" fill="url(#pigment-${key})"/>
+        <path d="M34 22v17m24-15h6m-9 7h9m-6 7h6" stroke="#fff" stroke-opacity=".57" stroke-width="2" stroke-linecap="round"/>
+        <path d="M43 57h8v9h-8z" fill="#94afbb" stroke="#263b4b" stroke-width="2"/>
+        <circle cx="74" cy="55" r="13" fill="#163a49" stroke="#65dccc" stroke-width="2"/>
+        <path d="M69 55h10m-5-5v10" stroke="#e0fff8" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <div class="pigment-meter">
+      <button type="button" data-remove-color="${key}" aria-label="Ubrat kapku: ${name}">−</button>
+      <output data-pigment-count="${key}" aria-label="Počet kapek: ${name}" aria-live="off">0</output>
+    </div>
+  </div>`
+}
+
 export function mount({ stage, controls, level, change, finish }) {
   const recipe = recipes[level]
   const capacity = total(recipe)
@@ -54,20 +80,18 @@ export function mount({ stage, controls, level, change, finish }) {
     <path d="M350 186h20m-20 14h20" stroke="#f7bd4c" stroke-width="5" stroke-linecap="round"/>
     <g data-drop-row stroke="#adc9df" stroke-width="1.5"></g>
   </svg>`
-  controls.innerHTML =
-    `<p style="flex-basis:100%;margin:0;text-align:center">Namíchej barvu vzoru z přesně ${capacity} kapek. Záleží, kolik kapek každé barvy použiješ.</p>` +
-    pigments
-      .map(
-        (pigment) =>
-          `<button type="button" data-color="${pigment.key}">+ ${pigment.name} <span>0</span></button>`,
-      )
-      .join('') +
-    `<button type="button" data-reset>Vylít směs</button><button type="button" class="primary">Porovnat</button>
-    <span role="status" data-capacity></span>`
+  controls.innerHTML = `
+    <p class="pigment-instruction">Namíchej barvu vzoru z přesně ${capacity} kapek.</p>
+    <div class="pigment-rack">${pigments.map(dispenser).join('')}</div>
+    <span role="status" data-capacity></span>
+    <button type="button" data-reset>Vylít směs</button>
+    <button type="button" class="primary">Porovnat</button>`
   const status = controls.querySelector('[data-capacity]')
   const mix = stage.querySelector('[data-mixture]')
   const row = stage.querySelector('[data-drop-row]')
   const buttons = pigments.map((pigment) => controls.querySelector(`[data-color="${pigment.key}"]`))
+  const removeButtons = pigments.map((pigment) => controls.querySelector(`[data-remove-color="${pigment.key}"]`))
+  const counters = pigments.map((pigment) => controls.querySelector(`[data-pigment-count="${pigment.key}"]`))
   function draw() {
     mix.setAttribute('fill', mixed(drops))
     const swatches = pigments.flatMap((pigment, i) =>
@@ -76,18 +100,29 @@ export function mount({ stage, controls, level, change, finish }) {
     row.innerHTML = swatches
       .map((color, i) => `<circle cx="${530 + (i - (swatches.length - 1) / 2) * 16}" cy="298" r="6" fill="${color}"/>`)
       .join('')
+    const full = total(drops) === capacity
     buttons.forEach((button, i) => {
-      button.querySelector('span').textContent = drops[i]
+      button.setAttribute('aria-disabled', String(full))
+      removeButtons[i].setAttribute('aria-disabled', String(drops[i] === 0))
+      counters[i].textContent = drops[i]
     })
     status.textContent =
-      total(drops) === capacity
-        ? 'Nádobka je plná. Směs můžeš porovnat nebo vylít.'
+      full
+        ? `${capacity} z ${capacity} kapek · plná nádobka`
         : `${total(drops)} z ${capacity} kapek`
   }
   buttons.forEach((button, i) => {
     button.onclick = () => {
       if (total(drops) >= capacity) return
       drops[i]++
+      change(pigments[i].name, drops[i])
+      draw()
+    }
+  })
+  removeButtons.forEach((button, i) => {
+    button.onclick = () => {
+      if (!drops[i]) return
+      drops[i]--
       change(pigments[i].name, drops[i])
       draw()
     }
@@ -106,7 +141,7 @@ export function mount({ stage, controls, level, change, finish }) {
       ? 'Obě směsi mají stejnou barvu!'
       : count < capacity
         ? `Do předepsaného počtu zbývá ${capacity - count} kapek.`
-        : 'Barvy se ještě liší. Zkus směs vylít a změnit poměr kapek.'
+        : 'Barvy se ještě liší. Zkus ubrat jednu kapku a přidat jinou.'
     finish(
       success,
       feedback,

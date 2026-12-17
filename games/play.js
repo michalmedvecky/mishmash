@@ -1,3 +1,4 @@
+import { markAction } from './actions.js'
 import { upgradeSwitches } from './switches.js'
 import { upgradeDials } from './dials.js'
 import { levels, report, renderReport, aiData } from './parents.js'
@@ -29,7 +30,7 @@ const clues = {
   echo: 'Porovnávej tóny zleva, vždy jeden sloupec najednou. Vyšší tón má na stejné vzdálenosti víc vln.',
   marble: 'Nech stejnou výšku a vyměň povrch. Na gumě kulička zpomalí víc než na kovu.',
   colors:
-    'Začni barvou, kterou vidíš nejvíc. Když přidáš jednu kapku, musíš jinde jednu ubrat. Před vylitím si zapamatuj poměr.',
+    'Začni barvou, kterou vidíš nejvíc. Když přidáš jednu kapku, musíš jinde jednu ubrat. Tlačítkem − pod dávkovačem můžeš jednu kapku odebrat.',
   bridge: 'Začni zleva. Přičítej postupně bedny. Kam dát podpěru, než další bedna překročí limit?',
   water:
     'Když z nádrže se 6 litry otevřeš dvě cesty, každou potečou 3 litry. Prostřední záhon může dostat vodu z obou nádrží.',
@@ -185,6 +186,7 @@ function play(game, level, signal, entered) {
   modules[id]({ stage, controls, level, signal, change, finish, busy })
   upgradeDials(controls)
   upgradeSwitches(controls)
+  markAction(controls.querySelector('.primary'), id)
   const brief = controls.querySelector('p')
   if (brief) $('#brief').append(brief)
 }

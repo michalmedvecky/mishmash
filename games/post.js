@@ -75,26 +75,49 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
   let visited = []
   const collected = new Set()
   const hint = document.createElement('p')
-  hint.style.cssText = 'flex-basis:100%;margin:0;text-align:center'
-  hint.textContent = `Sestav trasu ke schránce. Cestou seber ${keys.length === 1 ? 'zlatý klíč' : 'všechny zlaté klíče'} a vyhni se zátarasům. Máš nejvýš ${maxSteps} kroků.`
+  hint.textContent = `Sestav trasu ke schránce. Cestou seber ${keys.length === 1 ? 'zlatý klíč' : 'všechny zlaté klíče'} a vyhni se zátarasům.`
   controls.append(hint)
-  const sequence = document.createElement('div')
-  sequence.style.cssText =
-    'flex-basis:100%;text-align:center;min-height:1.6em;font-weight:800;letter-spacing:.14em'
+
+  const pad = document.createElement('div')
+  pad.className = 'post-pad'
+  pad.setAttribute('role', 'group')
+  pad.setAttribute('aria-label', 'Směry trasy')
+  const panel = document.createElement('div')
+  panel.className = 'post-panel'
+  panel.innerHTML = `
+    <div class="post-route">
+      <div class="post-route-head"><strong>Trasa</strong><span class="post-count"></span></div>
+      <div class="post-sequence"></div>
+    </div>
+    <div class="post-actions"></div>`
+  const sequence = panel.querySelector('.post-sequence')
+  const count = panel.querySelector('.post-count')
+  const actions = panel.querySelector('.post-actions')
   sequence.setAttribute('aria-live', 'polite')
-  controls.append(sequence)
+  sequence.setAttribute('aria-atomic', 'true')
+  controls.append(pad, panel)
+
+  function updateRoute() {
+    count.textContent = `${route.length} / ${maxSteps} kroků`
+    sequence.innerHTML = route.length
+      ? route.map((direction) => `<span class="post-step">${direction[1]}</span>`).join(' ')
+      : 'Vyber šipky pro trasu'
+    undo.disabled = clear.disabled = route.length === 0
+  }
+
   function update() {
     change('Trasa', route.map((direction) => direction[1]).join(' '))
     ;[x, y] = start
     visited = []
     collected.clear()
+    updateRoute()
     draw()
   }
   directions.forEach((direction) => {
     const button = document.createElement('button')
     button.type = 'button'
     button.dataset.direction = direction[0]
-    button.textContent = direction[1]
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>'
     button.setAttribute('aria-label', direction[2])
     button.onclick = () => {
       if (route.length < maxSteps) {
@@ -102,18 +125,17 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
         update()
       }
     }
-    controls.append(button)
+    pad.append(button)
   })
   const undo = document.createElement('button')
   undo.type = 'button'
-  undo.textContent = 'Zpět'
+  undo.textContent = 'Zpět o krok'
   undo.onclick = () => {
     if (route.length) {
       route.pop()
       update()
     }
   }
-  controls.append(undo)
   const clear = document.createElement('button')
   clear.type = 'button'
   clear.textContent = 'Smazat trasu'
@@ -123,17 +145,13 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
       update()
     }
   }
-  controls.append(clear)
   const go = document.createElement('button')
   go.type = 'button'
   go.className = 'primary'
   go.textContent = 'Doruč dopis'
-  controls.append(go)
+  actions.append(undo, clear, go)
 
   function draw() {
-    sequence.textContent = route.length
-      ? route.map((direction) => direction[1]).join(' ') + '　' + route.length + '/' + maxSteps
-      : 'Vyber šipky pro trasu'
     const px = (i) => 90 + i * 77
     const py = (i) => 55 + i * 73
     stage.innerHTML = `<svg viewBox="0 0 720 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mapa 8 sloupců a 4 řad. Pošťák je na políčku ${x + 1}, ${y + 1}. Schránka je na políčku ${goal[0] + 1}, ${goal[1] + 1}. Klíče jsou na políčkách ${keys.map(([a, b]) => a + 1 + ", " + (b + 1)).join("; ")}. Překážky: ${rocks.map(([a, b]) => a + 1 + ', ' + (b + 1)).join('; ')}.">
@@ -155,6 +173,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
   }
 
   go.onclick = () => {
+    updateRoute()
     busy(true)
     ;[x, y] = start
     visited = [[x, y]]
@@ -188,11 +207,15 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
         )
         return
       }
+      sequence.children[index - 1]?.removeAttribute('aria-current')
+      const current = sequence.children[index]
+      current.setAttribute('aria-current', 'step')
       const [, , , dx, dy] = route[index++]
       const a = x + dx,
         b = y + dy
       if (a < 0 || a > 7 || b < 0 || b > 3 || rocks.some((pair) => equal(pair, a, b))) {
-        done(false, 'Bum! Pošťáka zastavila překážka nebo okraj mapy.')
+        current.classList.add('blocked')
+        done(false, `Bum! V kroku ${index} pošťáka zastavila překážka nebo okraj mapy.`)
         return
       }
       ;[x, y] = [a, b]
@@ -204,5 +227,6 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
     signal.addEventListener('abort', stop, { once: true })
     timer = setTimeout(step, 185)
   }
+  updateRoute()
   draw()
 }

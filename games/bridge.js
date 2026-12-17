@@ -16,17 +16,26 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
   instruction.textContent = `Podpěry rozdělí most na úseky. Sečti náklad v každém úseku. Žádný nesmí nést víc než ${limit} kg. Čísla na bednách ukazují jejich váhu.`
   controls.append(instruction)
 
+  const panel = document.createElement('div')
+  panel.className = 'bridge-panel'
+  controls.append(panel)
   const buttons = colors.map((color, support) => {
     const row = document.createElement('div')
-    row.style.cssText = 'display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center'
+    row.className = 'bridge-bank'
+    row.style.setProperty('--beam', color)
+    row.style.setProperty('--slots', loads.length - 1)
     const name = support === 0 ? 'Tyrkysová' : 'Zlatá'
     row.setAttribute('role', 'group')
     row.setAttribute('aria-label', name + ' podpěra')
-    row.append(name)
+    row.innerHTML = `<strong>${name} podpěra</strong>`
     const group = Array.from({ length: loads.length - 1 }, (_, i) => {
       const button = document.createElement('button')
       button.type = 'button'
-      button.textContent = i + 1
+      button.innerHTML = `<svg viewBox="0 0 34 31" aria-hidden="true">
+        <path d="M8 27L12 6H22L26 27M12 8L24 25M22 8L10 25" stroke="currentColor" fill="none" stroke-width="2.6"/>
+        <path d="M3 3H31M5 28H29" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+        <path d="M4 2H30M6 27H28" stroke="white" opacity=".45"/>
+      </svg><span>${i + 1}</span>`
       button.dataset.support = support
       button.dataset.slot = i
       button.setAttribute('aria-label', name + ' podpěra na místo ' + (i + 1))
@@ -38,7 +47,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
       row.append(button)
       return button
     })
-    controls.append(row)
+    panel.append(row)
     return group
   })
   const go = document.createElement('button')
@@ -84,7 +93,6 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
     buttons.forEach((row, support) =>
       row.forEach((button, i) => {
         button.setAttribute('aria-pressed', positions[support] === i)
-        button.style.outline = positions[support] === i ? `2px solid ${colors[support]}` : ''
       }),
     )
   }

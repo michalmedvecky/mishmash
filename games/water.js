@@ -27,22 +27,44 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
   const open = gates.map(() => false)
   let flow = null
   const hint = document.createElement('p')
-  hint.style.cssText = 'flex-basis:100%;margin:0;text-align:center'
+  hint.className = 'water-hint'
   hint.textContent =
     'Dostaň do každého záhonu právě tolik litrů, kolik žádá. Nádrž se rozdělí rovným dílem mezi záhony, ke kterým vede otevřená cesta.'
-  controls.append(hint)
+  const panel = document.createElement('div')
+  panel.className = 'water-panel'
+  panel.setAttribute('role', 'group')
+  panel.setAttribute('aria-label', 'Stavidla')
+  controls.append(hint, panel)
   const buttons = gates.map((gate, i) => {
     const button = document.createElement('button')
     button.type = 'button'
     button.dataset.gate = gate
+    button.className = 'water-valve'
     button.setAttribute('aria-label', 'Stavidlo ' + gate)
+    button.innerHTML = `
+      <svg viewBox="0 0 64 58" aria-hidden="true">
+        <path d="M3 29h58" stroke="#718a98" stroke-width="13"/>
+        <path d="M3 29h58" stroke="#193242" stroke-width="7"/>
+        <path class="water-valve-flow" d="M3 29h58" stroke-width="5"/>
+        <path d="M7 21v16m50-16v16" stroke="#a1b5b4" stroke-width="3"/>
+        <circle cx="32" cy="29" r="22" fill="#0c202e" stroke="#6b8797" stroke-width="2"/>
+        <circle cx="32" cy="29" r="16" fill="#26465a" stroke="#102737" stroke-width="3"/>
+        <g class="water-valve-handle">
+          <path d="M32 13v32" stroke="#0c202e" stroke-width="12" stroke-linecap="round"/>
+          <path d="M32 13v32" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+          <path d="M30 16v26" stroke="#fff9eb" stroke-opacity=".48" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="32" cy="29" r="4" fill="#193242" stroke="#fff9eb" stroke-width="1"/>
+        </g>
+      </svg>
+      <strong>${gate}</strong>
+      <span class="water-valve-state"></span>`
     button.onclick = () => {
       open[i] = !open[i]
       flow = null
       change('Stavidlo ' + gate, open[i] ? 'otevřené' : 'zavřené')
       draw()
     }
-    controls.append(button)
+    panel.append(button)
     return button
   })
   const go = document.createElement('button')
@@ -97,7 +119,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
         .join('')}
     </svg>`
     buttons.forEach((button, i) => {
-      button.textContent = gates[i] + (open[i] ? ' · otevřeno' : ' · zavřeno')
+      button.querySelector('.water-valve-state').textContent = open[i] ? 'Otevřeno' : 'Zavřeno'
       button.setAttribute('aria-pressed', open[i])
     })
   }

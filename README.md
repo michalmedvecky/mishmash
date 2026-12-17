@@ -39,3 +39,9 @@ Volitelný test `node check-3d.cjs` potřebuje běžící server, Playwright a j
 ## Mimo na rampě
 
 [Prohlídka 360°](http://127.0.0.1:8197/demo/rampa.html) používá stejné modely jako 3D dílna. Kameru otočíš tahem a přiblížíš kolečkem, dvěma prsty nebo tlačítky. Tlačítko Křídla přepíná jejich rozevření. Obloha a vzdálené ostrovy v prohlídce tvoří panoramatické pozadí. Postava, výstroj a rampa mají vlastní geometrii.
+
+## Mobil, tablet a k3s
+
+V deseti hrách se rozložení přizpůsobuje viditelné ploše prohlížeče včetně změny orientace. Tlačítko se čtyřmi rohy zapíná a vypíná celou obrazovku. Pokud ji prohlížeč pro web nepovolí, lze na podporovaných zařízeních použít přidání na plochu a spuštění z ikony. Herní prvky jsou chráněné před náhodným označením textu. Rodičovské přehledy lze kopírovat.
+
+Test `node check-screen.cjs` používá stejný Playwright a místní server jako `check-games.cjs`. Kontroluje přepnutí celé obrazovky a rozměry her v mobilní emulaci. Pro nasazení viz [návod a manifesty pro k3s](deploy/README.md).

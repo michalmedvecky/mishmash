@@ -59,7 +59,7 @@ export function aiData(results) {
   return {
     schema: 'mishmash.skills.v1',
     request: 'Česky navrhni rodiči krátké cvičení pro každou hranou dovednost, další vhodnou úroveň a co sledovat při opakování. Uveď konkrétní pozorování i nejistotu. Při nedostatku dat navrhni jen další pozorování. Neurčuj vrozené schopnosti ani diagnózy.',
-    context: 'Jedna série her určených pro věk 9–10 let. Hráče ani pomoc okolí hra neověřuje. Úrovně 1 až 6 rostou v obtížnosti a lze je přeskakovat.',
+    context: 'Jedna série her určených pro věk 9–10 let. Hráče ani pomoc okolí hra neověřuje. Úrovně 1 až 6 rostou v obtížnosti a odemykají se postupně. Starší série mohly obsahovat přeskočené úrovně.',
     definitions: {
       firstSuccess: 'Pořadí prvního úspěchu v úrovni, null pokud ještě nenastal.',
       hintBeforeSuccess: 'Otevření rady do prvního úspěchu nebo dosud, včetně dřívější návštěvy.',

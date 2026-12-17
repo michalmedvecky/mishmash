@@ -1,0 +1,22 @@
+.levels a svg {
+  display: none;
+}
+.levels a[aria-disabled='true'] {
+  position: relative;
+  background: #e8ebe4;
+  color: #48584f;
+  border-style: dashed;
+  cursor: default;
+}
+.levels a[aria-disabled='true'] span {
+  transform: translate(-3px, -2px);
+}
+.levels a[aria-disabled='true'] svg {
+  display: block;
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  right: 3px;
+  bottom: 3px;
+  pointer-events: none;
+}

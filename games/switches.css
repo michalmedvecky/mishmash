@@ -1,0 +1,148 @@
+#controls .illustrated-switch {
+  flex: 1 1 218px;
+  min-width: 0;
+  align-self: stretch;
+  display: grid;
+  align-content: center;
+  gap: 7px;
+  color: #dbefe9;
+  background: linear-gradient(155deg, #224858, #10293c 84%);
+  border: 1px solid #335c6c;
+  border-radius: 12px;
+  padding: 9px;
+}
+
+#controls .material-switch {
+  min-height: 166px;
+}
+
+.switch-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #eff8ed;
+  font-size: .9rem;
+  font-weight: 750;
+}
+
+.switch-title svg {
+  width: 23px;
+  height: 20px;
+}
+
+.switch-choices {
+  display: grid;
+  grid-template-columns: repeat(var(--choices), minmax(0, 1fr));
+  gap: 4px;
+}
+
+#controls .switch-choices button {
+  position: relative;
+  min-width: 0;
+  min-height: 48px;
+  overflow-wrap: anywhere;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  border: 1px solid #426775;
+  border-radius: 7px;
+  padding: 6px 2px;
+  background: #19394b;
+  color: #ebf4eb;
+  font-size: .76rem;
+  font-weight: 670;
+  line-height: 1.15;
+  box-shadow: inset 0 -2px #0e2635;
+  touch-action: manipulation;
+}
+
+#controls .switch-choices button:hover:not(:disabled) {
+  background: #285460;
+}
+
+#controls .switch-choices button[aria-checked='true'] {
+  background: #214f57;
+  border-color: #ffc65e;
+  color: #ffdd98;
+  box-shadow: inset 0 -2px #ffc65e;
+}
+
+#controls .switch-choices button:focus-visible {
+  outline: 2px solid #fff3cc;
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+.switch-choices svg {
+  display: block;
+  width: 32px;
+  height: 28px;
+}
+
+.switch-choices small {
+  color: #c1e0db;
+  font-size: .7rem;
+  font-weight: 500;
+}
+
+.switch-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: center;
+  font-size: .72rem;
+  color: #c1e0db;
+}
+
+#controls .cargo-switch button {
+  align-content: center;
+}
+
+.cargo-switch button:nth-child(3) {
+  margin-right: 3px;
+}
+
+.cargo-switch button:nth-child(4) {
+  margin-left: 3px;
+}
+
+.switch-swatch {
+  display: block;
+  width: min(100% - 6px, 69px);
+  height: 28px;
+  margin: 3px 0;
+  border: 1px solid #eef7d388;
+  border-radius: 5px;
+  box-shadow: inset 0 -4px #10293c38;
+}
+
+.switch-swatch-gum {
+  background: radial-gradient(circle at 3px 3px, #7d461c 1px, transparent 1.6px) 0 0 / 6px 6px, #ecab51;
+}
+
+.switch-swatch-wood {
+  background: repeating-linear-gradient(3deg, #aa6741 0 1px, #cc8858 2px 6px, #e1a56f 7px 9px);
+}
+
+.switch-swatch-metal {
+  background: repeating-linear-gradient(130deg, #88b1bf 0 8px, #b9dbe2 9px 14px, #7099ab 15px 20px);
+}
+
+@media (max-width: 640px) {
+  #controls .illustrated-switch {
+    padding: 6px;
+    gap: 4px;
+  }
+  #controls .material-switch { min-height: 0; }
+  .switch-choices svg { width: 26px; height: 22px; }
+  #controls .cargo-switch { grid-template-columns: auto 1fr; align-items: center; }
+  .cargo-switch .switch-choices { grid-column: 1 / -1; }
+  .cargo-switch .switch-sides { display: none; }
+  .cargo-switch .switch-title { grid-column: 1 / -1; }
+  .cargo-switch .switch-title::after {
+    content: '← vlevo   ·   vpravo →';
+    margin-left: auto;
+    font-size: .75rem;
+    color: #b6d6d8;
+  }
+}

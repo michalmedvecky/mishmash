@@ -37,7 +37,7 @@ Každá verze má jednu hlavní otázku. Všechny hry jsou v [rozcestníku](http
 
 ## Nejdřív vlastní zkouška
 
-Začni u [rozcestníku](http://127.0.0.1:8197/). Projdi všech šest úloh v každé hře. Aspoň jednou udělej úmyslnou chybu, změň jeden vstup a zkus to znovu. Potom zkus uspět jinak. Čísla úloh zůstávají volně přístupná. Žádné hodnocení není třeba zapisovat.
+Začni u [rozcestníku](http://127.0.0.1:8197/). Projdi všech šest úloh v každé hře. Aspoň jednou udělej úmyslnou chybu, změň jeden vstup a zkus to znovu. Potom zkus uspět jinak. Další úloha se otevře po splnění všech předchozích úloh ve stejné hře a sérii. Ke splněným úlohám se lze vracet. Žádné hodnocení není třeba zapisovat.
 
 [Pro rodiče](http://127.0.0.1:8197/#stats) ukáže výsledky automaticky. Tlačítko **Začít novou sérii** oddělí další hraní. Vlastní zkoušky ponech v samostatných sériích. Před případným pozdějším testem s dětmi začni čistou sérii a ověř, že se na zařízení data ukládají.
 

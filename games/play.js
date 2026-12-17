@@ -1,3 +1,5 @@
+import { upgradeSwitches } from './switches.js'
+import { upgradeDials } from './dials.js'
 import { levels, report, renderReport, aiData } from './parents.js'
 import {
   historyData,
@@ -32,7 +34,7 @@ const clues = {
   water:
     'Když z nádrže se 6 litry otevřeš dvě cesty, každou potečou 3 litry. Prostřední záhon může dostat vodu z obou nádrží.',
   post: 'Rozděl si cestu na úseky mezi klíči a schránkou. Zkus sečíst kroky pro různá pořadí klíčů.',
-  raft: 'Bedna o váze 6 na druhém místě působí stejně jako kámen o váze 2 na třetím. V obou případech je to 6 bodů.',
+  raft: 'Bedna o váze 3 na druhém místě působí stejně jako kámen o váze 2 na třetím. V obou případech je to 6 bodů.',
   wind: 'Vynásob sílu větru číslem na plachtě. Odečti 2 metry za každý pytel. Hladká kola přidají 2 metry. Nakonec odečti ztrátu ve stoupání, pokud je na trase kopec.',
   island:
     'Pro každý druh pohybu sečti stejná čísla v pořadí u všech tří dílů. Pokud překročíš rozpočet, zkus vyměnit nejdražší díl.',
@@ -43,15 +45,20 @@ function completed() {
     events.filter((e) => e.batch === batch && e.success && e.edition === 2).map((e) => e.game + e.level),
   )
 }
+function firstUnsolved(id, solved) {
+  return levels.findIndex((n) => !solved.has(id + n))
+}
+const lockIcon = '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V5a3 3 0 0 1 6 0v2"/><rect x="3.5" y="7" width="9" height="7" rx="1.5"/><path d="M8 10v1"/></svg>'
 const $ = (s) => document.querySelector(s)
 const app = $('#app')
 let controller
+let refreshLevels
 const modules = Object.fromEntries(
   await Promise.all(games.map(async ([id]) => [id, (await import('./' + id + '.js')).mount])),
 )
 function home() {
   const solved = completed()
-  app.innerHTML = `<div class="intro"><h1>Vyber si výpravu</h1><p>10 her · 60 výzev · Začni, kde chceš.</p></div><div class="grid"></div>`
+  app.innerHTML = `<div class="intro"><h1>Vyber si výpravu</h1><p>10 her · 60 výzev · V každé hře odemykáš úlohy postupně.</p></div><div class="grid"></div>`
   games.forEach(([id, title, sub], i) => {
     const card = document.createElement('a')
     card.className = 'card'
@@ -71,7 +78,7 @@ function play(game, level, signal, entered) {
   const [id, title] = game
   app.innerHTML = `<article class="game">
  <div class="line"><h1>${title}</h1>
- <div class="levels" aria-label="Úlohy">${levels.map((_, n) => `<a href="#${id}/${n + 1}" aria-label="Úloha ${n + 1}" ${n === level ? 'aria-current="step"' : ''}>${n + 1}</a>`).join('')}</div></div>
+ <div class="levels" role="group" aria-label="Úlohy">${levels.map((n) => `<a role="link" ${n === level + 1 ? 'aria-current="step"' : ''}><span>${n}</span>${lockIcon}</a>`).join('')}</div></div>
  <div id="brief"></div>
  <div id="stage"></div>
  <div id="controls"></div>
@@ -84,9 +91,37 @@ function play(game, level, signal, entered) {
     feedback = $('#feedback')
   const tips = [...document.querySelectorAll('.opts button')]
   const base = { game: id, level: level + 1, edition: 2 }
-  const solved = completed()
   const links = [...document.querySelectorAll('.levels a')]
-  links.forEach((a, i) => a.classList.toggle('solved', solved.has(id + (i + 1))))
+  refreshLevels = () => {
+    const solved = completed()
+    const first = firstUnsolved(id, solved)
+    if (first >= 0 && level > first) {
+      route()
+      return
+    }
+    links.forEach((a, i) => {
+      const locked = first >= 0 && i > first
+      const won = solved.has(id + (i + 1))
+      const label = 'Úloha ' + (i + 1)
+      a.classList.toggle('solved', won && !locked)
+      a.setAttribute('aria-label', label + (locked ? `, zamčeno. Nejdřív splň úlohu ${first + 1}.` : won ? ', splněno' : ''))
+      if (locked) {
+        a.removeAttribute('href')
+        a.setAttribute('aria-disabled', 'true')
+        a.title = `Nejdřív splň úlohu ${first + 1}.`
+      } else {
+        a.href = `#${id}/${i + 1}`
+        a.removeAttribute('aria-disabled')
+        a.removeAttribute('title')
+      }
+    })
+    const next = feedback.querySelector('a')
+    if (next) {
+      next.href = first < 0 ? '#home' : `#${id}/${first + 1}`
+      next.textContent = first < 0 ? 'Vše splněno · Další hry →' : `Pokračovat na úlohu ${first + 1} →`
+    }
+  }
+  refreshLevels()
   let hinted = false
   $('#clue').ontoggle = () => {
     if ($('#clue')?.open && !signal.aborted && !hinted) {
@@ -136,26 +171,20 @@ function play(game, level, signal, entered) {
       changes,
       afterWin: previous?.success === true,
     }
-    if (success) links[level].classList.add('solved')
     record(attempt)
     previous = attempt
     changes = []
     feedback.textContent =
       text +
       (tip === null ? '' : tip === success ? ' Odhad vyšel.' : ' Dopadlo to jinak, než jsi čekal/a.')
-    if (success) {
-      const next = document.createElement('a')
-      const pending = [...links.slice(level + 1), ...links.slice(0, level)].find(
-        (a) => !a.classList.contains('solved'),
-      )
-      next.href = pending?.href ?? '#home'
-      next.textContent = pending ? 'Pokračovat na úroveň ' + pending.textContent + ' →' : 'Vše splněno · Další hry →'
-      feedback.append(next)
-    }
+    if (success) feedback.append(document.createElement('a'))
+    refreshLevels()
     feedback.classList.toggle('hit', success)
     guess(null)
   }
   modules[id]({ stage, controls, level, signal, change, finish, busy })
+  upgradeDials(controls)
+  upgradeSwitches(controls)
   const brief = controls.querySelector('p')
   if (brief) $('#brief').append(brief)
 }
@@ -270,20 +299,38 @@ function stats() {
     )
 }
 let lastGame
+let activeBatch
 function route() {
   controller?.abort()
   controller = new AbortController()
+  refreshLevels = undefined
+  const batch = historyData().batch
+  const changedBatch = activeBatch !== batch
+  activeBatch = batch
   const [id, n] = location.hash.slice(1).split('/')
   const game = games.find((g) => g[0] === id)
   $('#parents').hidden = !game
   $('#nav').href = game || id === 'stats' ? '#home' : '#stats'
   $('#nav').textContent = game || id === 'stats' ? '← Všechny hry' : 'Pro rodiče'
   document.title = 'MishMash · ' + (game?.[1] || (id === 'stats' ? 'Pro rodiče' : 'Hřiště'))
-  if (game) play(game, levels.map(String).includes(n) ? Number(n) - 1 : 0, controller.signal, lastGame !== id)
+  if (game) {
+    const first = firstUnsolved(id, completed())
+    const requested = levels.map(String).includes(n) ? Number(n) - 1 : Math.max(0, first)
+    const level = first < 0 ? requested : Math.min(requested, first)
+    if (n !== undefined && String(level + 1) !== n)
+      history.replaceState(history.state, '', `#${id}/${level + 1}`)
+    play(game, level, controller.signal, lastGame !== id || changedBatch)
+  }
   else if (id === 'stats') stats()
   else home()
   lastGame = game?.[0]
   window.scrollTo(0, 0)
 }
 addEventListener('hashchange', route)
+addEventListener('storage', (event) => {
+  if (event.key !== 'mishmash.play.v1' && event.key !== null) return
+  if (historyData().batch !== activeBatch || event.newValue === null) route()
+  else if (refreshLevels) refreshLevels()
+  else if (location.hash !== '#stats') home()
+})
 route()

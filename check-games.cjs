@@ -3,7 +3,8 @@ const assert = require('node:assert/strict')
 ;(async () => {
   const b = await chromium.launch({ channel: process.env.CHROME_CHANNEL })
   try {
-    const p = await b.newPage({ viewport: { width: 1140, height: 820 }, hasTouch: true })
+    const context = await b.newContext({ viewport: { width: 1140, height: 820 }, hasTouch: true })
+    const p = await context.newPage()
     p.setDefaultTimeout(5000)
     const errors = []
     p.on('pageerror', (e) => {
@@ -34,9 +35,21 @@ const assert = require('node:assert/strict')
       'wind',
       'island',
     ]
+    const dial = async (selector, value) => {
+      const field = p.locator(selector)
+      await field.locator('xpath=../..').locator('svg text').nth(Number(value) - 1).tap()
+      assert.equal(await field.inputValue(), String(value))
+    }
+    const switchTo = async (selector, value) => {
+      const select = p.locator(selector)
+      const index = await select.evaluate((el, v) =>
+        Array.from(el.options).findIndex((option) => option.value === String(v)), value)
+      await select.locator('..').locator('[role=radio]').nth(index).tap()
+      assert.equal(await select.inputValue(), String(value))
+    }
     const choose = async (o) => {
       for (const [key, val] of Object.entries(o))
-        await p.selectOption('[name="' + key + '"]', String(val))
+        await switchTo('[name="' + key + '"]', String(val))
     }
     const submit = async (success = true) => {
       await tap('#controls .primary')
@@ -52,27 +65,29 @@ const assert = require('node:assert/strict')
       for (let i = 0; i < 6; i++) {
         if (i) await tap('.levels a:nth-child(' + (i + 1) + ')')
         await p.waitForSelector('.levels a:nth-child(' + (i + 1) + ')[aria-current]')
+        assert.equal(await p.locator('.levels [aria-disabled=true]').count(), 5 - i)
         if (!i) await snap('test-' + id)
         assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id)
         if (id === 'flight') {
           if (i === 0) {
             await submit(false)
+            assert.equal(await p.locator('.levels a[href]').count(), 1)
             await tap('#clue summary')
             await tap('#clue summary')
           }
-          await p.fill('[name=angle]', String([4, 2, 5, 4, 5, 6][i]))
-          await p.fill('[name=power]', String([4, 6, 4, 3, 4, 4][i]))
+          await dial('[name=angle]', String([4, 2, 5, 4, 5, 6][i]))
+          await dial('[name=power]', String([4, 6, 4, 3, 4, 4][i]))
         }
         if (id === 'echo') {
-          await p.fill('#echo-pitch', String([4, 2, 6, 3, 6, 5][i]))
-          await p.fill('#echo-second', String([2, 6, 3, 6, 7, 6][i]))
-          if (i >= 3) await p.fill('#echo-third', String([2, 5, 4][i - 3]))
-          if (i === 5) await p.fill('#echo-fourth', '5')
+          await dial('#echo-pitch', String([4, 2, 6, 3, 6, 5][i]))
+          await dial('#echo-second', String([2, 6, 3, 6, 7, 6][i]))
+          if (i >= 3) await dial('#echo-third', String([2, 5, 4][i - 3]))
+          if (i === 5) await dial('#echo-fourth', '5')
           await tap('[data-tone=sample]')
         }
         if (id === 'marble') {
-          await p.fill('#marble-height', String([3, 7, 7, 8, 9, 8][i]))
-          await p.selectOption('#marble-surface', ['gum', 'wood', 'metal', 'wood', 'gum', 'metal'][i])
+          await dial('#marble-height', String([3, 7, 7, 8, 9, 8][i]))
+          await switchTo('#marble-surface', ['gum', 'wood', 'metal', 'wood', 'gum', 'metal'][i])
         }
         if (id === 'colors')
           for (const c of ['rrryy', 'rrbbbb', 'rryyybbb', 'ryyyyybbb', 'rrrrybbbbb', 'rrrrryyyybbb'][i])
@@ -127,8 +142,9 @@ const assert = require('node:assert/strict')
           )
         await tap('.opts button:first-child')
         await submit()
+        assert.equal(await p.locator('.levels a[href]').count(), Math.min(6, i + 2))
         if (id === 'echo' && i === 0) {
-          await p.fill('#echo-pitch', '3')
+          await dial('#echo-pitch', '3')
           await submit(false)
         }
       }
@@ -175,6 +191,29 @@ const assert = require('node:assert/strict')
     p.once('dialog', (d) => d.accept())
     await tap('#erase')
     await p.waitForFunction(() => !localStorage.getItem('mishmash.play.v1'))
+    // Older series permitted gaps. A later win must not bypass a missing one.
+    await p.evaluate((data) => {
+      const events = data.events.filter((e) => e.game === 'flight' && [1, 3].includes(e.level))
+      localStorage.setItem('mishmash.play.v1', JSON.stringify({ batch: 1, events }))
+    }, data)
+    await p.reload()
+    await p.waitForSelector('#filter')
+    await p.evaluate(() => { location.hash = 'flight/6' })
+    await p.waitForURL('**/#flight/2')
+    assert.equal(await p.locator('.levels a[href]').count(), 2)
+    await dial('[name=angle]', 2)
+    await dial('[name=power]', 6)
+    await submit()
+    assert.equal(await p.locator('#feedback a').getAttribute('href'), '#flight/4')
+    await tap('#nav')
+    await tap('a[href="#flight"]')
+    await p.waitForSelector('.levels a:nth-child(4)[aria-current]')
+    const other = await p.context().newPage()
+    await other.goto(new URL('#stats', p.url()).href)
+    await other.locator('#new').click()
+    await p.waitForSelector('.levels a:first-child[aria-current]')
+    assert.equal(await p.locator('.levels a[href]').count(), 1)
+    await other.close()
     assert.deepEqual(errors, [])
     console.log('Metrics OK')
   } finally {

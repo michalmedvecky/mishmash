@@ -1,82 +1,120 @@
 const goals = [
-  [0, 3],
-  [1, 2, 4],
-  [0, 2, 4],
+  [3, 7, 0],
+  [0, 8, 2],
+  [4, 7, 3],
 ]
-const letters = ['A', 'B', 'C', 'D', 'E']
-const stems = ['#6b4db3', '#d96347', '#d48b22', '#b94981', '#176a81']
+const gates = ['A', 'B', 'C', 'D', 'E']
+const names = ['Máta', 'Tymián', 'Šalvěj']
+const feed = [
+  [0, 1],
+  [1, 2],
+]
+
+const x = [156, 360, 564]
+const pipes = [
+  'M160 65V125H112V193H156V232',
+  'M160 65V125H318V193H360V232',
+  'M560 65V125H402V193H360V232',
+  'M560 65V125H608V193H564V232',
+]
+
 export function mount({ stage, controls, level, change, finish, busy, signal }) {
   const goal = goals[level]
-  const gates = letters.map(() => false)
-  let watered = []
-  const buttons = letters.map((letter, i) => {
+  const capacity = level === 2 ? [8, 6] : [6, 4]
+  const open = gates.map(() => false)
+  let flow = null
+  const hint = document.createElement('p')
+  hint.style.cssText = 'flex-basis:100%;margin:0;text-align:center'
+  hint.textContent =
+    'Dostaň do každého záhonu právě tolik litrů, kolik žádá. Nádrž se rozdělí rovným dílem mezi záhony, ke kterým vede otevřená cesta.'
+  controls.append(hint)
+  const buttons = gates.map((gate, i) => {
     const button = document.createElement('button')
     button.type = 'button'
-    button.dataset.gate = letter
+    button.dataset.gate = gate
+    button.setAttribute('aria-label', 'Stavidlo ' + gate)
     button.onclick = () => {
-      gates[i] = !gates[i]
-      watered = []
-      change('Stavidlo ' + letter, gates[i] ? 'otevřené' : 'zavřené')
+      open[i] = !open[i]
+      flow = null
+      change('Stavidlo ' + gate, open[i] ? 'otevřené' : 'zavřené')
       draw()
     }
     controls.append(button)
     return button
   })
   const go = document.createElement('button')
+  go.type = 'button'
   go.className = 'primary'
   go.textContent = 'Pusť vodu'
   controls.append(go)
+
+  function measure() {
+    const totals = [0, 0, 0]
+    const active = []
+    feed.forEach((beds, source) => {
+      if (!open[source]) return
+      const connected = beds.filter((i) => open[i + 2])
+      beds.forEach((bed, branch) => {
+        if (!open[bed + 2]) return
+        totals[bed] += capacity[source] / connected.length
+        active.push(source * 2 + branch)
+      })
+    })
+    return { totals, active }
+  }
+
   function draw() {
-    stage.innerHTML = `<svg viewBox="0 0 720 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Zlatě orámované záhony ${goal.map((i) => letters[i]).join(', ')} potřebují vodu.">
-      <rect width="720" height="330" rx="26" fill="#e1edb8"/>
-      <path d="M75 85H645" stroke="#99846b" stroke-width="37" stroke-linecap="round"/>
-      <path d="M75 85H645" stroke="#5abcdf" stroke-width="23" stroke-linecap="round"/>
-      <ellipse cx="67" cy="85" rx="38" ry="33" fill="#3697c6"/><path d="M48 80q14-10 30 0m-26 13q10-6 20 0" fill="none" stroke="#d4f4ff" stroke-width="4" stroke-linecap="round"/>
-      ${letters
-        .map((letter, i) => {
-          const x = 172 + i * 106
-          const on = watered.includes(i)
-          return `<path d="M${x} 94V220" stroke="#ac9678" stroke-width="22"/>
-          <path data-stream="${i}" d="M${x} 94V220" stroke="${on ? '#5abcdf' : 'transparent'}" stroke-width="12"/>
-          <rect x="${x - 24}" y="119" width="48" height="12" rx="5" fill="${gates[i] ? '#237e64' : '#7b4536'}" transform="rotate(${gates[i] ? -38 : 0} ${x} 125)"/>
-          <rect x="${x - 41}" y="207" width="82" height="89" rx="16" fill="${on ? '#836358' : '#ac7858'}" stroke="${goal.includes(i) ? '#f5bc39' : '#8ca677'}" stroke-width="7"/>
-          <path d="M${x} 263v-31m0 22q-9-13-17-10m17 6q12-14 17-11" stroke="#a9df76" stroke-width="5" fill="none" stroke-linecap="round"/>
-          ${on ? `<circle cx="${x}" cy="227" r="13" fill="${stems[i]}"/><circle cx="${x}" cy="227" r="5" fill="#ffe38b"/>` : `<circle cx="${x}" cy="231" r="5" fill="${stems[i]}"/>`}
-          <text x="${x}" y="282" text-anchor="middle" fill="white" font-size="18" font-weight="800">${letter}</text>`
+    const valve = (i, px, py) =>
+      `<g transform="translate(${px} ${py})"><circle r="19" fill="#142b40" stroke="${open[i] ? '#49e2c6' : '#829eb0'}" stroke-width="3"/><text text-anchor="middle" y="7" font-size="21" font-weight="800" fill="#fff">${gates[i]}</text></g>`
+    stage.innerHTML = `<svg viewBox="0 0 720 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Nádrž A, ${capacity[0]} l, napájí mátu a tymián. Nádrž B, ${capacity[1]} l, napájí tymián a šalvěj. C vede do máty, D do tymiánu, E do šalvěje. Potřeba v litrech: ${goal.join(', ')}.">
+      <defs><pattern id="water-grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 18V0H18" stroke="#1b374e" fill="none"/></pattern>
+      <pattern id="water-soil" width="16" height="10" patternUnits="userSpaceOnUse"><path d="M2 2h7m3 5h4" stroke="#53656a" stroke-width="2"/></pattern></defs>
+      <rect width="720" height="330" rx="22" fill="#142b40"/><rect width="720" height="330" rx="22" fill="url(#water-grid)"/>
+      ${pipes.map((d, i) => `<path d="${d}" stroke="#47687b" stroke-width="19" stroke-linejoin="round" fill="none"/><path data-stream="${i}" pathLength="100" d="${d}" stroke="${flow?.active.includes(i) ? '#12a595' : '#213f53'}" stroke-width="9" stroke-linejoin="round" fill="none"/>`).join('')}
+      ${capacity
+        .map((litres, i) => {
+          const px = i ? 560 : 160
+          return `<g transform="translate(${px} 0)"><rect x="-58" y="17" width="116" height="56" rx="12" fill="#213f53" stroke="#6995a8" stroke-width="3"/><path d="M-50 52q23-9 49 0t51 0v13H-50Z" fill="#12a595"/><text y="46" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">${litres} l</text><path d="M-52 28h8m88 0h8M-52 62h8m88 0h8" stroke="#91b3c2" stroke-width="3"/></g>${valve(i, px, 98)}`
         })
+        .join('')}
+      ${names
+        .map(
+          (name, i) => ` ${valve(i + 2, x[i], 214)}
+        <g transform="translate(${x[i]} 0)"><rect x="-88" y="238" width="176" height="76" rx="12" fill="#263e46" stroke="#749296" stroke-width="2"/>
+        <rect x="-83" y="265" width="166" height="43" rx="8" fill="url(#water-soil)"/>
+        <path d="M-63 294v-25m0 16q-14-17-19-9 3 10 19 9m0 5q14-17 19-9-3 10-19 9" stroke="#4ccb9f" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <text x="0" y="263" text-anchor="middle" fill="#fff" font-size="21" font-weight="700">${name}</text>
+        <text x="10" y="297" text-anchor="middle" fill="#f7bd4c" font-size="26" font-weight="800">${flow ? flow.totals[i] + ' / ' : ''}${goal[i]} l</text></g>`,
+        )
         .join('')}
     </svg>`
     buttons.forEach((button, i) => {
-      button.textContent = letters[i] + (gates[i] ? ' · otevřeno' : ' · zavřeno')
-      button.setAttribute('aria-pressed', gates[i])
+      button.textContent = gates[i] + (open[i] ? ' · otevřeno' : ' · zavřeno')
+      button.setAttribute('aria-pressed', open[i])
     })
   }
   go.onclick = () => {
     busy(true)
-    watered = gates.flatMap((open, i) => (open ? [i] : []))
+    flow = measure()
     draw()
-    watered.forEach((i) =>
+    flow.active.forEach((i) =>
       stage
         .querySelector(`[data-stream="${i}"]`)
-        .animate([{ strokeDasharray: '0 130' }, { strokeDasharray: '130 0' }], 620),
+        .animate([{ strokeDasharray: '0 100' }, { strokeDasharray: '100 0' }], 620),
     )
-    const enough = goal.filter((i) => watered.includes(i)).length
-    const extra = watered.length - enough
-    const success = enough === goal.length && extra === 0
-    const stop = () => clearTimeout(timeout)
-    const timeout = setTimeout(() => {
+    const missed = names.filter((_, i) => flow.totals[i] !== goal[i])
+    const stop = () => clearTimeout(timer)
+    const timer = setTimeout(() => {
       signal.removeEventListener('abort', stop)
       finish(
-        success,
-        success
-          ? 'Všechny zlaté záhony rozkvetly!'
-          : extra
-            ? 'Voda zabloudila i do záhonu bez zlatého okraje.'
-            : 'Některé zlaté záhony pořád čekají na vodu.',
+        missed.length === 0,
+        missed.length
+          ? 'Jiné množství vody dostaly záhony ' + missed.join(', ') + '.'
+          : 'Každý záhon dostal přesně svou dávku!',
         Object.fromEntries(
-          letters.map((letter, i) => ['Stavidlo ' + letter, gates[i] ? 'otevřené' : 'zavřené']),
+          gates.map((gate, i) => ['Stavidlo ' + gate, open[i] ? 'otevřené' : 'zavřené']),
         ),
-        { 'Zalité zlaté záhony': enough, 'Zalité ostatní záhony': extra },
+        Object.fromEntries(names.map((name, i) => [name + ' (l)', flow.totals[i]])),
       )
     }, 650)
     signal.addEventListener('abort', stop, { once: true })

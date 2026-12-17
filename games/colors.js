@@ -4,14 +4,12 @@ const pigments = [
   { key: 'blue', name: 'modrá', rgb: [54, 95, 235] },
 ]
 const recipes = [
-  [1, 1, 0],
-  [1, 0, 2],
-  [1, 2, 1],
+  [3, 2, 0],
+  [2, 0, 4],
+  [2, 3, 3],
 ]
-const capacity = 8
 const total = (drops) => drops.reduce((sum, count) => sum + count, 0)
-const isMatch = (drops, recipe) =>
-  total(drops) > 0 && drops.every((count, i) => count * total(recipe) === recipe[i] * total(drops))
+const isMatch = (drops, recipe) => drops.every((count, i) => count === recipe[i])
 
 function mixed(drops) {
   const count = total(drops)
@@ -24,20 +22,30 @@ function mixed(drops) {
 
 export function mount({ stage, controls, level, change, finish }) {
   const recipe = recipes[level]
+  const capacity = total(recipe)
   const drops = [0, 0, 0]
   stage.innerHTML = `<svg viewBox="0 0 720 330" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="color-title">
     <title id="color-title">Vzor barvy a tvoje směs</title>
-    <rect width="720" height="330" rx="26" fill="#eee8fe"/>
-    <g font-family="system-ui" text-anchor="middle" fill="#33265a" font-size="24" font-weight="700">
+    <defs>
+      <pattern id="color-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#90b4cc" stroke-opacity=".24"/></pattern>
+      <linearGradient id="glass-shade"><stop stop-color="#fff" stop-opacity=".3"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#142b40" stop-opacity=".35"/></linearGradient>
+    </defs>
+    <rect width="720" height="330" rx="26" fill="#142b40"/>
+    <path d="M20 20H700V309H20Z" fill="url(#color-grid)"/>
+    <path d="M70 282H310M410 282H650" stroke="#12a595" stroke-width="7" stroke-linecap="round"/>
+    <g font-family="system-ui" text-anchor="middle" fill="#fff" font-size="30" font-weight="700">
       <text x="190" y="58">Vzor</text><text x="530" y="58">Tvoje směs</text>
     </g>
-    <path d="M92 101h196l-23 161q-3 17-22 17H137q-19 0-22-17z" fill="${mixed(recipe)}" stroke="#483674" stroke-width="5"/>
-    <path data-mixture d="M432 101h196l-23 161q-3 17-22 17H477q-19 0-22-17z" stroke="#483674" stroke-width="5"/>
+    <path d="M92 101h196l-23 161q-3 17-22 17H137q-19 0-22-17z" fill="${mixed(recipe)}" stroke="#12a595" stroke-width="5"/>
+    <path data-mixture d="M432 101h196l-23 161q-3 17-22 17H477q-19 0-22-17z" stroke="#12a595" stroke-width="5"/>
+    <path d="M92 101h196l-23 161q-3 17-22 17H137q-19 0-22-17zM432 101h196l-23 161q-3 17-22 17H477q-19 0-22-17z" fill="url(#glass-shade)"/>
+    <path d="M257 135h24m-20 27h16m-24 27h20m-20 27h16m-22 27h17M597 135h24m-20 27h16m-24 27h20m-20 27h16m-22 27h17" stroke="#142b40" stroke-width="3" opacity=".65"/>
     <path d="M116 132l15 105m325-105 15 105" stroke="#ffffff99" stroke-width="9" stroke-linecap="round"/>
-    <path d="M350 186h20m-20 14h20" stroke="#695791" stroke-width="5" stroke-linecap="round"/>
-    <g data-drop-row stroke="#352858" stroke-width="1.5"></g>
+    <path d="M350 186h20m-20 14h20" stroke="#f7bd4c" stroke-width="5" stroke-linecap="round"/>
+    <g data-drop-row stroke="#adc9df" stroke-width="1.5"></g>
   </svg>`
   controls.innerHTML =
+    `<p style="flex-basis:100%;margin:0;text-align:center">Namíchej barvu vzoru z přesně ${capacity} kapek. Záleží, kolik kapek každé barvy použiješ.</p>` +
     pigments
       .map(
         (pigment) =>
@@ -64,7 +72,7 @@ export function mount({ stage, controls, level, change, finish }) {
     status.textContent =
       total(drops) === capacity
         ? 'Nádobka je plná. Směs můžeš porovnat nebo vylít.'
-        : `${total(drops)} z 8 kapek`
+        : `${total(drops)} z ${capacity} kapek`
   }
   buttons.forEach((button, i) => {
     button.onclick = () => {
@@ -86,9 +94,9 @@ export function mount({ stage, controls, level, change, finish }) {
     const count = total(drops)
     const feedback = success
       ? 'Obě směsi mají stejnou barvu!'
-      : count
-        ? 'Barvy se ještě liší. Zkus změnit poměr kapek.'
-        : 'Přidej do nádobky aspoň jednu kapku.'
+      : count < capacity
+        ? `Do předepsaného počtu zbývá ${capacity - count} kapek.`
+        : 'Barvy se ještě liší. Zkus směs vylít a změnit poměr kapek.'
     finish(
       success,
       feedback,

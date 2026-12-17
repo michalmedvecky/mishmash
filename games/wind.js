@@ -1,10 +1,14 @@
 export function mount({ stage, controls, level, change, finish, busy, signal }) {
-  const wind = [2, 3, 2][level]
-  const [min, max, minimumLoad] = [
-    [5, 6, 2],
-    [6, 7, 3],
-    [8, 8, 2],
+  const [wind, min, max, minimumLoad, hill = 0, oneBagOnly = false] = [
+    [2, 5, 6, 2],
+    [3, 6, 7, 3],
+    [2, 8, 8, 2],
+    [3, 4, 5, 3, 1],
+    [4, 11, 11, 3, 3],
+    [4, 8, 8, 2, 2, true],
   ][level]
+  const trackEnd = wind === 4 ? 16 : 12
+  const meter = 576 / trackEnd
   const values = { sail: 1, wind, load: 1, wheels: 1 }
   const options = [
     ['sail', 'Plachta', ['Malá ×2', 'Střední ×3', 'Velká ×4']],
@@ -12,21 +16,23 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
     ['wheels', 'Kola', ['Drsná', 'Hladká (+2 m)']],
   ]
   const draw = (distance = 0) => {
-    const x = 56 + distance * 48
+    const x = 56 + distance * meter
     const sailHeight = 42 + values.sail * 19
     const sailWidth = 34 + values.sail * 13
     stage.innerHTML = `<svg viewBox="0 0 720 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Větrný vozík na dráze s cílovým pásmem">
-      <defs><pattern id="wind-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#719da7" stroke-opacity=".24"/></pattern>
+      <defs><linearGradient id="wind-sky" x2="0%" y2="100%"><stop stop-color="#142b40"/><stop offset="1" stop-color="#406b7d"/></linearGradient><pattern id="wind-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#719da7" stroke-opacity=".24"/></pattern>
       <pattern id="wind-track" width="27" height="11" patternUnits="userSpaceOnUse"><path d="M4 3l8 3m9 2l4-2" stroke="#7798a5" stroke-opacity=".28"/></pattern></defs>
-      <rect width="720" height="330" fill="#142b40"/><rect width="720" height="330" fill="url(#wind-grid)"/>
+      <rect width="720" height="330" fill="url(#wind-sky)"/><rect width="720" height="330" fill="url(#wind-grid)"/>
       <text x="23" y="46" fill="#f7bd4c" font-size="24" font-weight="800">VÍTR ×${wind}</text>
       <circle cx="602" cy="69" r="44" fill="#f7bd4c"/>
+      <path d="M433 110q23-13 48 0h38m-99 11h58m-381 22q18-11 38 0h24" stroke="#bce1d7" stroke-opacity=".5" stroke-width="2.5" stroke-linecap="round" fill="none"/>
       <path d="M0 208Q84 82 189 205Q311 64 428 209Q557 105 720 197V330H0Z" fill="#214458"/>
       <path d="M0 223Q126 164 280 218T720 215V330H0Z" fill="#18656a"/>
+      <path d="M14 247l6-14l4 14m6 0l6-9m615 9l8-12m12 12l5-17l6 17m7 0l8-12" fill="none" stroke="#90c7a8" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
       <path d="M0 248H720V330H0Z" fill="#203e50"/>
-      <rect x="${56 + min * 48 - 19}" y="245" width="${(max - min) * 48 + 38}" height="75" rx="8" fill="#12a595"/>
-      <rect y="248" width="720" height="82" fill="url(#wind-track)"/><path d="M56 274H632" stroke="#8aa7b0" stroke-width="3" stroke-dasharray="3 45"/>
-      ${Array.from({ length: 13 }, (_, i) => `<text x="${56 + i * 48}" y="302" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="700">${i}</text>`).join('')}
+      <rect x="${56 + min * meter - 19}" y="245" width="${(max - min) * meter + 38}" height="75" rx="8" fill="#12a595"/>
+      <rect y="248" width="720" height="82" fill="url(#wind-track)"/><path d="M56 274H632" stroke="#8aa7b0" stroke-width="3" stroke-dasharray="3 ${meter - 3}"/>
+      ${Array.from({ length: trackEnd + 1 }, (_, i) => `<text x="${56 + i * meter}" y="302" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="700">${i}</text>`).join('')}
       ${Array.from({ length: values.wind }, (_, i) => `<path d="M${157 + i * 65} ${70 + i * 30}h47l-11-8m11 8-11 8" stroke="#66d4ca" stroke-width="4" fill="none" stroke-linecap="round"/>`).join('')}
       <g transform="translate(${x} 0)"><path d="M0 226V${219 - sailHeight}" stroke="#142b40" stroke-width="6" stroke-linecap="round"/>
       <path d="M2 ${223 - sailHeight}Q${sailWidth} ${223 - sailHeight * 0.65} ${sailWidth} 214H2Z" fill="#f7bd4c" stroke="#142b40" stroke-width="3"/>
@@ -37,7 +43,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
       </g></svg>`
   }
   controls.innerHTML =
-    `<p style="flex-basis:100%;margin:0;text-align:center">Se silou větru ${wind} dovez ${minimumLoad === 2 ? 'alespoň 1 pytel' : '2 pytle'} a zastav ${min === max ? `přesně na ${min} m` : `mezi ${min} a ${max} m`}. Každý pytel ubere 2 m.</p>` +
+    `<p style="flex-basis:100%;margin:0;text-align:center">Se silou větru ${wind} dovez ${oneBagOnly ? 'právě 1 pytel' : minimumLoad === 2 ? 'alespoň 1 pytel' : '2 pytle'} a zastav ${min === max ? `přesně na ${min} m` : `mezi ${min} a ${max} m`}. Každý pytel ubere 2 m.${hill ? ` Kopec zkrátí dojezd o ${hill} m.` : ''}</p>` +
     options
       .map(
         ([key, label, labels]) =>
@@ -67,16 +73,17 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
       const state = { ...values }
       const distance = Math.max(
         0,
-        (state.sail + 1) * wind - (state.load - 1) * 2 + (state.wheels - 1) * 2,
+        (state.sail + 1) * wind - (state.load - 1) * 2 + (state.wheels - 1) * 2 - hill,
       )
-      const success = distance >= min && distance <= max && state.load >= minimumLoad
+      const rightLoad = oneBagOnly ? state.load === 2 : state.load >= minimumLoad
+      const success = distance >= min && distance <= max && rightLoad
       busy(true)
       let first
       const animate = (now) => {
         if (signal.aborted) return
         first ??= now
         const progress = Math.min(1, (now - first) / 650)
-        draw(Math.min(distance, 12) * (1 - (1 - progress) ** 2))
+        draw(Math.min(distance, trackEnd) * (1 - (1 - progress) ** 2))
         if (progress < 1) requestAnimationFrame(animate)
         else
           finish(
@@ -86,6 +93,8 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
                 ? 'Zásilka dorazila.'
                 : state.load < minimumLoad
                   ? 'Nalož ještě jeden pytel a počítej s kratším dojezdem.'
+                  : !rightLoad
+                    ? 'Sundej jeden pytel. Tahle zásilka má jen jeden.'
                   : distance < min
                     ? `Do cíle chybí ${min - distance} m. Zkus větší plachtu nebo hladká kola.`
                     : `Cíl jsi přejel o ${distance - max} m. Zkus menší plachtu nebo drsná kola.`),

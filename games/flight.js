@@ -27,6 +27,9 @@ const routes = [
     wind: 110,
     radius: 18,
   },
+  { gates: [[0.22, 154], [0.47, 116], [0.71, 146], [0.92, 228]], wind: 135, radius: 15 },
+  { gates: [[0.2, 144], [0.41, 82], [0.69, 72], [0.97, 144]], wind: 160, radius: 12 },
+  { gates: [[0.21, 127], [0.38, 67], [0.6, 38], [0.82, 64], [0.98, 118]], wind: 200, radius: 10 },
 ]
 export function mount({ stage, controls, level, change, finish, busy, signal }) {
   const { gates, wind, radius } = routes[level]
@@ -39,21 +42,26 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
   }).join('')
   stage.innerHTML = `<svg viewBox="0 0 720 330" role="img" aria-label="Letová dráha přes horské průsmyky">
  <defs>
- <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#146b89"/><stop offset=".68" stop-color="#96d7ce"/><stop offset="1" stop-color="#ffe8b7"/></linearGradient>
+ <linearGradient id="sky" x2="0%" y2="100%"><stop stop-color="#146b89"/><stop offset=".68" stop-color="#96d7ce"/><stop offset="1" stop-color="#ffe8b7"/></linearGradient>
+ <radialGradient id="sun-haze"><stop stop-color="#fff5c3" stop-opacity=".85"/><stop offset="1" stop-color="#fff5c3" stop-opacity="0"/></radialGradient>
  <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M0 36V0H36" fill="none" stroke="#fff" opacity=".22"/></pattern>
  </defs>
  <rect width="720" height="330" fill="url(#sky)"/>
+ <circle cx="560" cy="96" r="95" fill="url(#sun-haze)"/>
+ <path d="M25 92Q77 84 126 86Q101 76 139 71Q187 64 222 80Q274 76 316 86Q201 91 25 92ZM396 63Q436 56 471 57Q455 48 495 46Q513 46 532 56Q565 53 593 61Z" fill="#ecffef" opacity=".48"/>
  <circle cx="560" cy="96" r="52" fill="#ffe29a"/>
  <path d="M0 140L63 88L151 169L205 130L320 215L432 127L481 167L588 114L640 175L720 94V330H0Z" fill="#518a9c"/>
  <path d="M0 144L63 88L136 155L80 126L83 143L47 124L24 140L31 123ZM394 157L432 127L481 167L433 144L425 158L421 146ZM510 153L588 114L640 175L589 139L578 151L580 132Z" fill="#e1f3ea"/>
  <path d="M0 196L94 160L232 235L346 169L444 226L535 199L660 220L720 179V330H0" fill="#236279"/>
  <path d="M0 235L155 209L276 270L349 217L441 257L550 231L660 262L720 197V330H0" fill="#165063"/>
- <rect width="720" height="330" fill="url(#grid)"/>
+ <path d="M397 242Q440 246 467 252T582 255Q526 260 492 275T468 310H424Q440 282 487 265Q457 261 434 254Z" fill="#70c3c6" opacity=".46"/>
+ <path d="M96 167L153 206L127 197L143 216ZM345 174L399 216L367 201L374 220ZM719 183L677 217L703 214Z" fill="#4590a0" opacity=".58"/>
+ <rect width="720" height="330" fill="url(#grid)" opacity=".63"/>
  <g fill="#113448">${trees}<path d="M0 269Q145 323 314 273T720 278V330H0"/></g>
  <path d="M0 280L128 259V269L0 298" fill="#e08c3d" stroke="#182f42" stroke-width="4"/>
  <path d="M0 279L128 258" stroke="#fff6c1" stroke-width="6" stroke-dasharray="14 12"/>
  <g fill="#122d43"><rect width="180" height="36" rx="6" x="14" y="12"/></g>
- <text x="104" y="37" text-anchor="middle" fill="#fff4cb" font-size="20" font-weight="800">${['Bezvětří', '← Protivítr', '← Silný vítr'][level]}</text>
+ <text x="104" y="37" text-anchor="middle" fill="#fff4cb" font-size="20" font-weight="800">${['Bezvětří', '← Protivítr', '← Silný vítr', '← Prudký vítr', '← Ostrý vítr', '← Vichr'][level]}</text>
  <path id="trace" fill="none" stroke="#fff" stroke-dasharray="3 9" stroke-linecap="round" stroke-width="4"/>
  ${gates.map(([u, h], i) => `<g transform="translate(${x(u)},${h})"><circle r="${radius}" fill="#fff" fill-opacity=".09" stroke="#122d43" stroke-width="10"/><circle class="gate" r="${radius}" fill="none" stroke="#ffca51" stroke-width="6" stroke-dasharray="10 3"/><text y="${radius + 26}" text-anchor="middle" font-size="20" stroke="#123248" stroke-width="5" paint-order="stroke" fill="white">${i + 1}</text></g>`).join('')}
  <g id="plane" stroke="#102c42" stroke-width="2.5" stroke-linejoin="round">

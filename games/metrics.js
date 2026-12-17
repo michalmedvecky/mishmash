@@ -59,7 +59,7 @@ export function summary(events) {
     events.filter((e) => e.type === 'open').length,
     tries.length,
     wins.length,
-    new Set(wins.map((e) => e.level)).size + '/3',
+    new Set(wins.map((e) => e.level)).size + (events.some((e) => !e.edition) ? (events.some((e) => e.edition) ? ' (různé verze)' : '/3') : '/6'),
     pairs.length ? pairs.filter((e) => e.changed.length === 1).length + '/' + pairs.length : '–',
     wins.length ? followed.length + '/' + wins.length : '–',
     followed.filter((e) => e.changed?.length > 0).length,

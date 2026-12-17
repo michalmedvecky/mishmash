@@ -1,3 +1,4 @@
+import { levels, report, renderReport, aiData } from './parents.js'
 import {
   historyData,
   record,
@@ -23,16 +24,16 @@ const games = [
 const clues = {
   flight:
     'Nejdřív dolaď sklon podle prvního kruhu. Když ho trefíš, zkus pro vzdálenější kruhy měnit jen motor.',
-  echo: 'Vlevo vidíš první tón, vpravo druhý. Vyšší tón má na stejné vzdálenosti víc vln.',
+  echo: 'Porovnávej tóny zleva, vždy jeden sloupec najednou. Vyšší tón má na stejné vzdálenosti víc vln.',
   marble: 'Nech stejnou výšku a vyměň povrch. Na gumě kulička zpomalí víc než na kovu.',
   colors:
     'Začni barvou, kterou vidíš nejvíc. Když přidáš jednu kapku, musíš jinde jednu ubrat. Před vylitím si zapamatuj poměr.',
   bridge: 'Začni zleva. Přičítej postupně bedny. Kam dát podpěru, než další bedna překročí limit?',
   water:
     'Když z nádrže se 6 litry otevřeš dvě cesty, každou potečou 3 litry. Prostřední záhon může dostat vodu z obou nádrží.',
-  post: 'Rozděl si cestu na dvě části. Nejprve dojdi pro klíč. Pak začni počítat kroky od klíče ke schránce.',
-  raft: 'Bedna o váze 3 na druhém místě působí stejně jako kámen o váze 2 na třetím. V obou případech je to 6 bodů.',
-  wind: 'Vynásob sílu větru číslem na plachtě. Odečti 2 metry za každý pytel. Hladká kola přidají 2 metry.',
+  post: 'Rozděl si cestu na úseky mezi klíči a schránkou. Zkus sečíst kroky pro různá pořadí klíčů.',
+  raft: 'Bedna o váze 6 na druhém místě působí stejně jako kámen o váze 2 na třetím. V obou případech je to 6 bodů.',
+  wind: 'Vynásob sílu větru číslem na plachtě. Odečti 2 metry za každý pytel. Hladká kola přidají 2 metry. Nakonec odečti ztrátu ve stoupání, pokud je na trase kopec.',
   island:
     'Pro každý druh pohybu sečti stejná čísla v pořadí u všech tří dílů. Pokud překročíš rozpočet, zkus vyměnit nejdražší díl.',
 }
@@ -50,15 +51,15 @@ const modules = Object.fromEntries(
 )
 function home() {
   const solved = completed()
-  app.innerHTML = `<div class="intro"><h1>Vyber si výpravu</h1><p>10 her · 30 výzev · Začni, kde chceš.</p></div><div class="grid"></div>`
+  app.innerHTML = `<div class="intro"><h1>Vyber si výpravu</h1><p>10 her · 60 výzev · Začni, kde chceš.</p></div><div class="grid"></div>`
   games.forEach(([id, title, sub], i) => {
     const card = document.createElement('a')
     card.className = 'card'
     card.href = '#' + id
-    const completed = [1, 2, 3].filter((n) => solved.has(id + n)).length
+    const completed = levels.filter((n) => solved.has(id + n)).length
     card.innerHTML = `<div class="preview" style="--x:${(i % 2) * 100}%;--y:${Math.floor(i / 2) * 25}%"></div>
   <div class="label"><strong>${title}</strong><small>${sub}</small>
-  <div class="meta"><span>VÝPRAVA ${String(i + 1).padStart(2, '0')}</span><span class="dots" aria-label="Splněno ${completed} ze 3">${[1, 2, 3].map((n) => '<i class="' + (solved.has(id + n) ? 'done' : '') + '"></i>').join('')}</span></div></div>`
+  <div class="meta"><span>VÝPRAVA ${String(i + 1).padStart(2, '0')}</span><span class="dots" aria-label="Splněno ${completed} ze 6">${levels.map((n) => '<i class="' + (solved.has(id + n) ? 'done' : '') + '"></i>').join('')}</span></div></div>`
     $('.grid').append(card)
   })
   app.insertAdjacentHTML(
@@ -70,7 +71,7 @@ function play(game, level, signal, entered) {
   const [id, title] = game
   app.innerHTML = `<article class="game">
  <div class="line"><h1>${title}</h1>
- <div class="levels" aria-label="Úlohy">${[0, 1, 2].map((n) => `<a href="#${id}/${n + 1}" aria-label="Úloha ${n + 1}" ${n === level ? 'aria-current="step"' : ''}>${n + 1}</a>`).join('')}</div></div>
+ <div class="levels" aria-label="Úlohy">${levels.map((_, n) => `<a href="#${id}/${n + 1}" aria-label="Úloha ${n + 1}" ${n === level ? 'aria-current="step"' : ''}>${n + 1}</a>`).join('')}</div></div>
  <div id="brief"></div>
  <div id="stage"></div>
  <div id="controls"></div>
@@ -142,6 +143,15 @@ function play(game, level, signal, entered) {
     feedback.textContent =
       text +
       (tip === null ? '' : tip === success ? ' Odhad vyšel.' : ' Dopadlo to jinak, než jsi čekal/a.')
+    if (success) {
+      const next = document.createElement('a')
+      const pending = [...links.slice(level + 1), ...links.slice(0, level)].find(
+        (a) => !a.classList.contains('solved'),
+      )
+      next.href = pending?.href ?? '#home'
+      next.textContent = pending ? 'Pokračovat na úroveň ' + pending.textContent + ' →' : 'Vše splněno · Další hry →'
+      feedback.append(next)
+    }
     feedback.classList.toggle('hit', success)
     guess(null)
   }
@@ -151,10 +161,18 @@ function play(game, level, signal, entered) {
 }
 function stats() {
   const data = historyData()
-  app.innerHTML = `<div class="intro"><h1>Přehled pokusů</h1>
- <p>Jen v tomto prohlížeči. Série oddělí zkoušení na jednom zařízení bez zadávání jmen.</p></div>
+  app.innerHTML = `<div class="intro"><h1>Pro rodiče</h1>
+ <p>Pro každé dítě začněte vlastní sérii. Hry ukládají pokusy jen v tomto prohlížeči.</p></div>
  <div class="tools"><label>Zobrazit <select id="filter"></select></label>
- <button id="new">Začít novou sérii</button><button id="export">Stáhnout JSON</button>
+ <button id="new">Začít novou sérii</button></div>
+ <details class="guide"><summary>Jak odhadujeme, co jde snadno?</summary>
+ <p>Po alespoň třech různých vyzkoušených úrovních sledujeme, zda se alespoň dvě třetiny podařily bez otevření nápovědy a kolik z nich do dvou pokusů. Pokud více než polovina řešení následovala po nápovědě, uvedeme to. Jinak zatím sledujeme hledání postupu.</p>
+ <p>Jde o orientační pravidla pro tyto hry. Z pokusů nelze určit vrozený talent, předchozí zkušenosti ani pomoc dospělého. Otevření rady ještě neznamená její použití. Při návratu k úloze se předchozí pokusy i nápovědy počítají dál.</p></details>
+ <aside class="ai"><div><b>Podklady pro doporučení od AI</b><p id="ai-info">Souhrn vybrané série obsahuje dovednosti, výsledky po úrovních a zadání pro AI. Soubor můžete zkontrolovat a přiložit do chatu. Hra sama nic neodesílá.</p></div>
+ <button class="primary" id="ai">Stáhnout pro AI · JSON</button></aside>
+ <div id="report"></div>
+ <h2>Podrobné záznamy</h2>
+ <div class="tools"><button id="export">Stáhnout všechny série · JSON</button>
  <button id="erase">Smazat všechny série</button></div>
  <div class="table"><table><thead><tr>${['Hra', 'Otevření', 'Pokusy', 'Úspěchy', 'Vyřešeno', 'Jedna změna', 'Po úspěchu', 'Z toho jinak', 'Správné tipy', 'Nápovědy'].map((x) => '<th>' + x + '</th>').join('')}</tr></thead><tbody></tbody></table></div>
  <details open><summary>Jak číst výsledky</summary>
@@ -186,6 +204,11 @@ function stats() {
   }
   select.onchange = () => {
     const events = data.events.filter((e) => select.value === 'all' || e.batch === +select.value)
+    const results = select.value === 'all' || events.some((e) => e.edition !== 2)
+      ? null : report(games, events)
+    renderReport($('#report'), results)
+    $('#ai').disabled = !results?.some((g) => g.tried)
+    $('#ai').onclick = () => download(aiData(results), 'mishmash-dovednosti.json')
     $('tbody').replaceChildren()
     $('#attempts').replaceChildren()
     $('#tasks').replaceChildren()
@@ -230,12 +253,13 @@ function stats() {
       stats()
     }
   }
-  $('#export').onclick = () => {
+  $('#export').onclick = () => download({ version: 1, ...data }, 'mishmash-pokusy.json')
+  function download(payload, name) {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(
-      new Blob([JSON.stringify({ version: 1, ...data }, null, 2)], { type: 'application/json' }),
+      new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
     )
-    a.download = 'mishmash-pokusy.json'
+    a.download = name
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
@@ -251,10 +275,11 @@ function route() {
   controller = new AbortController()
   const [id, n] = location.hash.slice(1).split('/')
   const game = games.find((g) => g[0] === id)
+  $('#parents').hidden = !game
   $('#nav').href = game || id === 'stats' ? '#home' : '#stats'
-  $('#nav').textContent = game || id === 'stats' ? '← Všechny hry' : 'Přehled pokusů'
-  document.title = 'MishMash · ' + (game?.[1] || (id === 'stats' ? 'Přehled pokusů' : 'Hřiště'))
-  if (game) play(game, ['2', '3'].includes(n) ? Number(n) - 1 : 0, controller.signal, lastGame !== id)
+  $('#nav').textContent = game || id === 'stats' ? '← Všechny hry' : 'Pro rodiče'
+  document.title = 'MishMash · ' + (game?.[1] || (id === 'stats' ? 'Pro rodiče' : 'Hřiště'))
+  if (game) play(game, levels.map(String).includes(n) ? Number(n) - 1 : 0, controller.signal, lastGame !== id)
   else if (id === 'stats') stats()
   else home()
   lastGame = game?.[0]

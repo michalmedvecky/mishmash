@@ -550,3 +550,66 @@ summary {
   border-radius: 8px;
   margin-top: 8px;
 }
+nav, .ai, .reportHead, .bars, #report h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#parents {color: #fff; font-size: 14px;}
+#feedback a {
+  display: block;
+  width: fit-content;
+  margin: 8px auto 0;
+  background: #116557;
+  padding: 9px 16px;
+  color: white;
+  border-radius: 8px;
+}
+#stage {box-shadow: 0 3px 8px #112d4226;}
+#report {margin: 26px 0 36px;}
+#report p, .guide p, .ai p {font-size: 14px; color: #445d6a; margin-top: 6px;}
+#report h2 span {font-size: 18px; color: #116557;}
+.ai, .reports section {
+  border-radius: 14px;
+  padding: 18px;
+  border: 1px solid #d5dad3;
+  background: #fffef9;
+}
+.ai {background: #deede7; justify-content: space-between;}
+.ai p {max-width: 77ch;}
+.ai button {flex-shrink: 0;}
+.reports {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+.reportHead .preview {width: 76px; border-radius: 8px; flex-shrink: 0;}
+.reportHead b {margin-left: auto;}
+.reportHead small {color: #116557;}
+.reportHead h3 {margin: 0; line-height: 1.15; letter-spacing: -.03em;}
+.bars {gap: 5px; margin: 14px 0;}
+.bars span {
+  flex: 1;
+  background: #e9eee9;
+  color: #475f6b;
+  text-align: center;
+  border-radius: 5px;
+  padding: 4px 0;
+  font-size: 14px;
+}
+.bars .won {background: #107764; color: white;}
+.bars .trying {background: #ffd584; color: #543c15;}
+@media (max-width: 640px) {
+  .reports section, .ai {padding: 12px;}
+  .reportHead .preview {width: 54px;}
+  .ai {align-items: start; flex-direction: column;}
+  .meta {flex-wrap: wrap; gap: 6px; letter-spacing: 0;}
+  nav {gap: 7px;}
+  #parents {font-size: 12px;}
+  .levels a {width: 40px; height: 40px;}
+}
+@media (max-width: 410px) {
+  header:has(#parents:not([hidden])) .brand svg {display: none;}
+  header:has(#parents:not([hidden])) .brand {font-size: 17px;}
+}

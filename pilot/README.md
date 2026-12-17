@@ -25,21 +25,21 @@ Každá verze má jednu hlavní otázku. Všechny hry jsou v [rozcestníku](http
 | Hra | Jedna hlavní mechanika | Co sledujeme | Jak odlišit náhodu |
 |---|---|---|---|
 | 1. Létající dílna | Nastav sklon a motor pro průlet kruhy | Záměrná změna a porovnání | Změň protivítr a porovnej dráhy. |
-| 2. Ozvěna | Zopakuj dvojici tónů ve správném pořadí | Rozpoznání rozdílu | Obrať pořadí tónů. Pokud dítě neslyší rozdíl, použij vizuální variantu. |
+| 2. Ozvěna | Zopakuj dva až čtyři tóny ve správném pořadí | Rozpoznání rozdílu | Obrať pořadí tónů. Pokud dítě neslyší rozdíl, použij vizuální variantu. |
 | 3. Kuličková dráha | Kombinuj výšku a povrch dráhy | Předpověď dojezdu | Před puštěním nech dítě ukázat místo zastavení na nové dráze. |
 | 4. Míchačka barev | Dodrž počet kapek a najdi poměr | Zopakování účinku | Namíchej podobný odstín z jiného základu. |
 | 5. Most pro brouka | Rozlož váhu beden do tří úseků | Ověření jedné změny | Stejný náklad a jiná poloha slabého místa. |
 | 6. Zahrada kanálů | Rozděl vodu ze dvou nádrží mezi tři záhony | Oprava omylu | Přesuň suchý záhon a nech dítě upravit trasu. |
-| 7. Pošťák | Naprogramuj cestu přes klíč s omezením kroků | Plánování a hledání chyby | Změň jedinou překážku a pozoruj opravu plánu. |
+| 7. Pošťák | Naprogramuj cestu přes jeden až tři klíče s omezením kroků | Plánování a hledání chyby | Změň jedinou překážku a pozoruj opravu plánu. |
 | 8. Vor | Vyvaž hmotnost krát vzdálenost od středu | Rovnováha při omezení | Stejná hmotnost, jiný tvar paluby. |
 | 9. Větrný vozík | Vyber plachtu, kola a zátěž podle větru | Přenos postupu z dílny | Bez rady sleduj, zda dítě izoluje jeden vliv i na zemi. |
 | 10. Ostrov vynálezců | Sestav stroj pro vybranou cestu v rámci rozpočtu | Vlastní otázka a kritérium úspěchu | Ověř změnu konstrukce při volbě jiného cíle. |
 
 ## Nejdřív vlastní zkouška
 
-Začni u [rozcestníku](http://127.0.0.1:8197/). Projdi tři úlohy v každé hře. Aspoň jednou udělej úmyslnou chybu, změň jeden vstup a zkus to znovu. Potom zkus uspět jinak. Čísla úloh zůstávají volně přístupná. Žádné hodnocení není třeba zapisovat.
+Začni u [rozcestníku](http://127.0.0.1:8197/). Projdi všech šest úloh v každé hře. Aspoň jednou udělej úmyslnou chybu, změň jeden vstup a zkus to znovu. Potom zkus uspět jinak. Čísla úloh zůstávají volně přístupná. Žádné hodnocení není třeba zapisovat.
 
-[Přehled pokusů](http://127.0.0.1:8197/#stats) ukáže výsledky automaticky. Tlačítko **Začít novou sérii** oddělí další hraní. Vlastní zkoušky ponech v samostatných sériích. Před případným pozdějším testem s dětmi začni čistou sérii a ověř, že se na zařízení data ukládají.
+[Pro rodiče](http://127.0.0.1:8197/#stats) ukáže výsledky automaticky. Tlačítko **Začít novou sérii** oddělí další hraní. Vlastní zkoušky ponech v samostatných sériích. Před případným pozdějším testem s dětmi začni čistou sérii a ověř, že se na zařízení data ukládají.
 
 ### Co dokládá hra
 
@@ -56,4 +56,12 @@ Začni u [rozcestníku](http://127.0.0.1:8197/). Projdi tři úlohy v každé h�
 
 Hledáme opakované pokusy s jednou změnou, další řešení po zásahu a návrat ke hře. To jsou pozorovatelné projevy. Pohnutky, předchozí zkušenost nebo zásah dospělého z nich určit nelze. Nevyvozuj z rozdílu mezi neznámými hráči učení jednoho dítěte. Pro další iteraci vyber vždy jednu změnu mechaniky a srovnej ji na stejných úlohách v nové sérii.
 
-Data zůstávají v prohlížeči. Export JSON má verzi 1 a obsahuje všechny série na daném zařízení. Do Gitu patří jen shrnutí poznatků, bez záznamů jednotlivých hráčů.
+Data zůstávají v prohlížeči. Úplný export JSON má verzi 1 a obsahuje všechny série na daném zařízení. Do Gitu patří jen shrnutí poznatků, bez záznamů jednotlivých hráčů.
+
+### Pro rodiče a doporučení pro další hraní
+
+Šest úrovní navazuje na původní tři ve vydání 2. Počítáme různé vyzkoušené úrovně v jedné sérii, včetně dosud nevyřešených. První výhru hodnotíme i přes návraty do rozehrané úlohy. Započteme každé otevření nápovědy před ní. Pokusy po úspěchu jsou v přehledu vedené zvlášť.
+
+Od tří vyzkoušených úrovní označíme řešení jako rychlé, pokud se alespoň dvě třetiny vyzkoušených úrovní povedly nejvýše na druhý pokus bez otevření rady. Pak zkoumáme stejný podíl bez omezení počtu pokusů. Jinak uvedeme převahu řešení po nápovědě, pokud se týká více než poloviny vyřešených úloh. Ve zbývajících případech uvádíme hledání postupu. Jsou to pracovní hranice pro prototyp bez ověření na dětech.
+
+Samostatný soubor `mishmash-dovednosti.json` má schéma `mishmash.skills.v1`. Zahrnuje pouze vybranou sérii vydání 2. Obsahuje zadání v češtině, popisy dovedností, výsledky po úrovních, první úspěch, otevření nápovědy, dobrovolné předpovědi, změny jednoho vstupu, další pokusy a počty různých řešení. Neobsahuje identifikaci série ani surové události. Před předáním externí službě obsah zkontroluj.

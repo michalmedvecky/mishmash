@@ -1,8 +1,12 @@
-const goals = [
-  [3, 7, 0],
-  [0, 8, 2],
-  [4, 7, 3],
+const levels = [
+  { goal: [3, 7, 0], capacity: [6, 4] },
+  { goal: [0, 8, 2], capacity: [6, 4] },
+  { goal: [4, 7, 3], capacity: [8, 6] },
+  { goal: [0, 7, 7], capacity: [10, 14] },
+  { goal: [5, 13, 0], capacity: [10, 8] },
+  { goal: [4.5, 11, 6.5], capacity: [9, 13] },
 ]
+const litresLabel = (litres) => litres.toLocaleString('cs-CZ')
 const gates = ['A', 'B', 'C', 'D', 'E']
 const names = ['Máta', 'Tymián', 'Šalvěj']
 const feed = [
@@ -19,8 +23,7 @@ const pipes = [
 ]
 
 export function mount({ stage, controls, level, change, finish, busy, signal }) {
-  const goal = goals[level]
-  const capacity = level === 2 ? [8, 6] : [6, 4]
+  const { goal, capacity } = levels[level]
   const open = gates.map(() => false)
   let flow = null
   const hint = document.createElement('p')
@@ -66,25 +69,30 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
   function draw() {
     const valve = (i, px, py) =>
       `<g transform="translate(${px} ${py})"><circle r="19" fill="#142b40" stroke="${open[i] ? '#49e2c6' : '#829eb0'}" stroke-width="3"/><text text-anchor="middle" y="7" font-size="21" font-weight="800" fill="#fff">${gates[i]}</text></g>`
-    stage.innerHTML = `<svg viewBox="0 0 720 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Nádrž A, ${capacity[0]} l, napájí mátu a tymián. Nádrž B, ${capacity[1]} l, napájí tymián a šalvěj. C vede do máty, D do tymiánu, E do šalvěje. Potřeba v litrech: ${goal.join(', ')}.">
-      <defs><pattern id="water-grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 18V0H18" stroke="#1b374e" fill="none"/></pattern>
+    stage.innerHTML = `<svg viewBox="0 0 720 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Nádrž A, ${capacity[0]} l, napájí mátu a tymián. Nádrž B, ${capacity[1]} l, napájí tymián a šalvěj. C vede do máty, D do tymiánu, E do šalvěje. Potřeba v litrech: ${goal.map(litresLabel).join(' / ')}.">
+      <defs><radialGradient id="water-sky" cx=".5" cy=".15" r=".8"><stop stop-color="#3b646d"/><stop offset="1" stop-color="#132d43"/></radialGradient>
+      <linearGradient id="water-tank" x2="0" y2="1"><stop stop-color="#3c687a"/><stop offset="1" stop-color="#163949"/></linearGradient>
+      <pattern id="water-grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 18V0H18" stroke="#1b374e" fill="none"/></pattern>
       <pattern id="water-soil" width="16" height="10" patternUnits="userSpaceOnUse"><path d="M2 2h7m3 5h4" stroke="#53656a" stroke-width="2"/></pattern></defs>
-      <rect width="720" height="330" rx="22" fill="#142b40"/><rect width="720" height="330" rx="22" fill="url(#water-grid)"/>
+      <rect width="720" height="330" rx="22" fill="url(#water-sky)"/><rect width="720" height="330" rx="22" fill="url(#water-grid)" opacity=".52"/>
+      <path d="M20 231q60-18 120-6t120 1 124 0 157-3 159 3v94H20Z" fill="#173c43"/>
+      <path d="M43 248v-38m0 17q-19-6-20-19 18 3 20 19m0 6q15-17 29-11-8 12-29 11M676 247v-39m0 17q15-17 23-10-5 12-23 10m0 8q-17-15-28-9 5 10 28 9" fill="#437667" stroke="#437667" stroke-width="3" stroke-linecap="round"/>
+      <path d="M296 38q9-14 21 0t21 0m40 15q8-11 16 0t16 0" fill="none" stroke="#92bfba" stroke-width="2" opacity=".6"/>
       ${pipes.map((d, i) => `<path d="${d}" stroke="#47687b" stroke-width="19" stroke-linejoin="round" fill="none"/><path data-stream="${i}" pathLength="100" d="${d}" stroke="${flow?.active.includes(i) ? '#12a595' : '#213f53'}" stroke-width="9" stroke-linejoin="round" fill="none"/>`).join('')}
       ${capacity
         .map((litres, i) => {
           const px = i ? 560 : 160
-          return `<g transform="translate(${px} 0)"><rect x="-58" y="17" width="116" height="56" rx="12" fill="#213f53" stroke="#6995a8" stroke-width="3"/><path d="M-50 52q23-9 49 0t51 0v13H-50Z" fill="#12a595"/><text y="46" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">${litres} l</text><path d="M-52 28h8m88 0h8M-52 62h8m88 0h8" stroke="#91b3c2" stroke-width="3"/></g>${valve(i, px, 98)}`
+          return `<g transform="translate(${px} 0)"><rect x="-58" y="17" width="116" height="56" rx="12" fill="url(#water-tank)" stroke="#6995a8" stroke-width="3"/><path d="M-50 52q23-9 49 0t51 0v13H-50Z" fill="#12a595"/><text y="46" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">${litres} l</text><path d="M-52 28h8m88 0h8M-52 62h8m88 0h8" stroke="#91b3c2" stroke-width="3"/></g>${valve(i, px, 98)}`
         })
         .join('')}
       ${names
         .map(
           (name, i) => ` ${valve(i + 2, x[i], 214)}
         <g transform="translate(${x[i]} 0)"><rect x="-88" y="238" width="176" height="76" rx="12" fill="#263e46" stroke="#749296" stroke-width="2"/>
-        <rect x="-83" y="265" width="166" height="43" rx="8" fill="url(#water-soil)"/>
+        <path d="M-81 278h162v26H-81Z" fill="#342e31" opacity=".65"/><rect x="-83" y="265" width="166" height="43" rx="8" fill="url(#water-soil)"/>
         <path d="M-63 294v-25m0 16q-14-17-19-9 3 10 19 9m0 5q14-17 19-9-3 10-19 9" stroke="#4ccb9f" stroke-width="3" fill="none" stroke-linecap="round"/>
         <text x="0" y="263" text-anchor="middle" fill="#fff" font-size="21" font-weight="700">${name}</text>
-        <text x="10" y="297" text-anchor="middle" fill="#f7bd4c" font-size="26" font-weight="800">${flow ? flow.totals[i] + ' / ' : ''}${goal[i]} l</text></g>`,
+        <text x="23" y="297" text-anchor="middle" fill="#f7bd4c" font-size="26" font-weight="800">${flow ? litresLabel(flow.totals[i]) + ' / ' : ''}${litresLabel(goal[i])} l</text></g>`,
         )
         .join('')}
     </svg>`

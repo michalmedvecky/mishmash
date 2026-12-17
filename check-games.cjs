@@ -54,6 +54,13 @@ const assert = require('node:assert/strict')
     const submit = async (success = true) => {
       await tap('#controls .primary')
       await p.waitForSelector('#feedback:not(:empty)')
+      await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      assert.ok(await p.evaluate(() =>
+        document.documentElement.scrollHeight <= innerHeight + 1 &&
+        ['#stage', '#controls', '#feedback', '.opts'].every(selector => {
+          const rect = document.querySelector(selector).getBoundingClientRect()
+          return rect.top >= -1 && rect.bottom <= innerHeight + 1 && rect.height > 0
+        })), 'Výsledek a ovládání musí zůstat na obrazovce')
       assert.equal(
         await p.locator('#feedback.hit').count(),
         +success,
@@ -156,7 +163,7 @@ const assert = require('node:assert/strict')
               { body: 1, top: 2, drive: 2, goal: 2 },
             ][i],
           )
-        await tap('.opts button:first-child')
+        await tap('.opts button:first-of-type')
         await submit()
         assert.equal(await p.locator('.levels a[href]').count(), Math.min(6, i + 2))
         if (id === 'echo' && i === 0) {

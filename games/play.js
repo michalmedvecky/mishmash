@@ -1,3 +1,4 @@
+import { fitGame } from './screen.js'
 import { markAction } from './actions.js'
 import { upgradeSwitches } from './switches.js'
 import { upgradeDials } from './dials.js'
@@ -77,15 +78,15 @@ function home() {
 }
 function play(game, level, signal, entered) {
   const [id, title] = game
-  app.innerHTML = `<article class="game">
+  app.innerHTML = `<article class="game" data-game="${id}">
  <div class="line"><h1>${title}</h1>
  <div class="levels" role="group" aria-label="Úlohy">${levels.map((n) => `<a role="link" ${n === level + 1 ? 'aria-current="step"' : ''}><span>${n}</span>${lockIcon}</a>`).join('')}</div></div>
  <div id="brief"></div>
- <div id="stage"></div>
- <div id="controls"></div>
+ <div class="scene"><div id="stage"></div></div>
+ <div class="desk"><div id="controls"></div></div>
  <div id="feedback" aria-live="polite"></div>
- <div class="opts">Tvůj odhad <button aria-pressed="false">Vyjde to</button><button aria-pressed="false">Nevyjde to</button></div>
- <details id="clue"><summary>Potřebuju nápovědu</summary><p>${clues[id]}</p></details>
+ <div class="opts"><span>Odhad</span> <button aria-pressed="false">Vyjde to</button><button aria-pressed="false">Nevyjde to</button>
+ <details id="clue"><summary>Nápověda</summary><p>${clues[id]}</p></details></div>
  </article>`
   const stage = $('#stage'),
     controls = $('#controls'),
@@ -189,6 +190,7 @@ function play(game, level, signal, entered) {
   markAction(controls.querySelector('.primary'), id)
   const brief = controls.querySelector('p')
   if (brief) $('#brief').append(brief)
+  fitGame(app.querySelector('.game'), signal)
 }
 function stats() {
   const data = historyData()
@@ -311,6 +313,8 @@ function route() {
   activeBatch = batch
   const [id, n] = location.hash.slice(1).split('/')
   const game = games.find((g) => g[0] === id)
+  document.body.classList.toggle('playing', !!game)
+  $('#game-title').textContent = game?.[1] ?? ''
   $('#parents').hidden = !game
   $('#nav').href = game || id === 'stats' ? '#home' : '#stats'
   $('#nav').textContent = game || id === 'stats' ? '← Všechny hry' : 'Pro rodiče'

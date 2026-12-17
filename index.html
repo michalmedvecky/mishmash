@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="cs">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MishMash · Hřiště</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="games/compass.svg">
 <link rel="stylesheet" href="games/play.css">
 <link rel="stylesheet" href="games/dials.css">
 <link rel="stylesheet" href="games/switches.css">
@@ -11,12 +11,18 @@
 <link rel="stylesheet" href="games/colors.css">
 <link rel="stylesheet" href="games/water.css">
 <link rel="stylesheet" href="games/post.css">
+<link rel="stylesheet" href="games/screen.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#122b40">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <script>
 if(['A','B'].includes(new URLSearchParams(location.search).get('pilot')))location.replace('dilna.html'+location.search)
 </script>
 <header>
  <a href="#home" class="brand" aria-label="MishMash • Všechny hry"><svg viewBox="0 0 42 42" width="38" height="38" aria-hidden="true"><circle cx="21" cy="21" r="18" stroke="#f7bd4c" stroke-width="2" fill="none"/><path d="M33 8L25 25L9 34L17 17Z" fill="#f7bd4c"/><path d="M17 17L25 25L9 34Z" fill="#fff"/><circle cx="21" cy="21" r="2" fill="#142b40"/></svg>MISH<span>MASH</span></a>
- <nav><a id="parents" href="#stats" hidden>Pro rodiče</a> <a id="nav" href="#stats">Pro rodiče</a></nav>
+ <span id="game-title"></span>
+ <nav><button id="fullscreen" type="button" aria-label="Celá obrazovka" title="Celá obrazovka">
+ <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg></button><a id="parents" href="#stats" hidden aria-label="Pro rodiče" title="Pro rodiče"><span>Pro rodiče</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="6" r="4"/><circle cx="18" cy="11" r="3"/><path d="M2 21V18a7 7 0 0 1 13-3M13 21v-1a5 5 0 0 1 10 0v1"/></svg></a> <a id="nav" href="#stats">Pro rodiče</a></nav>
 </header>
 <main id="app"></main>
 

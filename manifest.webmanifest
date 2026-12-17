@@ -1,0 +1,10 @@
+{
+  "name": "MishMash",
+  "short_name": "MishMash",
+  "lang": "cs",
+  "start_url": "./",
+  "icons": [{"src":"games/compass.svg","sizes":"any","type":"image/svg+xml"}],
+  "display": "standalone",
+  "background_color": "#f2f1e8",
+  "theme_color": "#122b40"
+}

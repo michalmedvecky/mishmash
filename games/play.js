@@ -9,28 +9,39 @@ import {
   persistent,
 } from './metrics.js'
 const games = [
-  [
-    'flight',
-    'Létající dílna',
-    'Chyť jablko',
-    'Vyber až tři díly. Dokáže Mimo chytit jablko?',
-    '#a6ebf7',
-  ],
-  ['echo', 'Ozvěna', 'Najdi stejný tón', 'Nalaď strunu podle vzoru. Poslouchej nebo porovnej vlny.'],
-  ['marble', 'Kuličková dráha', 'Zastav v cíli', 'Změň výšku startu tak, aby kulička zastavila v cíli.'],
-  ['colors', 'Míchačka barev', 'Namíchej odstín', 'Přidávej kapky a zkus trefit barvu vzoru.'],
-  ['bridge', 'Most pro brouka', 'Podepři most', 'Přesuň obě podpěry pod zlaté spoje a pusť brouka.'],
-  [
-    'water',
-    'Zahrada kanálů',
-    'Zalij záhony',
-    'Otevři stavidla tak, aby voda tekla jen ke zlatě označeným záhonům.',
-  ],
-  ['post', 'Pošťák', 'Doruč dopis', 'Slož ze šipek cestu ke schránce. Vyhni se kamenům.'],
-  ['raft', 'Vor', 'Vyvaž náklad', 'Číslo na nákladu udává jeho váhu. Co udělá s vorem?'],
-  ['wind', 'Větrný vozík', 'Zkroť vítr', 'Nastav plachtu, vítr a náklad. Zastav v zeleném pásmu.'],
-  ['island', 'Ostrov vynálezců', 'Sestav stroj', 'Vyber cíl a sestav stroj, který ho zvládne.'],
+  ['flight', 'Létající dílna', 'Průlet horskými sedly'],
+  ['echo', 'Ozvěna', 'Rozlušti zvukový kód'],
+  ['marble', 'Kuličková dráha', 'Zastav přesně mezi ryskami'],
+  ['colors', 'Míchačka barev', 'Odhal poměr barev'],
+  ['bridge', 'Most pro brouka', 'Rozlož zátěž na mostě'],
+  ['water', 'Zahrada kanálů', 'Rozděl zásoby vody'],
+  ['post', 'Pošťák', 'Najdi klíč a doruč zásilku'],
+  ['raft', 'Vor', 'Vyvaž náklad na řece'],
+  ['wind', 'Větrný vozík', 'Doprav náklad přes poušť'],
+  ['island', 'Ostrov vynálezců', 'Postav stroj za pár mincí'],
 ]
+const clues = {
+  flight:
+    'Nejdřív dolaď sklon podle prvního kruhu. Když ho trefíš, zkus pro vzdálenější kruhy měnit jen motor.',
+  echo: 'Vlevo vidíš první tón, vpravo druhý. Vyšší tón má na stejné vzdálenosti víc vln.',
+  marble: 'Nech stejnou výšku a vyměň povrch. Na gumě kulička zpomalí víc než na kovu.',
+  colors:
+    'Začni barvou, kterou vidíš nejvíc. Když přidáš jednu kapku, musíš jinde jednu ubrat. Před vylitím si zapamatuj poměr.',
+  bridge: 'Začni zleva. Přičítej postupně bedny. Kam dát podpěru, než další bedna překročí limit?',
+  water:
+    'Když z nádrže se 6 litry otevřeš dvě cesty, každou potečou 3 litry. Prostřední záhon může dostat vodu z obou nádrží.',
+  post: 'Rozděl si cestu na dvě části. Nejprve dojdi pro klíč. Pak začni počítat kroky od klíče ke schránce.',
+  raft: 'Bedna o váze 3 na druhém místě působí stejně jako kámen o váze 2 na třetím. V obou případech je to 6 bodů.',
+  wind: 'Vynásob sílu větru číslem na plachtě. Odečti 2 metry za každý pytel. Hladká kola přidají 2 metry.',
+  island:
+    'Pro každý druh pohybu sečti stejná čísla v pořadí u všech tří dílů. Pokud překročíš rozpočet, zkus vyměnit nejdražší díl.',
+}
+function completed() {
+  const { events, batch } = historyData()
+  return new Set(
+    events.filter((e) => e.batch === batch && e.success && e.edition === 2).map((e) => e.game + e.level),
+  )
+}
 const $ = (s) => document.querySelector(s)
 const app = $('#app')
 let controller
@@ -38,57 +49,50 @@ const modules = Object.fromEntries(
   await Promise.all(games.map(async ([id]) => [id, (await import('./' + id + '.js')).mount])),
 )
 function home() {
-  app.innerHTML =
-    '<div class="intro"><h1>Co dneska vyzkoušíš?</h1><p>Deset her, v každé tři úlohy. Začni, kde chceš.</p></div><div class="grid"></div>'
-  for (const [id, title, sub, , sky] of games) {
+  const solved = completed()
+  app.innerHTML = `<div class="intro"><h1>Vyber si výpravu</h1><p>10 her · 30 výzev · Začni, kde chceš.</p></div><div class="grid"></div>`
+  games.forEach(([id, title, sub], i) => {
     const card = document.createElement('a')
     card.className = 'card'
     card.href = '#' + id
-    card.style.setProperty('--sky', sky || '#dceee7')
-    card.innerHTML =
-      '<div class="preview" aria-hidden="true"></div><div class="label"><strong>' +
-      title +
-      '</strong><small>' +
-      sub +
-      ' →</small></div>'
-    const stage = document.createElement('div')
-    const temp = new AbortController()
-    modules[id]({
-      stage,
-      controls: document.createElement('div'),
-      level: 0,
-      change() {},
-      finish() {},
-      busy() {},
-      signal: temp.signal,
-    })
-    temp.abort()
-    const shadow = card.firstChild.attachShadow({ mode: 'open' })
-    shadow.innerHTML = '<style>svg{display:block;width:100%;height:auto;background:var(--sky)}</style>'
-    shadow.append(stage.firstElementChild)
+    const completed = [1, 2, 3].filter((n) => solved.has(id + n)).length
+    card.innerHTML = `<div class="preview" style="--x:${(i % 2) * 100}%;--y:${Math.floor(i / 2) * 25}%"></div>
+  <div class="label"><strong>${title}</strong><small>${sub}</small>
+  <div class="meta"><span>VÝPRAVA ${String(i + 1).padStart(2, '0')}</span><span class="dots" aria-label="Splněno ${completed} ze 3">${[1, 2, 3].map((n) => '<i class="' + (solved.has(id + n) ? 'done' : '') + '"></i>').join('')}</span></div></div>`
     $('.grid').append(card)
-  }
+  })
   app.insertAdjacentHTML(
     'beforeend',
-    '<p class="fine">Pokusy se ukládají jen v tomto prohlížeči. V přehledu je můžeš smazat.</p>',
+    '<p class="fine">Značky na kartách ukazují splněné výzvy v této sérii. Pokusy se ukládají jen v tomto prohlížeči.</p>',
   )
 }
 function play(game, level, signal, entered) {
-  const [id, title, , instruction, sky] = game
-  app.innerHTML = `<article class="game" style="--sky:${sky || '#dceee7'}">
+  const [id, title] = game
+  app.innerHTML = `<article class="game">
  <div class="line"><h1>${title}</h1>
  <div class="levels" aria-label="Úlohy">${[0, 1, 2].map((n) => `<a href="#${id}/${n + 1}" aria-label="Úloha ${n + 1}" ${n === level ? 'aria-current="step"' : ''}>${n + 1}</a>`).join('')}</div></div>
- <p>${instruction}</p>
+ <div id="brief"></div>
  <div id="stage"></div>
  <div id="controls"></div>
  <div id="feedback" aria-live="polite"></div>
- <div class="opts">Povede se to? <button aria-pressed="false">Tipuju ano</button><button aria-pressed="false">Tipuju ne</button></div>
+ <div class="opts">Tvůj odhad <button aria-pressed="false">Vyjde to</button><button aria-pressed="false">Nevyjde to</button></div>
+ <details id="clue"><summary>Potřebuju nápovědu</summary><p>${clues[id]}</p></details>
  </article>`
   const stage = $('#stage'),
     controls = $('#controls'),
     feedback = $('#feedback')
   const tips = [...document.querySelectorAll('.opts button')]
-  const base = { game: id, level: level + 1 }
+  const base = { game: id, level: level + 1, edition: 2 }
+  const solved = completed()
+  const links = [...document.querySelectorAll('.levels a')]
+  links.forEach((a, i) => a.classList.toggle('solved', solved.has(id + (i + 1))))
+  let hinted = false
+  $('#clue').ontoggle = () => {
+    if ($('#clue')?.open && !signal.aborted && !hinted) {
+      hinted = true
+      record({ ...base, type: 'hint' })
+    }
+  }
   record({ ...base, type: entered ? 'open' : 'task' })
   let tip = null,
     previous = null,
@@ -122,6 +126,7 @@ function play(game, level, signal, entered) {
     const attempt = {
       ...base,
       type: 'attempt',
+      hinted,
       success,
       tip,
       state: { ...state },
@@ -130,6 +135,7 @@ function play(game, level, signal, entered) {
       changes,
       afterWin: previous?.success === true,
     }
+    if (success) links[level].classList.add('solved')
     record(attempt)
     previous = attempt
     changes = []
@@ -140,6 +146,8 @@ function play(game, level, signal, entered) {
     guess(null)
   }
   modules[id]({ stage, controls, level, signal, change, finish, busy })
+  const brief = controls.querySelector('p')
+  if (brief) $('#brief').append(brief)
 }
 function stats() {
   const data = historyData()
@@ -148,10 +156,10 @@ function stats() {
  <div class="tools"><label>Zobrazit <select id="filter"></select></label>
  <button id="new">Začít novou sérii</button><button id="export">Stáhnout JSON</button>
  <button id="erase">Smazat všechny série</button></div>
- <div class="table"><table><thead><tr>${['Hra', 'Otevření', 'Pokusy', 'Úspěchy', 'Vyřešeno', 'Jedna změna', 'Po úspěchu', 'Z toho jinak', 'Správné tipy'].map((x) => '<th>' + x + '</th>').join('')}</tr></thead><tbody></tbody></table></div>
+ <div class="table"><table><thead><tr>${['Hra', 'Otevření', 'Pokusy', 'Úspěchy', 'Vyřešeno', 'Jedna změna', 'Po úspěchu', 'Z toho jinak', 'Správné tipy', 'Nápovědy'].map((x) => '<th>' + x + '</th>').join('')}</tr></thead><tbody></tbody></table></div>
  <details open><summary>Jak číst výsledky</summary>
  <p>Jedna změna počítá dvojice po sobě jdoucích pokusů se změnou jediného nastavení ze všech dvojic ve stejné úloze. Po úspěchu ukazuje, po kolika úspěších následoval další pokus ve stejné úloze. Z toho jinak počítá změněné sestavy v těchto pokusech.</p>
- <p>Tipy jsou dobrovolné a platí do změny nastavení. Správné tipy zahrnují i správně očekávaný neúspěch. Otevření zahrnuje i obnovení stránky. Tyto údaje samy neprokazují motivaci ani zvládnutí dovednosti.</p></details>
+ <p>Tipy jsou dobrovolné a platí do změny nastavení. Správné tipy zahrnují i správně očekávaný neúspěch. Otevření zahrnuje i obnovení stránky. Nápovědu započítáme jednou při prvním rozbalení v otevřené úloze. Tyto údaje samy neprokazují motivaci ani zvládnutí dovednosti.</p></details>
  <details><summary>Postup po jednotlivých úlohách</summary>
  <p>První úspěch uvádí pořadí vítězného pokusu v dané sérii. Různá řešení počítají odlišná úspěšná nastavení.</p>
  <div class="table"><table><thead><tr><th>Hra</th><th>Série</th><th>Úloha</th><th>Pokusy</th><th>První úspěch</th><th>Různá řešení</th></tr></thead><tbody id="tasks"></tbody></table></div></details>
@@ -159,7 +167,18 @@ function stats() {
  <p class="fine">Export obsahuje všechny série včetně pořadí pokusů, nastavení a výsledků. Smazání se týká jen tohoto hřiště.</p>`
   const select = $('#filter')
   for (const n of new Set([data.batch, ...data.events.map((e) => e.batch).reverse()]))
-    select.add(new Option('Série ' + n + (n === data.batch ? ' (aktivní)' : ''), n))
+    select.add(
+      new Option(
+        'Série ' +
+          n +
+          (n === data.batch
+            ? ' (aktivní)'
+            : data.events.some((e) => e.batch === n && !e.edition)
+              ? ' (původní hry)'
+              : ''),
+        n,
+      ),
+    )
   select.add(new Option('Všechny série', 'all'))
   function row(body, fields) {
     const tr = body.insertRow()
@@ -180,7 +199,11 @@ function stats() {
         t.solutions.size,
       ])
     for (const [id, title] of games)
-      row($('tbody'), [title, ...summary(events.filter((e) => e.game === id))])
+      row($('tbody'), [
+        title,
+        ...summary(events.filter((e) => e.game === id)),
+        events.filter((e) => e.game === id && e.type === 'hint').length,
+      ])
     for (const e of events
       .filter((e) => e.type === 'attempt')
       .slice(-50)

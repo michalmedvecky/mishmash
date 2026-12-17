@@ -1,6 +1,6 @@
 # MishMash · Jak poznáme, že dítě něco objevilo?
 
-Pracovní návrh pro děti 8–12 let. Zatím nemáme pozorování dětí. Začínáme otázkou, zda dítě po vlastním pokusu dokáže odhadnout, co způsobí jedna změna, a zda ho láká zkoušet dál i po úspěchu.
+Pracovní návrh pro děti 9–10 let. Zatím nemáme pozorování dětí. Začínáme otázkou, zda dítě po vlastním pokusu dokáže odhadnout, co způsobí jedna změna, a zda ho láká zkoušet dál i po úspěchu.
 
 ## Od prvního dotyku k vlastnímu pokusu
 
@@ -13,10 +13,10 @@ Pořadí pomáhá navrhovat hry. Dítě může některé kroky přeskočit. Při
 | 2. Spojit příčinu s následkem | Zopakovat účinek | Znovu použije díl pro konkrétní účinek a umí ho ukázat. |
 | 3. Předvídat | Odhadnout výsledek před akcí | Před startem ukáže směr změny. I chybný odhad je předpověď. |
 | 4. Ověřit nápad | Ponechat stejné podmínky a změnit jednu věc | Ke stejné sestavě záměrně přidá nebo odebere jeden díl při stejném cíli. |
-| 5. Vyhodnotit | Porovnat odhad s výsledkem a upravit postup | „Čekal jsem výš, ale letěl jen dál. Sundám vrtuli.“ |
+| 5. Vyhodnotit | Porovnat odhad s výsledkem a upravit postup | „Čekal jsem výš, ale letěl jen dál. Zkusím změnit sklon.“ |
 | 6. Plánovat | Složit více kroků a pracovat s omezením | Nechá si místo na náklad a podle toho zvolí pohon. |
 | 7. Přenést zkušenost | Použít princip v jiné situaci | Při změně cíle upraví sestavu a ukáže proč. Později totéž zkusí v jiné hře. |
-| 8. Vytvořit vlastní výzvu | Zvolit cíl a poznat, kdy se povedl | „Jde to i bez houby?“ Dítě vymyslí způsob ověření. |
+| 8. Vytvořit vlastní výzvu | Zvolit cíl a poznat, kdy se povedl | „Dostanu se tam i bez motoru?“ Dítě vymyslí způsob ověření. |
 
 ## Deset hratelných prototypů
 
@@ -24,16 +24,16 @@ Každá verze má jednu hlavní otázku. Všechny hry jsou v [rozcestníku](http
 
 | Hra | Jedna hlavní mechanika | Co sledujeme | Jak odlišit náhodu |
 |---|---|---|---|
-| 1. Létající dílna | Připoj díl a porovnej dráhu se stopou | Záměrná změna a porovnání | Přesuň jablko a sleduj důvod výběru. |
-| 2. Ozvěna | Posuvníkem měň výšku tónu a poslouchej | Rozpoznání rozdílu | Obrať pořadí tónů. Pokud dítě neslyší rozdíl, použij vizuální variantu. |
-| 3. Kuličková dráha | Zvedej start dráhy | Předpověď dojezdu | Před puštěním nech dítě ukázat místo zastavení na nové dráze. |
-| 4. Míchačka barev | Přidej jednu kapku do směsi | Zopakování účinku | Namíchej podobný odstín z jiného základu. |
-| 5. Most pro brouka | Přesouvej podpěru pod mostem | Ověření jedné změny | Stejný náklad a jiná poloha slabého místa. |
-| 6. Zahrada kanálů | Otevírej stavidla a sleduj tok | Oprava omylu | Přesuň suchý záhon a nech dítě upravit trasu. |
-| 7. Pošťák | Sestav krátkou řadu šipek | Plánování a hledání chyby | Změň jedinou překážku a pozoruj opravu plánu. |
-| 8. Vor | Rozmisťuj náklad po palubě | Rovnováha při omezení | Stejná hmotnost, jiný tvar paluby. |
-| 9. Větrný vozík | Měň plachtu nebo zátěž | Přenos postupu z dílny | Bez rady sleduj, zda dítě izoluje jeden vliv i na zemi. |
-| 10. Ostrov vynálezců | Vyber cíl, postav stroj a ověř ho | Vlastní otázka a kritérium úspěchu | Ověř změnu konstrukce při volbě jiného cíle. |
+| 1. Létající dílna | Nastav sklon a motor pro průlet kruhy | Záměrná změna a porovnání | Změň protivítr a porovnej dráhy. |
+| 2. Ozvěna | Zopakuj dvojici tónů ve správném pořadí | Rozpoznání rozdílu | Obrať pořadí tónů. Pokud dítě neslyší rozdíl, použij vizuální variantu. |
+| 3. Kuličková dráha | Kombinuj výšku a povrch dráhy | Předpověď dojezdu | Před puštěním nech dítě ukázat místo zastavení na nové dráze. |
+| 4. Míchačka barev | Dodrž počet kapek a najdi poměr | Zopakování účinku | Namíchej podobný odstín z jiného základu. |
+| 5. Most pro brouka | Rozlož váhu beden do tří úseků | Ověření jedné změny | Stejný náklad a jiná poloha slabého místa. |
+| 6. Zahrada kanálů | Rozděl vodu ze dvou nádrží mezi tři záhony | Oprava omylu | Přesuň suchý záhon a nech dítě upravit trasu. |
+| 7. Pošťák | Naprogramuj cestu přes klíč s omezením kroků | Plánování a hledání chyby | Změň jedinou překážku a pozoruj opravu plánu. |
+| 8. Vor | Vyvaž hmotnost krát vzdálenost od středu | Rovnováha při omezení | Stejná hmotnost, jiný tvar paluby. |
+| 9. Větrný vozík | Vyber plachtu, kola a zátěž podle větru | Přenos postupu z dílny | Bez rady sleduj, zda dítě izoluje jeden vliv i na zemi. |
+| 10. Ostrov vynálezců | Sestav stroj pro vybranou cestu v rámci rozpočtu | Vlastní otázka a kritérium úspěchu | Ověř změnu konstrukce při volbě jiného cíle. |
 
 ## Nejdřív vlastní zkouška
 
@@ -42,6 +42,9 @@ Začni u [rozcestníku](http://127.0.0.1:8197/). Projdi tři úlohy v každé h�
 [Přehled pokusů](http://127.0.0.1:8197/#stats) ukáže výsledky automaticky. Tlačítko **Začít novou sérii** oddělí další hraní. Vlastní zkoušky ponech v samostatných sériích. Před případným pozdějším testem s dětmi začni čistou sérii a ověř, že se na zařízení data ukládají.
 
 ### Co dokládá hra
+
+- Tato sada výzev používá v záznamech `edition: 2`. Při prvním otevření po aktualizaci se aktivní série obsahující staré hry uzavře a začne nová. Staré pokusy zůstávají dostupné. Pro srovnání vybírej série ze stejné verze.
+- První rozbalení nápovědy v otevřené úloze vytváří událost `hint`. Následující pokusy v této úloze mají `hinted: true`, i po skrytí rady. Otevření ještě nedokazuje využití rady.
 
 - Každé otevření hry a změna úlohy má záznam. Obnovení stránky se počítá jako otevření. Série se při obnovení zachová.
 - Po dokončení pokusu uložíme nastavení, posloupnost úprav od předchozího pokusu (sousední změny stejného ovladače sloučíme), výsledek simulace a úspěch. Předčasně ukončený let se nepočítá jako neúspěch.

@@ -55,39 +55,66 @@ const assert = require('node:assert/strict')
         if (!i) await snap('test-' + id)
         assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id)
         if (id === 'flight') {
-          if (i === 0) await submit(false)
-          for (const n of [
-            [1, 2],
-            [1, 6],
-            [1, 2, 3],
-          ][i])
-            await tap('#controls button:nth-child(' + n + ')')
+          if (i === 0) {
+            await submit(false)
+            await tap('#clue summary')
+            await tap('#clue summary')
+          }
+          await p.fill('[name=angle]', String([4, 2, 5][i]))
+          await p.fill('[name=power]', String([4, 6, 4][i]))
         }
-        if (id === 'echo' || id === 'marble')
-          await p.fill('input[type=range]', String((id === 'echo' ? [4, 6, 2] : [3, 6, 9])[i]))
+        if (id === 'echo') {
+          await p.fill('#echo-pitch', String([4, 2, 6][i]))
+          await p.fill('#echo-second', String([2, 6, 3][i]))
+          await tap('[data-tone=sample]')
+        }
+        if (id === 'marble') {
+          await p.fill('#marble-height', String([3, 7, 7][i]))
+          await p.selectOption('#marble-surface', ['gum', 'wood', 'metal'][i])
+        }
         if (id === 'colors')
-          for (const c of ['ry', 'rbb', 'ryyb'][i])
+          for (const c of ['rrryy', 'rrbbbb', 'rryyybbb'][i])
             await tap('[data-color=' + { r: 'red', b: 'blue', y: 'yellow' }[c] + ']')
         if (id === 'bridge')
           for (const [k, v] of [
-            [1, 4],
-            [0, 3],
-            [2, 4],
+            [1, 3],
+            [2, 3],
+            [1, 3],
           ][i].entries())
             await tap('[data-support="' + k + '"][data-slot="' + v + '"]')
-        if (id === 'water') for (const c of ['AD', 'BCE', 'ACE'][i]) await tap('[data-gate=' + c + ']')
+        if (id === 'water')
+          for (const c of ['ABCD', 'ABDE', 'ABCDE'][i]) await tap('[data-gate=' + c + ']')
         if (id === 'post')
-          for (const c of ['urrdrr', 'dddrrrr', 'uurrrur'][i])
-            await tap('[data-direction=' + { u: 'up', d: 'down', r: 'right' }[c] + ']')
+          for (const c of ['uuurrdrrrddrr', 'ddrrrrduurrdr', 'uurrrdrdrulluurrrr'][i])
+            await tap('[data-direction=' + { u: 'up', d: 'down', r: 'right', l: 'left' }[c] + ']')
         if (id === 'raft')
-          await choose([{ crate: 0 }, { crate: 0, stone: 0, basket: 0 }, { crate: 1, basket: -1 }][i])
-        if (id === 'wind') await choose([{ sail: 2 }, { sail: 2, wind: 3 }, { sail: 3, wind: 3 }][i])
+          await choose(
+            [
+              { crate: 1, stone: -3, basket: 2 },
+              { crate: 1, stone: -3, basket: 3 },
+              { crate: -3, stone: 1, basket: 3 },
+            ][i],
+          )
+        if (id === 'wind')
+          await choose(
+            [
+              { sail: 3, load: 2, wheels: 1 },
+              { sail: 2, load: 3, wheels: 2 },
+              { sail: 3, load: 2, wheels: 2 },
+            ][i],
+          )
         if (id === 'island')
-          await choose([{ goal: 1 }, { top: 1, goal: 1 }, { body: 2, drive: 2, goal: 2 }][i])
+          await choose(
+            [
+              { body: 0, top: 1, drive: 0, goal: 1 },
+              { body: 1, top: 0, drive: 0, goal: 0 },
+              { body: 2, top: 2, drive: 0, goal: 2 },
+            ][i],
+          )
         await tap('.opts button:first-child')
         await submit()
         if (id === 'echo' && i === 0) {
-          await p.fill('input[type=range]', '3')
+          await p.fill('#echo-pitch', '3')
           await submit(false)
         }
       }
@@ -97,8 +124,9 @@ const assert = require('node:assert/strict')
     await tap('#nav')
     await p.reload()
     await p.waitForSelector('#filter')
+    assert.equal(await p.locator('tbody tr').first().locator('td').last().textContent(), '1')
     const row = await p.locator('tbody:first-of-type tr').nth(1).locator('td').allTextContents()
-    assert.deepEqual(row.slice(1), ['1', '4', '3', '3/3', '1/1', '1/3', '1', '3/3'])
+    assert.deepEqual(row.slice(1), ['1', '4', '3', '3/3', '1/1', '1/3', '1', '3/3', '0'])
     const firsts = await p.locator('#tasks tr').allTextContents()
     assert.equal(firsts.length, 30)
     assert.deepEqual(await p.locator('#tasks tr').last().locator('td').allTextContents(), [

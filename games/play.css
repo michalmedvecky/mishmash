@@ -3,10 +3,9 @@
 }
 :root {
   color: #182f42;
-  background: #f9f6ec;
+  background: #f2f1e8;
   font:
-    600 16px/1.35 ui-rounded,
-    'Avenir Next',
+    550 16px/1.4 'Avenir Next',
     system-ui,
     sans-serif;
 }
@@ -34,7 +33,7 @@ select,
   border: 1.5px solid #c0cfc9;
   background: #fffefa;
   padding: 9px 15px;
-  border-radius: 14px;
+  border-radius: 8px;
   min-height: 44px;
 }
 button:active,
@@ -87,22 +86,38 @@ header,
   justify-content: space-between;
 }
 header {
-  padding: 21px 0 16px;
-  border-bottom: 1px solid #d5d9cd;
+  position: relative;
+  padding: 15px 0;
+  background: #122b40;
+  box-shadow: 0 0 0 100vmax #122b40;
+  clip-path: inset(0 -100vmax);
 }
 .brand {
-  font-size: clamp(23px, 3vw, 34px);
-  font-weight: 1000;
-  letter-spacing: -0.075em;
-  transform: rotate(-3deg);
+  font:
+    bold italic 29px/1 'Avenir Next',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.06em;
+  display: flex;
+  align-items: center;
+  color: #fff;
+}
+.brand svg {
+  margin-right: 10px;
 }
 .brand span {
-  color: #08796f;
+  color: #f7bd4c;
 }
 #nav {
+  background: #1b3d54;
+  border: 1px solid #85a8bb78;
+  color: #fff;
   font-size: 14px;
   display: grid;
   place-items: center;
+}
+#nav:hover {
+  background: #2b516a;
 }
 h1,
 h2,
@@ -135,32 +150,68 @@ h2 {
   gap: 18px 14px;
 }
 .card {
-  border-radius: 21px;
-  background: white;
-  box-shadow: 0 3px 0 #172f4217;
+  border-radius: 10px;
+  background: #fffdf6;
+  box-shadow:
+    0 2px 3px #142b401a,
+    0 0 0 1px #18364620;
   overflow: hidden;
   transition: transform 0.15s;
 }
-.card svg {
-  display: block;
-  width: 100%;
-  background: var(--sky);
+.preview {
+  aspect-ratio: 5/3;
+  position: relative;
+  overflow: hidden;
+}
+.preview:before {
+  content: '';
+  position: absolute;
+  inset: -1.6%;
+  background: url(atlas.png) var(--x) var(--y) / 200% 500%;
 }
 .card .label {
   padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 .card strong {
-  font-size: clamp(16px, 1.56vw, 19px);
-  letter-spacing: -0.035em;
-  line-height: 1.15;
+  font-size: clamp(16px, 1.58vw, 19px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
 }
 .card small {
-  color: #526372;
+  color: #42596a;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 550;
+}
+.meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  border-top: 1px solid #192e421a;
+  padding-top: 10px;
+  color: #48716b;
+  font:
+    700 11px/1.2 ui-monospace,
+    monospace;
+  letter-spacing: 0.07em;
+}
+.dots {
+  display: flex;
+  gap: 5px;
+}
+.dots i {
+  width: 9px;
+  height: 9px;
+  border: 1px solid #85a29c;
+  transform: skewX(-15deg);
+}
+.dots .done {
+  background: #098673;
+  border-color: #098673;
 }
 @media (hover: hover) {
   .card:hover {
@@ -183,7 +234,7 @@ h2 {
   background: white;
   width: 40px;
   height: 40px;
-  border-radius: 50%;
+  border-radius: 7px;
   border: 1px solid #ccd4cc;
 }
 .levels a[aria-current] {
@@ -192,9 +243,9 @@ h2 {
 }
 #stage {
   margin: 12px auto;
-  border-radius: 20px;
+  border-radius: 12px;
   overflow: hidden;
-  background: var(--sky);
+  background: #142b40;
   max-width: min(100%, 103vh);
 }
 #stage > svg {
@@ -230,7 +281,7 @@ h2 {
   text-align: center;
   background: #e6eeea;
   padding: 11px 15px;
-  border-radius: 14px;
+  border-radius: 8px;
   min-height: 44px;
 }
 #feedback:empty {
@@ -340,4 +391,162 @@ summary {
 #controls button[data-direction] {
   font-size: 21px;
   min-width: 44px;
+}
+
+:root {
+  background-image:
+    linear-gradient(#2c626308 1px, transparent 1px),
+    linear-gradient(90deg, #2c626308 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.intro h1 {
+  font-weight: 830;
+  letter-spacing: -0.055em;
+}
+.intro p {
+  font-weight: 600;
+  letter-spacing: 0.015em;
+}
+#brief p {
+  text-align: left !important;
+  max-width: 76ch;
+  color: #29495d;
+}
+#controls {
+  padding: 14px;
+  background: #fffef9;
+  border: 1px solid #142b4020;
+  border-radius: 12px;
+}
+#controls p {
+  flex-basis: 100%;
+}
+#controls label {
+  justify-content: center;
+}
+#controls select {
+  max-width: 100%;
+}
+#controls button.primary {
+  background: #ffbf40;
+  color: #122b40;
+  box-shadow: 0 2px 0 #bd7d19;
+}
+#controls button.primary:hover {
+  background: #ffd264;
+}
+#controls output {
+  min-width: 1em;
+  font-weight: 800;
+}
+#controls [aria-live] {
+  overflow-wrap: anywhere;
+}
+.opts {
+  color: #526372;
+  font-size: 13px;
+}
+#feedback {
+  background: #ffebbe;
+}
+#feedback.hit {
+  background: #b4edcb;
+}
+@media (min-width: 1001px) and (max-width: 1140px) {
+  .card .label {
+    padding: 11px;
+  }
+  .card small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .brand {
+    font-size: 21px;
+  }
+  .brand svg {
+    width: 26px;
+    margin-right: 5px;
+  }
+  .card strong {
+    font-size: 16px;
+  }
+  .card small {
+    font-size: 12px;
+    min-height: 2.8em;
+  }
+  .card .label {
+    padding: 10px;
+  }
+  .meta {
+    font-size: 10px;
+  }
+  .dots {
+    gap: 3px;
+  }
+  .dots i {
+    width: 7px;
+    height: 8px;
+  }
+  #controls {
+    padding: 10px 6px;
+  }
+  .intro h1 {
+    font-size: 32px;
+  }
+  .game h1 {
+    font-size: 21px;
+  }
+  .game .line {
+    gap: 4px;
+  }
+  .levels a {
+    width: 32px;
+    height: 34px;
+  }
+}
+@media (max-width: 365px) {
+  #nav {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .brand {
+    font-size: 19px;
+  }
+  .card strong {
+    font-size: 14px;
+  }
+  .card small {
+    font-size: 11px;
+  }
+  .game h1 {
+    font-size: 18px;
+  }
+}
+.levels .solved {
+  position: relative;
+}
+.levels .solved:after {
+  content: '✓';
+  position: absolute;
+  right: -4px;
+  top: -6px;
+  background: #08796f;
+  border-radius: 50%;
+  color: white;
+  font-size: 12px;
+  width: 17px;
+  text-align: center;
+}
+#clue {
+  font-size: 14px;
+  text-align: center;
+  margin: 6px auto;
+  max-width: 62ch;
+}
+#clue p {
+  background: #ffefc9;
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 8px;
 }

@@ -7,6 +7,8 @@ try {
 } catch {
   persistent = false
 }
+// Start a clean series for the harder tasks without deleting earlier attempts.
+if (data.events.some((e) => e.batch === data.batch && !e.edition)) newBatch()
 // Respect deletion and new series started in a different tab.
 window.addEventListener('storage', (e) => {
   if (e.key !== key && e.key !== null) return

@@ -20,8 +20,170 @@ const destinations = [
   { name: 'Maják', skill: 'Vzlet', x: 388, y: 75, color: '#f7bd4c' },
   { name: 'Zahrada', skill: 'Jízda', x: 568, y: 177, color: '#9ccac6' },
 ]
+const voyages = [
+  { budget: 7, first: [2, 3, 3], second: [4, 4, 3], via: [1, 2, 0] },
+  { budget: 7, first: [3, 4, 4], second: [4, 4, 3], via: [2, 0, 1] },
+  { budget: 8, first: [4, 4, 4], second: [5, 4, 4], via: [1, 2, 0] },
+  { budget: 8, first: [3, 6, 6], second: [7, 4, 2], via: [1, 0, 0], swap: true },
+  { budget: 9, first: [3, 7, 5], second: [7, 3, 4], via: [1, 0, 0], swap: true },
+  { budget: 10, first: [4, 6, 4], second: [7, 5, 5], via: [1, 0, 0], swap: true },
+  { budget: 7, first: [2, 3, 2], second: [4, 3, 3], via: [1, 2, 0], parcel: [2, 1, 1] },
+  { budget: 8, first: [3, 3, 4], second: [4, 3, 4], via: [1, 0, 1], parcel: [2, 2, 1] },
+  { budget: 11, first: [5, 7, 5], second: [3, 2, 3], via: [2, 0, 0], swap: true, parcel: [2, 2, 2] },
+]
+const labels = [
+  ['goal', 'Cíl'],
+  ['body', 'Základ'],
+  ['top', 'Nástavba'],
+  ['drive', 'Pohon'],
+]
 
-export function mount({ stage, controls, level, change, finish, busy, signal }) {
+function machine(values, x, y, parcel = false) {
+  return `<g transform="translate(${x} ${y})" stroke="#47345e" stroke-width="3" stroke-linejoin="round">
+    ${['<path d="M-25 1H25L19 9H-19Z" fill="#f0a35f"/>', '<path d="M-27 0H27Q20 16 15 16H-15Q-22 16-27 0Z" fill="#12a595"/>', '<rect x="-24" y="-2" width="48" height="12" rx="4" fill="#98bfcc"/><circle cx="-16" cy="12" r="6"/><circle cx="16" cy="12" r="6"/>'][values.body]}
+    ${['<path d="M-5-3V-38L19-5Z" fill="#f7bd4c"/>', '<path d="M-6-4l-21-19h24l10 8l23-8L13-4Z" fill="#f7bd4c"/>', '<path d="M-5-3l-7-19h23L6-3" fill="none"/><ellipse cy="-31" rx="17" ry="15" fill="#12a595"/>'][values.top]}
+    ${['<path d="M25 0h8m0-10v20" fill="none"/>', '<path d="M-17 1l17 15m-4-1l6 5" stroke="#7d513e" stroke-width="5"/>', '<rect x="14" y="-12" width="13" height="11" rx="3" fill="#93bbc2"/>'][values.drive]}
+    ${parcel ? '<rect x="-25" y="-18" width="17" height="16" rx="2" fill="#f9ba68"/><path d="M-21-16l9 12m0-12-9 12" stroke="#90613b" stroke-width="1.5"/>' : ''}
+    </g>`
+}
+
+function partSelectors(values, advanced = false) {
+  return labels.map(([key, label]) => {
+    const names = key === 'goal'
+      ? destinations.map(({ name, skill }) => advanced ? name : `${name} · ${skill}`)
+      : parts[key].map(([name, water, air, ground, price]) => `${name} · ${water}/${air}/${ground} · ${price} 🪙`)
+    return `<label>${label} <select name="${key}">${names.map((name, i) => `<option value="${i}" ${values[key] === i ? 'selected' : ''}>${name}</option>`).join('')}</select></label>`
+  }).join('')
+}
+
+const skillScenes = [
+  '<path d="M0 211q36-29 72 0t72 0t72 0t72 0v100H0Z" fill="#287c8b"/><path d="M20 241q12-9 24 0t24 0m55 13q12-9 24 0t24 0m45-27q12-9 24 0t24 0" fill="none" stroke="#7ed6d5" stroke-width="5" stroke-linecap="round"/>',
+  '<path d="M20 179q12-26 35-13q20-37 47 2q20-16 39 11Z M163 218q18-20 35-13q16-32 41-4q15-9 30 17Z" fill="#87b6bd" opacity=".7"/><path d="M11 268 81 213l39 42 46-27 123 58v25H0Z" fill="#38697a"/>',
+  '<path d="M0 311V226q52-29 98-16t101-10q38-19 89-10v121Z" fill="#4a7263"/><path d="M0 250q60-37 115-27t173-18" fill="none" stroke="#deaf6f" stroke-width="19"/><path d="M0 250q60-37 115-27t173-18" fill="none" stroke="#fbe3ab" stroke-width="2" stroke-dasharray="8 8"/>',
+]
+const driveSymbols = [
+  '<path d="M16 5v18M6 14h20" stroke="#bcebe8" stroke-width="4" stroke-linecap="round"/><circle cx="16" cy="14" r="4" fill="#f7bd4c"/>',
+  '<path d="M6 5l20 18M26 5 6 23" stroke="#f7bd4c" stroke-width="3"/><path d="m4 18 6 4-5 5-4-4m23-1 6-4 3 6-4 4" fill="#dca560"/>',
+  '<rect x="5" y="9" width="22" height="14" rx="4" fill="#a0c6d2"/><path d="M10 13v6m6-6v6m6-6v6" stroke="#19384a" stroke-width="2"/><path d="M11 9V5h9" fill="none" stroke="#f7bd4c"/>',
+]
+
+function mountVoyage({ stage, controls, level, change, finish, busy, signal }) {
+  const { budget, first, second, via, swap, parcel } = voyages[level - 6]
+  const values = { body: 0, top: 0, drive: 0, goal: 2 }
+  // The station selection is a separate planned drive, including keeping the original drive.
+  let replacement = 0
+  const mission = () => {
+    const goal = values.goal
+    const finalDrive = swap ? replacement : values.drive
+    const base = parts.body[values.body]
+    const top = parts.top[values.top]
+    const startDrive = parts.drive[values.drive]
+    const endDrive = parts.drive[finalDrive]
+    const changedDrive = finalDrive !== values.drive
+    const cost = base[4] + top[4] + startDrive[4] + (changedDrive ? endDrive[4] : 0)
+    const penalty = parcel?.[goal] ?? 0
+    const legs = [
+      { skill: via[goal], need: first[goal], drive: startDrive, penalty: 0 },
+      { skill: goal, need: second[goal], drive: endDrive, penalty },
+    ].map(({ skill, need, drive, penalty }) => ({
+      skill, need, have: Math.max(0, base[skill + 1] + top[skill + 1] + drive[skill + 1] - penalty),
+    }))
+    return { goal, legs, cost, penalty, finalDrive }
+  }
+  const draw = ({ goal, legs, cost, penalty, finalDrive } = mission(), progress = 0) => {
+    const x = 70 + 580 * progress
+    const y = 203 - Math.sin(Math.PI * (progress * 2 % 1)) * (legs[progress >= .5 ? 1 : 0].skill === 1 ? 34 : 9)
+    const delivered = progress >= .5
+    const state = { ...values, drive: delivered ? finalDrive : values.drive }
+    stage.innerHTML = `<svg viewBox="0 0 720 330" preserveAspectRatio="xMidYMid meet" role="img"
+      aria-label="Cena ${cost} z ${budget} mincí. ${legs.map(({ skill, need, have }, i) => `Úsek ${i + 1}, ${destinations[skill].skill}, stroj má ${have} a potřebuje ${need}.`).join(' ')} ${penalty ? 'Zásilka na druhém úseku ubere ' + penalty + ' bodů.' : ''}">
+      <defs><linearGradient id="voyage-sky" x2="0%" y2="100%"><stop stop-color="#15304b"/><stop offset="1" stop-color="#31566b"/></linearGradient></defs>
+      <rect width="720" height="330" fill="url(#voyage-sky)"/><circle cx="647" cy="115" r="43" fill="#f3b354" opacity=".72"/>
+      ${legs.map(({ skill }, i) => `<g transform="translate(${72 + 290 * i} 0)">${skillScenes[skill]}</g>`).join('')}
+      <path d="M0 254Q29 209 82 223l23 107H0ZM309 248q11-33 51-33t52 33l-20 42h-63ZM614 330l24-107q53-14 82 31v76Z" fill="#bc8b5e" stroke="#e9b374" stroke-width="5"/>
+      <path d="M51 204H665" stroke="#e2ece4" stroke-width="3" stroke-dasharray="6 10" opacity=".67"/>
+      <g transform="translate(360 202)">
+        <path d="M-36 15h72m-60 0v22m48-22v22" stroke="#6b4c49" stroke-width="6" stroke-linecap="round"/>
+        ${parcel && !delivered ? '<rect x="-23" y="-12" width="46" height="26" rx="5" fill="#f8b96d" stroke="#6d564b" stroke-width="3"/><path d="M-14-10l28 22m0-22-28 22" stroke="#a06b41" stroke-width="3"/>' : ''}
+        <text y="75" text-anchor="middle" fill="#fff1cd" font-weight="800" font-size="24">Zastávka</text>
+        ${parcel ? `<text y="102" text-anchor="middle" fill="#fff1cd" font-weight="750" font-size="21">Zásilka −${penalty}</text>` : ''}
+      </g>
+      ${legs.map(({ skill, need, have }, i) => `<g transform="translate(${169 + 382 * i} 50)">
+        <rect x="-128" y="-24" width="256" height="64" rx="17" fill="#142b40" stroke="${destinations[skill].color}" stroke-width="2"/>
+        <text y="3" text-anchor="middle" fill="#ecf8e9" font-size="25" font-weight="800">${destinations[skill].skill}</text>
+        <text y="28" text-anchor="middle" fill="#ecf8e9" font-size="21" font-weight="650">${have} z ${need} bodů</text>
+      </g>`).join('')}
+      <g transform="translate(360 53)">
+        <circle cy="-12" r="12" fill="#f4bc62" stroke="#ffe0a2" stroke-width="3"/><path d="M0-18v12" stroke="#a77943" stroke-width="3"/>
+        <text y="20" text-anchor="middle" fill="#ffe5ab" font-size="24" font-weight="800">${cost} / ${budget}</text>
+      </g>
+      <path d="M652 185v-45l36 8-36 12" fill="#f7bd4c" stroke="#8c6451" stroke-width="3"/>
+      <text x="654" y="278" text-anchor="middle" fill="#fff1cd" font-weight="800" font-size="24">${destinations[goal].name}</text>
+      ${machine(state, x, y, !!parcel && delivered)}
+      </svg>`
+  }
+
+  controls.innerHTML = `<p>Vyber cíl a sestav stroj do ${budget} mincí. Čísla u dílů jsou plavba, vzlet a jízda.
+    ${swap ? 'Na zastávce můžeš dokoupit jiný pohon.' : ''}
+    ${parcel ? 'Na zastávce nabereš zásilku. Ubírá body pro druhý úsek.' : ''}</p>
+    ${partSelectors(values, true)}
+    ${swap ? `<div class="illustrated-switch travel-switch" role="group" aria-label="Pohon po zastávce">
+      <span class="switch-title">Pohon po zastávce</span>
+      <div class="switch-choices" style="--choices:3">
+      ${parts.drive.map(([name, water, air, ground, price], i) => `<button type="button" data-replacement="${i}" aria-pressed="${i === replacement}">
+        <svg viewBox="0 0 32 28" aria-hidden="true">${driveSymbols[i]}</svg><span>${name}</span><small>${water}/${air}/${ground} · ${price} 🪙</small></button>`).join('')}
+      </div></div>` : ''}
+    <button type="button" class="primary">Vyraz</button>`
+  for (const [key] of labels) {
+    controls.querySelector(`[name="${key}"]`).addEventListener('change', (event) => {
+      values[key] = Number(event.target.value)
+      change(key, values[key])
+      draw()
+    }, { signal })
+  }
+  const buttons = controls.querySelectorAll('[data-replacement]')
+  for (const button of buttons) button.addEventListener('click', () => {
+    const drive = Number(button.dataset.replacement)
+    if (drive === replacement) return
+    replacement = drive
+    change('Pohon po zastávce', parts.drive[drive][0])
+    for (const choice of buttons) choice.setAttribute('aria-pressed', String(choice === button))
+    draw()
+  }, { signal })
+  controls.querySelector('.primary').addEventListener('click', () => {
+    const trip = mission()
+    const { goal, legs, cost, finalDrive } = trip
+    const failure = legs.findIndex(({ have, need }) => have < need)
+    const success = cost <= budget && failure < 0
+    const distance = cost > budget ? 0 : [.24, .73][failure] ?? 1
+    const state = { ...values, ...(swap ? { 'Pohon po zastávce': parts.drive[finalDrive][0] } : {}) }
+    const result = { cíl: destinations[goal].name, cena: cost, 'První úsek': legs[0].have, 'Druhý úsek': legs[1].have }
+    const message = () => {
+      if (success) return `Stroj zvládl oba úseky a dorazil do cíle ${destinations[goal].name}. Cena ${cost} z ${budget} mincí.`
+      if (cost > budget) return `Na sestavu nemáš dost mincí. Cena ${cost} z ${budget}. Zkus levnější díl.`
+      const { have, need, skill } = legs[failure]
+      return `Stroj se zastavil na úseku ${failure + 1}. ${destinations[skill].skill} má ${have} bodů a potřebuje ${need}.`
+    }
+    busy(true)
+    let start
+    const animate = (now) => {
+      if (signal.aborted) return
+      start ??= now
+      const elapsed = Math.min(1, (now - start) / 850)
+      // Pause briefly at the station so the changed drive and parcel are visible.
+      const progress = elapsed < .48 ? elapsed / .96 : elapsed < .62 ? .5 : .5 + (elapsed - .62) / .76
+      draw(trip, Math.min(distance, progress))
+      if (elapsed < 1) requestAnimationFrame(animate)
+      else finish(success, message(), state, result)
+    }
+    requestAnimationFrame(animate)
+  }, { signal })
+  draw()
+}
+
+export function mount(context) {
+  const { stage, controls, level, change, finish, busy, signal } = context
+  if (level >= 6) return mountVoyage(context)
   const values = { body: 0, top: 0, drive: 0, goal: 2 }
   const budget = [7, 8, 8, 7, 8, 8][level]
   const requirements = [
@@ -95,32 +257,12 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
       </g>`,
         )
         .join('')}
-      <g transform="translate(${x} ${y})" stroke="#47345e" stroke-width="3" stroke-linejoin="round">
-        ${['<path d="M-25 1H25L19 9H-19Z" fill="#f0a35f"/>', '<path d="M-27 0H27Q20 16 15 16H-15Q-22 16-27 0Z" fill="#12a595"/>', '<rect x="-24" y="-2" width="48" height="12" rx="4" fill="#98bfcc"/><circle cx="-16" cy="12" r="6"/><circle cx="16" cy="12" r="6"/>'][values.body]}
-        ${['<path d="M-5-3V-38L19-5Z" fill="#f7bd4c"/>', '<path d="M-6-4l-21-19h24l10 8l23-8L13-4Z" fill="#f7bd4c"/>', '<path d="M-5-3l-7-19h23L6-3" fill="none"/><ellipse cy="-31" rx="17" ry="15" fill="#12a595"/>'][values.top]}
-        ${['<path d="M25 0h8m0-10v20" fill="none"/>', '<path d="M-17 1l17 15m-4-1l6 5" stroke="#7d513e" stroke-width="5"/>', '<rect x="14" y="-12" width="13" height="11" rx="3" fill="#93bbc2"/>'][values.drive]}
-      </g></svg>`
+      ${machine(values, x, y)}
+      </svg>`
   }
-  const labels = [
-    ['goal', 'Cíl'],
-    ['body', 'Základ'],
-    ['top', 'Nástavba'],
-    ['drive', 'Pohon'],
-  ]
   controls.innerHTML =
     `<p style="flex-basis:100%;margin:0;text-align:center">Vyber cíl a sestav stroj do ${budget} mincí. Tři čísla u dílů znamenají plavbu, vzlet a jízdu.</p>` +
-    labels
-      .map(([key, label]) => {
-        const names =
-          key === 'goal'
-            ? destinations.map(({ name, skill }) => `${name} · ${skill}`)
-            : parts[key].map(
-                ([name, water, air, ground, price]) =>
-                  `${name} · ${water}/${air}/${ground} · ${price} 🪙`,
-              )
-        return `<label>${label} <select name="${key}">${names.map((name, i) => `<option value="${i}" ${values[key] === i ? 'selected' : ''}>${name}</option>`).join('')}</select></label>`
-      })
-      .join('') +
+    partSelectors(values) +
     '<p data-route style="flex-basis:100%;margin:0;text-align:center" aria-live="polite"></p>' +
     '<button type="button" class="primary">Vyraz</button>'
   const route = controls.querySelector('[data-route]')

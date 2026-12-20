@@ -23,6 +23,7 @@ const pipes = [
 ]
 
 export function mount({ stage, controls, level, change, finish, busy, signal }) {
+  if (level >= levels.length) return mountWorkshop({ stage, controls, level, change, finish, busy, signal })
   const { goal, capacity } = levels[level]
   const open = gates.map(() => false)
   let flow = null
@@ -147,6 +148,181 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
         Object.fromEntries(names.map((name, i) => [name + ' (l)', flow.totals[i]])),
       )
     }, 650)
+    signal.addEventListener('abort', stop, { once: true })
+  }
+  draw()
+}
+
+const works = [
+  { supply: [[4, 8]], goals: [[0, 6, 6]], swivels: [0] },
+  { supply: [[6, 8]], goals: [[4, 7, 3]], swivels: [0, 1] },
+  { supply: [[8, 10]], goals: [[9, 9, 0]], swivels: [0, 1] },
+  { supply: [[6, 8]], goals: [[2, 6, 4]], meters: [0] },
+  { supply: [[7, 7]], goals: [[0, 5.5, 2.5]], meters: [0, 1] },
+  { supply: [[7, 7]], goals: [[2.5, 5.5, 3]], meters: [0, 1] },
+  { supply: [[0, 8], [6, 0]], goals: [[0, 4, 4], [3, 3, 0]] },
+  { supply: [[8, 0], [4, 8]], goals: [[0, 5, 0], [0, 8, 4]], meters: [0] },
+  { supply: [[7, 5], [3, 7]], goals: [[2.5, 5, 2.5], [3, 4.5, 1.5]], swivels: [0, 1], meters: [0, 1] },
+]
+const sources = ['A', 'B']
+const phases = ['Ráno', 'Večer']
+const workshopBeds = [140, 360, 580]
+const workshopTanks = [140, 580]
+const routeInk = ['#77e4f2', '#f7bd4c']
+
+function distribute(supply, routes, open, meters, amounts) {
+  const values = [0, 0, 0]
+  const streams = []
+  supply.forEach((litres, source) => {
+    const quantity = meters.includes(source) ? Math.min(litres, amounts[source]) : litres
+    const connected = feed[routes[source]].filter((bed) => open[bed])
+    if (!quantity) return
+    connected.forEach((bed) => {
+      values[bed] += quantity / connected.length
+      streams.push(source + '-' + bed)
+    })
+  })
+  return { values, streams }
+}
+
+function mountWorkshop({ stage, controls, level, change, finish, busy, signal }) {
+  const { supply, goals, swivels = [], meters = [] } = works[level - levels.length]
+  const routes = [0, 1]
+  const amounts = [1, 1]
+  const open = [false, false, false]
+  const double = goals.length > 1
+  const instruction = [
+    swivels.length && 'Přesměruj potrubí na levou nebo pravou dvojici záhonů.',
+    meters.length && 'Dávkovač pustí nejvýš nastavený počet litrů.',
+    double ? 'Stejné nastavení musí zalít záhony ráno i večer.' : 'Rozděl vodu podle čísel u záhonů.',
+  ].filter(Boolean).join(' ')
+  controls.classList.add('water-workshop')
+  controls.innerHTML = `<p class="mix-instruction">${instruction}</p>
+    ${meters.map((source) => `<label>${sources[source]} · l <input id="water-amount-${source}" type="range" min="1" max="${Math.max(...supply.map((values) => values[source]))}" value="1"></label>`).join('')}
+    ${swivels.length ? `<div class="mix-routes">${swivels.map((source) =>
+      `<div class="mix-switch" role="group" aria-label="Potrubí nádrže ${sources[source]}"><strong>${sources[source]}</strong>
+        <button type="button" data-water-route="${source}-0" aria-label="Potrubí ${sources[source]} vlevo">←<span class="mix-route-text"> Vlevo</span></button>
+        <button type="button" data-water-route="${source}-1" aria-label="Potrubí ${sources[source]} vpravo"><span class="mix-route-text">Vpravo </span>→</button></div>`).join('')}</div>` : ''}
+    <div class="mix-bed-panel" role="group" aria-label="Stavidla záhonů">${names.map((name, i) => `<button type="button" class="water-valve" data-water-bed="${i}" aria-label="Stavidlo ${name}">
+      <svg viewBox="0 0 64 34" height="27" aria-hidden="true">
+        <path d="M3 17h58" stroke="#718a98" stroke-width="12"/><path d="M3 17h58" stroke="#193242" stroke-width="7"/>
+        <path class="water-valve-flow" d="M3 17h58" stroke-width="4"/><circle cx="32" cy="17" r="15" fill="#172f44" stroke="#85a6b8" stroke-width="2"/>
+        <path class="water-valve-handle" d="M32 9v16" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+      </svg><strong>${name}</strong></button>`).join('')}</div>
+    <button type="button" class="primary">${double ? 'Pusť obě várky' : 'Pusť vodu'}</button>`
+  const routeButtons = [...controls.querySelectorAll('[data-water-route]')]
+  const bedButtons = [...controls.querySelectorAll('[data-water-bed]')]
+  routeButtons.forEach((button) => {
+    const [source, route] = button.dataset.waterRoute.split('-').map(Number)
+    button.onclick = () => {
+      if (routes[source] === route) return
+      routes[source] = route
+      change('Potrubí ' + sources[source], route === 0 ? 'vlevo' : 'vpravo')
+      draw()
+    }
+  })
+  bedButtons.forEach((button, i) => {
+    button.onclick = () => {
+      open[i] = !open[i]
+      change(names[i], open[i] ? 'otevřeno' : 'zavřeno')
+      draw()
+    }
+  })
+  meters.forEach((source) => {
+    const dial = controls.querySelector('#water-amount-' + source)
+    dial.oninput = () => {
+      amounts[source] = dial.valueAsNumber
+      change('Dávka z nádrže ' + sources[source], amounts[source])
+      draw()
+    }
+  })
+
+  function draw(results) {
+    const active = results?.flatMap(({ streams }) => streams) ?? []
+    const liters = (value) => litresLabel(value) + ' l'
+    const quantity = (source, i) => meters.includes(source)
+      ? Math.min(amounts[source], supply[i][source])
+      : supply[i][source]
+    const tankAmount = (source, phase) => meters.includes(source)
+      ? `${quantity(source, phase)}/${supply[phase][source]} l`
+      : liters(supply[phase][source])
+    const tankHeading = (source) => double
+      ? supply.map((_, phase) => phases[phase] + ' ' + tankAmount(source, phase)).join(' · ')
+      : tankAmount(source, 0)
+    const streamDrawing = routes.flatMap((route, source) => feed[route].map((bed) => {
+      const px = workshopBeds[bed] + (source === 0 ? -12 : 12)
+      const inlet = workshopTanks[source]
+      const line = `M${inlet} 78V${119 + source * 31}H${px}V218`
+      const color = routeInk[source]
+      const key = source + '-' + bed
+      return `<path d="${line}" fill="none" stroke="#173040" stroke-width="18" stroke-linejoin="round"/>
+        <path d="${line}" fill="none" stroke="${color}" opacity="${open[bed] ? '.86' : '.38'}" stroke-width="9" stroke-linejoin="round"/>
+        ${active.includes(key) ? `<path data-mix-stream d="${line}" pathLength="100" fill="none" stroke="#e9fcff" stroke-width="4" stroke-linejoin="round"/>` : ''}`
+    })).join('')
+    const description = supply.map((_, i) => `${double ? phases[i] + '. ' : ''}Nádrže ${liters(quantity(0, i))} a ${liters(quantity(1, i))}. ${names.map((name, bed) =>
+      `${name}: ${results ? liters(results[i].values[bed]) + ' z ' : ''}${liters(goals[i][bed])}`).join(', ')}.`).join(' ')
+    stage.innerHTML = `<svg viewBox="0 0 720 330" role="img" aria-label="${description}">
+      <defs><pattern id="water-workshop-grid" width="21" height="21" patternUnits="userSpaceOnUse"><path d="M0 21V0H21" fill="none" stroke="#9cd5d7" stroke-opacity=".14"/></pattern></defs>
+      <rect width="720" height="330" rx="24" fill="#26505d"/>
+      <rect x="10" y="10" width="700" height="310" rx="18" fill="url(#water-workshop-grid)" stroke="#77a6ae"/>
+      <path d="M18 224Q91 209 171 223t156-2 176 3 199-6v92H18Z" fill="#193d42"/>
+      ${streamDrawing}
+      ${sources.map((label, source) => `<g transform="translate(${workshopTanks[source]} 0)">
+        <rect x="-116" y="22" width="232" height="61" rx="14" fill="#1e3c4d" stroke="${routeInk[source]}" stroke-width="2"/>
+        <path d="M-111 67q30-12 56-3t55 0 57 0 54 0v9q0 5-9 5h-204q-9 0-9-5Z" fill="${routeInk[source]}" opacity=".35"/>
+        <text y="47" text-anchor="middle" fill="#fff" font-size="23" font-weight="800">Nádrž ${label}</text>
+        <text y="70" text-anchor="middle" fill="${routeInk[source]}" font-size="${double ? 18 : 23}" font-weight="750">${tankHeading(source)}</text>
+      </g>`).join('')}
+      ${names.map((name, i) => `<g transform="translate(${workshopBeds[i]} 0)">
+        <circle cy="203" r="14" fill="#173246" stroke="${open[i] ? '#77e4f2' : '#8aacba'}" stroke-width="3"/>
+        <path d="M${open[i] ? '-6 203h12' : '0 197v12'}" stroke="#fff9eb" stroke-width="4" stroke-linecap="round"/>
+        <rect x="-91" y="221" width="182" height="91" rx="11" fill="#183747" stroke="#7bab9e" stroke-width="2"/>
+        <path d="M-75 248v-18m0 12q-10-11-15-6 2 7 15 6m0 0q11-11 16-6-2 7-16 6" fill="#70d5a5" stroke="#70d5a5" stroke-width="2" stroke-linecap="round"/>
+        <text y="246" text-anchor="middle" fill="#fff" font-size="23" font-weight="800">${name}</text>
+        ${goals.map((goal, phase) => {
+          const value = results?.[phase].values[i]
+          const ink = value == null ? '#ffe19b' : value === goal[i] ? '#8ff4d7' : '#ffae98'
+          return `<text y="${double ? 272 + phase * 25 : 289}" text-anchor="middle" fill="${ink}" font-size="${double ? 20 : 29}" font-weight="750">${double ? phases[phase] + ' ' : ''}${value == null ? '' : litresLabel(value) + ' / '}${liters(goal[i])}</text>`
+        }).join('')}
+      </g>`).join('')}
+    </svg>`
+    routeButtons.forEach((button) => {
+      const [source, route] = button.dataset.waterRoute.split('-').map(Number)
+      button.setAttribute('aria-pressed', routes[source] === route)
+    })
+    bedButtons.forEach((button, i) => button.setAttribute('aria-pressed', open[i]))
+  }
+
+  controls.querySelector('.primary').onclick = () => {
+    busy(true)
+    const results = supply.map((volume) => distribute(volume, routes, open, meters, amounts))
+    const misses = results.map(({ values }, i) => names.filter((_, bed) => values[bed] !== goals[i][bed]))
+    const success = misses.every((missed) => missed.length === 0)
+    draw(results)
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const duration = reducedMotion ? 0 : 520
+    if (duration) stage.querySelectorAll('[data-mix-stream]').forEach((stream) =>
+      stream.animate([{ strokeDasharray: '0 100' }, { strokeDasharray: '100 0' }], duration),
+    )
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', stop)
+      const failures = misses.flatMap((missed, i) => missed.length ? [
+        `${double ? phases[i] + ' · ' : ''}${missed.join(', ')}`,
+      ] : [])
+      finish(success,
+        success
+          ? double ? 'Ráno i večer dostal každý záhon svou dávku!' : 'Každý záhon dostal svou dávku!'
+          : `Jiné množství dostaly záhony ${failures.join(' · ')}.`,
+        {
+          ...Object.fromEntries(names.map((name, i) => [name, open[i] ? 'otevřeno' : 'zavřeno'])),
+          ...Object.fromEntries(swivels.map((source) => ['Potrubí ' + sources[source], routes[source] ? 'vpravo' : 'vlevo'])),
+          ...Object.fromEntries(meters.map((source) => ['Dávka z nádrže ' + sources[source], amounts[source]])),
+        },
+        Object.fromEntries(results.flatMap(({ values }, i) => names.map((name, bed) =>
+          [`${double ? phases[i] + ' · ' : ''}${name} (l)`, values[bed]]))),
+      )
+    }, duration)
+    const stop = () => clearTimeout(timer)
     signal.addEventListener('abort', stop, { once: true })
   }
   draw()

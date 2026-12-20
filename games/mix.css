@@ -1,0 +1,85 @@
+.mix-instruction { flex-basis: 100%; margin: 0; text-align: center; }
+
+#controls .mix-switch {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  color: #e6f4f4;
+  background: #19374b;
+  border: 1px solid #536e7c;
+  border-radius: 11px;
+}
+.mix-switch strong { font-size: 13px; padding: 0 4px; }
+#controls .mix-switch button {
+  min-width: 41px;
+  min-height: 42px;
+  padding: 4px 8px;
+  color: #e6f4f4;
+  border: 1px solid #628594;
+  background: #305467;
+  font-weight: 750;
+  white-space: nowrap;
+}
+#controls .mix-switch [aria-pressed=true] {
+  color: #163144;
+  border-color: #9af4e1;
+  background: #8fdfd2;
+  box-shadow: inset 0 -3px #4ba991;
+}
+.mix-switch button svg { display: block; }
+
+#controls.echo-workshop,
+#controls.color-workshop,
+#controls.water-workshop { gap: 6px; }
+#controls.echo-workshop .rack:has(.dial:only-child) { width: min(100%, 154px); margin-inline: 0; }
+#controls.echo-workshop .mix-switch { flex: 0 1 auto; }
+#controls.water-workshop .rack { width: min(100%, 285px); }
+#controls.water-workshop .rack:has(.dial:only-child) { width: min(100%, 145px); }
+#controls.water-workshop .dial strong { padding-top: 5px; }
+#controls.water-workshop .mix-routes,
+#controls.water-workshop .mix-bed-panel {
+  display: flex;
+  flex: 1 1 100%;
+  justify-content: center;
+  gap: 4px;
+}
+#controls.water-workshop .water-valve { min-width: 72px; min-height: 51px; }
+#controls.water-workshop .water-valve strong { font-size: 12px; }
+
+#controls.color-workshop .pigment-rack {
+  grid-template-columns: repeat(var(--pigments), minmax(0, 1fr));
+  width: min(100%, 480px);
+}
+.color-workshop .pigment strong { font-size: clamp(8px, 2.6vw, 12px); letter-spacing: -.025em; white-space: nowrap; }
+.color-workshop .pigment-meter button { flex-basis: 32px; min-height: 36px; }
+.color-workshop .pigment-add svg { width: min(100%, 75px); }
+.mix-stock { display: block; margin: 0 0 3px; color: #d3edf0; font-size: 12px; font-weight: 700; }
+@container (max-width: 550px) {
+  #controls.echo-workshop .rack:has(.dial:only-child),
+  #controls.water-workshop .rack:has(.dial:only-child) { width: min(100%, 118px); }
+  #controls.water-workshop .rack:has(.dial:nth-child(2)) { width: min(100%, 226px); }
+  #controls .mix-switch { gap: 3px; }
+  #controls .mix-switch button { min-width: 34px; min-height: 37px; padding: 3px 4px; font-size: 12px; }
+  #controls .mix-switch strong { font-size: 11px; }
+  #controls.color-workshop .pigment-rack { gap: 3px; }
+  #controls.color-workshop .pigment { padding-inline: 2px; }
+  #controls.color-workshop .pigment-meter { gap: 0; }
+  #controls.color-workshop .pigment-meter button { flex-basis: 31px; min-height: 36px; }
+  #controls.color-workshop .pigment output { min-width: 1em; font-size: 14px; }
+  .mix-stock { font-size: 10px; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #controls.echo-workshop,
+  #controls.color-workshop,
+  #controls.water-workshop { gap: 3px; }
+  #controls.echo-workshop .rack:has(.dial:only-child),
+  #controls.water-workshop .rack:has(.dial:only-child) { width: min(100%, 100px); }
+  #controls.water-workshop .rack:has(.dial:nth-child(2)) { width: min(100%, 190px); }
+  #controls.water-workshop .water-valve { min-height: 40px; }
+}
+@container (max-width: 325px) {
+  #controls .mix-route-text { display: none; }
+  #controls .mix-routes .mix-switch button { font-size: 19px; line-height: 1; }
+}

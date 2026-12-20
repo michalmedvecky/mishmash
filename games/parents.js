@@ -1,4 +1,5 @@
-import { levelsFor, solutionKey } from './progress.js'
+import { challenge } from './challenges.js'
+import { levels, solutionKey } from './progress.js'
 import { engagement } from './engagement.js'
 
 const activities = {
@@ -16,14 +17,15 @@ const activities = {
 
 function describe([id, name, goal], events) {
   const [skill, practice] = activities[id]
-  const tasks = levelsFor(id).map((level) => {
+  const tasks = levels.map((level) => {
     const log = events.filter((e) => e.game === id && e.level === level)
     const attempts = log.filter((e) => e.type === 'attempt')
     const win = attempts.find((e) => e.success)
     const first = win ? attempts.indexOf(win) + 1 : null
     const before = win ? log.slice(0, log.indexOf(win) + 1) : log
     return {
-      level, attempts: attempts.length, firstSuccess: first,
+      level, mechanic: challenge(id, level)?.name ?? goal,
+      attempts: attempts.length, firstSuccess: first,
       hintBeforeSuccess: before.some((e) => e.type === 'hint' || e.hinted),
       predictions: attempts.filter((e) => typeof e.tip === 'boolean').length,
       correctPredictions: attempts.filter((e) => e.tip === e.success).length,
@@ -62,7 +64,7 @@ export function aiData(results) {
   return {
     schema: 'mishmash.skills.v2',
     request: 'Česky navrhni rodiči krátké cvičení pro každou hranou dovednost, další vhodnou úroveň a co sledovat při opakování. Uveď konkrétní pozorování i nejistotu. Při nedostatku dat navrhni jen další pozorování. Nevyvozuj motivaci, vrozené schopnosti nebo diagnózy. Zohledni počet pozorování.',
-    context: 'Jedna série her určených pro věk 9–10 let. Hráče ani pomoc okolí hra neověřuje. Most má 15 úrovní, ostatní hry šest. Úrovně rostou v obtížnosti a odemykají se postupně. Starší série mohly obsahovat přeskočené úrovně.',
+    context: 'Jedna série her určených pro věk 9–10 let. Hráče ani pomoc okolí hra neověřuje. Každá hra má 15 úrovní. Úrovně rostou v obtížnosti a odemykají se postupně. Starší série mohly obsahovat přeskočené úrovně.',
     definitions: {
       engagement: {
         scope: 'Jen návštěvy zachycené od zavedení měření. Návštěva je jedno otevření úlohy. Bez pozorování nevyvozuj nízký zájem.',
@@ -74,6 +76,7 @@ export function aiData(results) {
         afterLoss: 'Bezprostřední opakování po chybě ve stejné úloze se změnou nastavení (changed) nebo bez ní (same).',
         replaySolved: 'Návštěvy dříve vyřešené úlohy, ve kterých proběhl další pokus.',
       },
+      mechanic: 'Téma úlohy. Při změně pravidel může být potřeba více pokusů.',
       firstSuccess: 'Pořadí prvního úspěchu v úrovni, null pokud ještě nenastal.',
       hintBeforeSuccess: 'Otevření rady do prvního úspěchu nebo dosud, včetně dřívější návštěvy.',
       withinTwoWithoutHint: 'Počet úrovní vyřešených nejvýše na druhý pokus bez otevření rady.',
@@ -124,7 +127,7 @@ export function renderReport(root, results) {
     <div class="bars" data-size="${g.tasks.length}">${g.tasks.map((t) => `<span class="${t.firstSuccess ? 'won' : t.attempts ? 'trying' : ''}">${t.level}${t.firstSuccess ? ' ✓' : t.attempts ? ' …' : ''}</span>`).join('')}</div>
     <strong>${g.observation}</strong>
     <p>${g.tried ? `Vyzkoušeno ${g.tried} · Bez nápovědy vyřešeno ${g.withoutHint}, z toho do dvou pokusů ${g.withinTwoWithoutHint}.` : 'Po prvních pokusech tu uvidíte, jak se daří.'}</p>
-    <p><b>${g.nextLevel ? 'Zkuste úroveň ' + g.nextLevel : 'Zkuste jiný postup'}.</b> ${g.practice}</p>
+    <p><b>${g.nextLevel ? 'Zkuste úroveň ' + g.nextLevel : 'Zkuste jiný postup'}.</b> ${challenge(g.id, g.nextLevel)?.hint ?? g.practice}</p>
     ${engagementSummary(g.engagement)}
   </section>`).join('')}</div>`
 }

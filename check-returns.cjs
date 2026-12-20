@@ -14,11 +14,11 @@ const assert = require('node:assert/strict')
     for (const c of ['red','red','red','yellow','yellow']) await tap('[data-color=' + c + ']')
     await tap('#controls .primary')
     await tap('#feedback a')
-    await p.waitForSelector('.levels a:nth-child(2)[aria-current]')
+    await p.waitForSelector('.levels a:nth-of-type(2)[aria-current]')
     await tap('#controls .primary')
     await p.reload()
-    await p.waitForSelector('.levels a:nth-child(2)[aria-current]')
-    await tap('.levels a:first-child')
+    await p.waitForSelector('.levels a:nth-of-type(2)[aria-current]')
+    await tap('.levels a:first-of-type')
     await tap('#controls .primary')
     await tap('#parents')
     await p.waitForSelector('.engagement')
@@ -34,6 +34,29 @@ const assert = require('node:assert/strict')
     assert.ok(m.firstAttempt.medianMs > 0)
     assert.ok(payload.games.filter(g => g.id !== 'colors').every(g => g.engagement.visits === 0))
     assert.ok(!JSON.stringify(payload).includes('"session"'))
-    console.log('Returns, replay, reload, exit, time and AI scope OK')
+    // A series from the six-level edition should resume at seven.
+    const expanded = payload.games.map(g => g.id).filter(id => id !== 'bridge')
+    await p.evaluate(ids => {
+      const events = ids.flatMap(game => Array.from({length: 6}, (_, i) => ({
+        batch: 1, game, edition: 2, level: i + 1, levelCount: 6,
+        type: 'attempt', success: true, state: {},
+      })))
+      localStorage.setItem('mishmash.play.v1', JSON.stringify({batch: 1, events}))
+    }, expanded)
+    await p.reload()
+    await p.waitForSelector('#filter')
+    await tap('#nav')
+    for (const id of expanded) {
+      await tap('.card[href="#' + id + '"]')
+      const seventh = '.levels a[aria-current][href="#' + id + '/7"]'
+      await p.waitForSelector(seventh)
+      await tap('.levels button:last-of-type')
+      assert.equal(await p.locator('.levels [aria-disabled=true]:visible').count(), 5)
+      await p.evaluate(id => { location.hash = id + '/15' }, id)
+      await p.waitForURL('**/#' + id + '/7')
+      await p.waitForSelector(seventh)
+      await tap('#nav')
+    }
+    console.log('Returns, replay, reload, exit, time, AI scope and saved progress OK')
   } finally { await b.close() }
 })()

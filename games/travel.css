@@ -1,0 +1,41 @@
+#controls .travel-switch button[aria-pressed='true'] {
+  background: #214f57;
+  border-color: #ffc65e;
+  color: #ffdd98;
+  box-shadow: inset 0 -2px #ffc65e;
+}
+
+#controls .travel-switch [data-ballast],
+#controls .travel-switch [data-next-basket] {
+  align-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 550px) {
+  #controls .travel-switch {
+    grid-template-columns: max(66px, 19%) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+/* Keep all six slots in reach when the river adds a second set of controls. */
+@container (max-width: 550px) {
+  @media (max-height: 750px) {
+    #controls:has(.travel-switch) .cargo-switch {
+      grid-template-columns: max(59px,18%) 1fr;
+      gap: 3px;
+    }
+    #controls:has(.travel-switch) .cargo-switch .switch-title,
+    #controls:has(.travel-switch) .cargo-switch .switch-choices {grid-column: auto;}
+    #controls:has(.travel-switch) .cargo-switch .switch-title::after,
+    #controls:has(.travel-switch) .cargo-switch .switch-title svg {display: none;}
+    #controls:has(.travel-switch) .cargo-switch button span::before {content: '←';}
+    #controls:has(.travel-switch) .cargo-switch button:nth-child(n+4) span::before {content: '';}
+    #controls:has(.travel-switch) .cargo-switch button:nth-child(n+4) span::after {content: '→';}
+    #controls:has(.travel-switch) .cargo-switch button {margin: 0;}
+  }
+}
+@container (max-width: 285px) {
+  .game[data-game=island] #controls .switch-choices button {padding-inline: 0; font-size: 10px;}
+  .game[data-game=island] #controls .switch-choices small {font-size: 9px;}
+}

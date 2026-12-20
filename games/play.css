@@ -201,16 +201,18 @@ h2 {
     monospace;
   letter-spacing: 0.07em;
 }
-.dots {
+.card .dots {
   display: flex;
-  gap: 5px;
+  gap: 2px;
+  margin: 3px 1px 0;
 }
-.dots i {
-  width: 9px;
-  height: 9px;
+.card .dots i {
+  flex: 1;
+  height: 6px;
   border: 1px solid #85a29c;
   transform: skewX(-15deg);
 }
+.card .dots i:nth-child(5n + 6) {margin-left: 4px;}
 .dots .done {
   background: #098673;
   border-color: #098673;
@@ -482,13 +484,6 @@ summary {
   }
   .meta {
     font-size: 10px;
-  }
-  .dots {
-    gap: 3px;
-  }
-  .dots i {
-    width: 7px;
-    height: 8px;
   }
   #controls {
     padding: 10px 6px;

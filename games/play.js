@@ -1,9 +1,10 @@
+import { challenge } from './challenges.js'
 import { fitGame } from './screen.js'
 import { markAction } from './actions.js'
 import { upgradeSwitches } from './switches.js'
 import { upgradeDials } from './dials.js'
 import { beginVisit } from './visit.js'
-import { levelsFor } from './progress.js'
+import { levels } from './progress.js'
 import { report, renderReport, aiData } from './parents.js'
 import {
   historyData,
@@ -50,7 +51,7 @@ function completed() {
   )
 }
 function firstUnsolved(id, solved) {
-  return levelsFor(id).findIndex((n) => !solved.has(id + n))
+  return levels.findIndex((n) => !solved.has(id + n))
 }
 const lockIcon = '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V5a3 3 0 0 1 6 0v2"/><rect x="3.5" y="7" width="9" height="7" rx="1.5"/><path d="M8 10v1"/></svg>'
 const $ = (s) => document.querySelector(s)
@@ -62,16 +63,16 @@ const modules = Object.fromEntries(
 )
 function home() {
   const solved = completed()
-  app.innerHTML = `<div class="intro"><h1>Vyber si výpravu</h1><p>10 her · ${games.reduce((n, [id]) => n + levelsFor(id).length, 0)} výzev · V každé hře odemykáš úlohy postupně.</p></div><div class="grid"></div>`
+  app.innerHTML = `<div class="intro"><h1>Vyber si výpravu</h1><p>${games.length} her · ${games.length * levels.length} výzev · V každé hře odemykáš úlohy postupně.</p></div><div class="grid"></div>`
   games.forEach(([id, title, sub], i) => {
     const card = document.createElement('a')
     card.className = 'card'
     card.href = '#' + id
-    const levels = levelsFor(id)
     const completed = levels.filter((n) => solved.has(id + n)).length
     card.innerHTML = `<div class="preview" style="--x:${(i % 2) * 100}%;--y:${Math.floor(i / 2) * 25}%"></div>
   <div class="label"><strong>${title}</strong><small>${sub}</small>
-  <div class="meta"><span>VÝPRAVA ${String(i + 1).padStart(2, '0')}</span><span class="dots" aria-label="Splněno ${completed} z ${levels.length}">${id === 'bridge' ? completed + ' / ' + levels.length : levels.map((n) => '<i class="' + (solved.has(id + n) ? 'done' : '') + '"></i>').join('')}</span></div></div>`
+  <div class="meta"><span>VÝPRAVA ${String(i + 1).padStart(2, '0')}</span><span aria-label="Splněno ${completed} z ${levels.length}">${completed} / ${levels.length}</span></div>
+  <div class="dots" aria-hidden="true">${levels.map(n => '<i class="' + (solved.has(id + n) ? 'done' : '') + '"></i>').join('')}</div></div>`
     $('.grid').append(card)
   })
   app.insertAdjacentHTML(
@@ -82,11 +83,8 @@ function home() {
 let currentVisit
 function play(game, level, signal, entered, entry) {
   const [id, title] = game
-  const levels = levelsFor(id)
-  const clue = id !== 'bridge' || level < 6 ? clues[id]
-    : level < 9 ? 'Křížky nech volné pro loď. Najdi největší součet beden, který se ještě vejde do limitu před první podpěrou.'
-    : level < 12 ? 'Modrou bednu přičti k té přímo pod ní. Který úsek má ještě dost volné nosnosti?'
-    : 'Sečti každý úsek zvlášť pro horní a dolní řadu. Váha modré bedny, pokud ji máš, se přičítá do obou řad.'
+  const current = challenge(id, level + 1)
+  const clue = current?.hint ?? clues[id]
   app.innerHTML = `<article class="game" data-game="${id}">
  <div class="line"><h1>${title}</h1>
  <div class="levels" role="group" aria-label="Úlohy">${levels.map((n) => `<a role="link" ${n === level + 1 ? 'aria-current="step"' : ''}><span>${n}</span>${lockIcon}</a>`).join('')}</div></div>
@@ -108,7 +106,7 @@ function play(game, level, signal, entered, entry) {
   currentVisit = visit
   const { base } = visit
   const links = [...document.querySelectorAll('.levels a')]
-  if (levels.length > 6) {
+  {
     const bar = $('.levels')
     const back = document.createElement('button')
     const forward = document.createElement('button')
@@ -137,7 +135,8 @@ function play(game, level, signal, entered, entry) {
     links.forEach((a, i) => {
       const locked = first >= 0 && i > first
       const won = solved.has(id + (i + 1))
-      const label = 'Úloha ' + (i + 1)
+      const rule = challenge(id, i + 1)
+      const label = 'Úloha ' + (i + 1) + (rule ? ' · ' + rule.name : '')
       a.classList.toggle('solved', won && !locked)
       if (i === level) a.onclick = e => e.preventDefault()
       a.setAttribute('aria-label', label + (locked ? `, zamčeno. Nejdřív splň úlohu ${first + 1}.` : won ? ', splněno' : ''))
@@ -148,7 +147,7 @@ function play(game, level, signal, entered, entry) {
       } else {
         a.href = `#${id}/${i + 1}`
         a.removeAttribute('aria-disabled')
-        a.removeAttribute('title')
+        a.title = label
       }
     })
     const next = feedback.querySelector('a')
@@ -223,7 +222,14 @@ function play(game, level, signal, entered, entry) {
   upgradeSwitches(controls)
   markAction(controls.querySelector('.primary'), id)
   const brief = controls.querySelector('p')
-  if (brief) $('#brief').append(brief)
+  if (brief) {
+    if (current) {
+      const tag = document.createElement('strong')
+      tag.textContent = current.name + ' · '
+      brief.prepend(tag)
+    }
+    $('#brief').append(brief)
+  }
   fitGame(app.querySelector('.game'), signal)
 }
 function stats() {
@@ -291,7 +297,7 @@ function stats() {
     for (const [id, title] of games)
       row($('tbody'), [
         title,
-        ...summary(events.filter((e) => e.game === id), id),
+        ...summary(events.filter((e) => e.game === id)),
         events.filter((e) => e.game === id && e.type === 'hint').length,
       ])
     for (const e of events
@@ -367,7 +373,6 @@ function route(event) {
   document.title = 'MishMash · ' + (game?.[1] || (id === 'stats' ? 'Pro rodiče' : 'Hřiště'))
   let level
   if (game) {
-    const levels = levelsFor(id)
     const first = firstUnsolved(id, completed())
     const requested = levels.map(String).includes(n) ? Number(n) - 1 : Math.max(0, first)
     level = first < 0 ? requested : Math.min(requested, first)

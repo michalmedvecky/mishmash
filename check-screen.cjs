@@ -11,7 +11,7 @@ const games = ['flight','marble','echo','raft','wind','island','colors','bridge'
     await p.goto(process.argv[2] || 'http://127.0.0.1:8197/')
     await p.waitForSelector('.card')
     await p.evaluate(ids => localStorage.setItem('mishmash.play.v1', JSON.stringify({
-      batch: 1, events: ids.flatMap(game => Array.from({length: game === 'bridge' ? 14 : 5}, (_, i) => i+1).map(level =>
+      batch: 1, events: ids.flatMap(game => Array.from({length: 14}, (_, i) => i+1).map(level =>
         ({ game, level, batch: 1, type: 'attempt', edition: 2, success: true, state: {} })))
     })), games)
     await p.reload()
@@ -24,8 +24,8 @@ const games = ['flight','marble','echo','raft','wind','island','colors','bridge'
       await p.setViewportSize({width,height})
       const scales = []
       for (const id of games) {
-        await p.evaluate(id => { location.hash = id + (id === 'bridge' ? '/15' : '/6') }, id)
-        await p.waitForFunction(id => document.querySelector('.levels a[aria-current]')?.href.endsWith(id+(id === 'bridge' ? '/15' : '/6')),id)
+        await p.evaluate(id => { location.hash = id + '/15' }, id)
+        await p.waitForFunction(id => document.querySelector('.levels a[aria-current]')?.href.endsWith(id+'/15'),id)
         await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
         const result = await p.evaluate(() => {
           const controls = document.querySelector('#controls')
@@ -45,7 +45,7 @@ const games = ['flight','marble','echo','raft','wind','island','colors','bridge'
         })
         scales.push(result.scale)
         if (result.bad.length) errors.push([width, height, id, result.bad])
-        if (process.env.PREVIEW && ['bridge'].includes(id))
+        if (process.env.PREVIEW)
           await p.screenshot({path:process.env.PREVIEW + id + width + '.jpg'})
       }
       console.log(width, scales.join(' '))

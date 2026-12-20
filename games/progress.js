@@ -1,6 +1,4 @@
-const standard = [1, 2, 3, 4, 5, 6]
-const bridge = Array.from({length: 15}, (_, i) => i + 1)
-export const levelsFor = id => id === 'bridge' ? bridge : standard
+export const levels = Array.from({ length: 15 }, (_, i) => i + 1)
 
 // Swapping two identical supports changes their colours, not the load distribution.
 export function solutionKey(event) {

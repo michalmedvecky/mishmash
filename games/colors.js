@@ -14,11 +14,11 @@ const recipes = [
 const total = (drops) => drops.reduce((sum, count) => sum + count, 0)
 const isMatch = (drops, recipe) => drops.every((count, i) => count === recipe[i])
 
-function mixed(drops) {
+function mixed(drops, palette = pigments) {
   const count = total(drops)
   if (!count) return '#f2eefb'
-  const rgb = pigments[0].rgb.map((_, channel) =>
-    Math.round(pigments.reduce((sum, pigment, i) => sum + pigment.rgb[channel] * drops[i], 0) / count),
+  const rgb = palette[0].rgb.map((_, channel) =>
+    Math.round(palette.reduce((sum, pigment, i) => sum + pigment.rgb[channel] * drops[i], 0) / count),
   )
   return `rgb(${rgb.join(',')})`
 }
@@ -50,6 +50,7 @@ function dispenser({ key, name, rgb }) {
 }
 
 export function mount({ stage, controls, level, change, finish }) {
+  if (level >= recipes.length) return mountWorkshop({ stage, controls, level, change, finish })
   const recipe = recipes[level]
   const capacity = total(recipe)
   const drops = [0, 0, 0]
@@ -150,6 +151,159 @@ export function mount({ stage, controls, level, change, finish }) {
       Object.fromEntries(pigments.map((pigment, i) => [pigment.name, drops[i]])),
       { 'počet kapek': count, 'barva směsi': mixed(drops), 'barva vzoru': mixed(recipe) },
     )
+  }
+  draw()
+}
+
+const white = { key: 'white', name: 'bílá', rgb: [249, 246, 238] }
+const purple = { key: 'purple', name: 'fialová ×2', rgb: [142, 72, 169] }
+const palette = [...pigments, white]
+const workshop = [
+  { goals: [[2, 0, 2, 2]], tint: true },
+  { goals: [[0, 2, 3, 3]], tint: true },
+  { goals: [[3, 2, 2, 4]], tint: true },
+  { goals: [[2, 3, 3, 0]], stock: { red: 1, yellow: 3, blue: 4, purple: 2 } },
+  { goals: [[4, 2, 3, 0]], stock: { red: 1, yellow: 2, blue: 2, purple: 3 } },
+  { goals: [[4, 3, 5, 0]], stock: { red: 2, yellow: 3, blue: 2, purple: 3 } },
+  { goals: [[2, 3, 0, 0], [1, 0, 4, 0]] },
+  { goals: [[1, 3, 2, 0], [4, 1, 1, 0]] },
+  { goals: [[2, 2, 2, 2], [4, 1, 3, 2]], tint: true,
+    stock: { red: 1, yellow: 3, blue: 1, white: 4, purple: 5 } },
+]
+const jars = ['A', 'B']
+
+function mountWorkshop({ stage, controls, level, change, finish }) {
+  const { goals, tint, stock } = workshop[level - recipes.length]
+  const available = [...pigments, ...(tint ? [white] : []), ...(stock ? [purple] : [])]
+  const portions = goals.map(() => Object.fromEntries(available.map(({ key }) => [key, 0])))
+  const capacities = goals.map(total)
+  const double = goals.length > 1
+  let selected = 0
+
+  const instruction = [
+    stock && 'Fialová dávka přidá 1 červenou a 1 modrou. Číslo pod lahví ukazuje zásobu.',
+    tint && 'Bílá zesvětlí směs.',
+    double ? 'Namíchej oba vzory.' : `Namíchej vzor z ${capacities[0]} kapek.`,
+  ].filter(Boolean).join(' ')
+  controls.classList.add('color-workshop')
+  controls.innerHTML = `<p class="mix-instruction">${instruction}</p>
+    ${double ? `<div class="mix-switch" role="group" aria-label="Vyber nádobku"><strong>Nádobka</strong>
+      ${jars.map((jar, i) => `<button type="button" data-color-jar="${i}">${jar}</button>`).join('')}</div>` : ''}
+    <div class="pigment-rack" style="--pigments:${available.length}">${available.map(dispenser).join('')}</div>
+    <span role="status" data-capacity></span>
+    <button type="button" data-reset>Vylít směs</button>
+    <button type="button" class="primary">${double ? 'Porovnat obě' : 'Porovnat'}</button>`
+
+  const status = controls.querySelector('[data-capacity]')
+  const selection = [...controls.querySelectorAll('[data-color-jar]')]
+  const countDrops = ({ red, yellow, blue, white = 0, purple = 0 }) =>
+    [red + purple, yellow, blue + purple, white]
+  const remaining = (key) => stock[key] - portions.reduce((sum, jar) => sum + jar[key], 0)
+  const dispensers = available.map(({ key, name }, i) => {
+    const add = controls.querySelector(`[data-color="${key}"]`)
+    const remove = controls.querySelector(`[data-remove-color="${key}"]`)
+    const counter = controls.querySelector(`[data-pigment-count="${key}"]`)
+    const stockText = document.createElement('span')
+    if (stock) {
+      stockText.className = 'mix-stock'
+      controls.querySelectorAll('.pigment')[i].append(stockText)
+    }
+    const width = key === 'purple' ? 2 : 1
+    function update(step) {
+      portions[selected][key] += step
+      change(`${double ? jars[selected] + ' · ' : ''}${name}`, portions[selected][key])
+      draw()
+    }
+    add.onclick = () => {
+      if (add.getAttribute('aria-disabled') === 'true') return
+      update(1)
+    }
+    remove.onclick = () => {
+      if (portions[selected][key] > 0) update(-1)
+    }
+    return { key, add, remove, counter, stockText, width }
+  })
+  selection.forEach((button, i) => {
+    button.onclick = () => {
+      selected = i
+      draw(verdicts)
+    }
+  })
+  controls.querySelector('[data-reset]').onclick = () => {
+    available.forEach(({ key, name }) => {
+      if (!portions[selected][key]) return
+      portions[selected][key] = 0
+      change(`${double ? jars[selected] + ' · ' : ''}${name}`, 0)
+    })
+    draw()
+  }
+  controls.querySelector('.primary').onclick = () => {
+    const mixes = portions.map(countDrops)
+    const checks = mixes.map((drops, i) => isMatch(drops, goals[i]))
+    const success = checks.every(Boolean)
+    const first = checks.indexOf(false)
+    const missing = first < 0 ? 0 : capacities[first] - total(mixes[first])
+    const jar = double ? `Směs ${jars[first]}` : 'Směs'
+    const message = success
+      ? double ? 'Obě směsi mají stejnou barvu jako své vzory!' : 'Obě směsi mají stejnou barvu!'
+      : missing
+        ? `${jar} potřebuje ještě ${missing} kapek.`
+        : `${jar} má jinou barvu. Zkus vyměnit jednu dávku.`
+    draw(checks)
+    finish(success, message,
+      Object.fromEntries(portions.flatMap((portion, i) => available.map(({ key, name }) =>
+        [`${double ? jars[i] + ' · ' : ''}${name}`, portion[key]]))),
+      Object.fromEntries(mixes.map((mix, i) => [double ? `Barva ${jars[i]}` : 'Barva směsi', mixed(mix, palette)])),
+    )
+  }
+
+  let verdicts
+  function draw(checks) {
+    verdicts = checks
+    const mixes = portions.map(countDrops)
+    const filled = total(mixes[selected])
+    const left = capacities[selected] - filled
+    const glass = (center, color, outline, label, name, yours) => `<g transform="translate(${center} 0)">
+      <text y="83" text-anchor="middle" fill="#fff9eb" font-size="${double ? 23 : 29}" font-weight="800">${label}</text>
+      <title>${label} ${name}</title>
+      <path ${yours ? 'data-mixture' : 'data-sample'}="${name}" d="M${double ? -62 : -98} 103H${double ? 62 : 98}L${double ? 47 : 75} 256Q${double ? 45 : 73} 272 ${double ? 32 : 54} 272H${double ? -32 : -54}Q${double ? -45 : -73} 272 ${double ? -47 : -75} 256Z"
+        fill="${color}" stroke="${outline}" stroke-width="5"/>
+      <path d="M${double ? -62 : -98} 103H${double ? 62 : 98}" stroke="#e9fff8" stroke-opacity=".8" stroke-width="5" stroke-linecap="round"/>
+      <path d="M${double ? -49 : -79} 125l8 86" stroke="#fff9eb" stroke-opacity=".56" stroke-width="6" stroke-linecap="round"/>
+    </g>`
+    const description = mixes.map((mix, i) =>
+      `${double ? 'Nádobka ' + jars[i] + ', ' : ''}${total(mix)} z ${capacities[i]} kapek${checks ? (checks[i] ? ', barva sedí' : ', barva se liší') : ''}.`).join(' ')
+    stage.innerHTML = `<svg viewBox="0 0 720 330" role="img" aria-label="${description}">
+      <defs><pattern id="workshop-grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M0 22V0H22" fill="none" stroke="#edf9ff" stroke-opacity=".14"/></pattern></defs>
+      <rect width="720" height="330" rx="26" fill="#243f59"/>
+      <rect x="11" y="11" width="698" height="308" rx="20" fill="url(#workshop-grid)" stroke="#7195ab"/>
+      ${double ? `<rect x="${selected ? 369 : 20}" y="19" width="331" height="292" rx="16" stroke="#7ee1d2" fill="#112d3f" fill-opacity=".72"/>
+        <path d="M360 26V306" stroke="#80a2b3" stroke-dasharray="6 8" stroke-width="2"/>` : ''}
+      ${goals.map((goal, i) => {
+        const name = jars[i]
+        const outline = checks ? (checks[i] ? '#51edd0' : '#ff927d') : '#71bcae'
+        const center = double ? 185 + 350 * i : 360
+        const space = double ? 78 : 170
+        const drops = mixes[i]
+        const dots = palette.flatMap((pigment, j) => Array(drops[j]).fill(`rgb(${pigment.rgb.join(',')})`))
+        return `${double ? `<text x="${center}" y="49" text-anchor="middle" font-size="27" font-weight="800" fill="#f7bd4c">${name} · ${capacities[i]} kapek</text>` : ''}
+          <path d="M${center - (double ? 154 : 286)} 277h${double ? 308 : 572}" stroke="#7296ac" stroke-width="6" stroke-linecap="round"/>
+          ${glass(center - space, mixed(goal, palette), outline, 'Vzor', name, false)}
+          ${glass(center + space, mixed(drops, palette), outline, 'Tvoje směs', name, true)}
+          <text x="${center}" y="204" text-anchor="middle" fill="#f7bd4c" font-size="${double ? 30 : 46}" font-weight="800">${checks ? (checks[i] ? '=' : '≠') : '?'}</text>
+          ${dots.map((color, j) => `<circle cx="${center + space + (j - (dots.length - 1) / 2) * (double ? 12 : 16)}" cy="296" r="${double ? 5 : 6}" fill="${color}" stroke="#adccde"/>`).join('')}`
+      }).join('')}
+    </svg>`
+    selection.forEach((button, i) => button.setAttribute('aria-pressed', selected === i))
+    dispensers.forEach(({ key, add, remove, counter, stockText, width }) => {
+      const current = portions[selected][key]
+      const supply = stock ? remaining(key) : Infinity
+      add.setAttribute('aria-disabled', String(left < width || supply === 0))
+      remove.setAttribute('aria-disabled', String(current === 0))
+      counter.textContent = current
+      if (stock) stockText.textContent = `zbývá ${supply}`
+    })
+    status.textContent = `${double ? jars[selected] + ' · ' : ''}${filled} z ${capacities[selected]} kapek`
   }
   draw()
 }

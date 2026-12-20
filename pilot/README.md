@@ -37,7 +37,7 @@ Každá verze má jednu hlavní otázku. Všechny hry jsou v [rozcestníku](http
 
 ## Nejdřív vlastní zkouška
 
-Začni u [rozcestníku](http://127.0.0.1:8197/). Projdi patnáct úloh v Mostu a šest v každé další hře. Aspoň jednou udělej úmyslnou chybu, změň jeden vstup a zkus to znovu. Potom zkus uspět jinak. Další úloha se otevře po splnění všech předchozích úloh ve stejné hře a sérii. Ke splněným úlohám se lze vracet. Žádné hodnocení není třeba zapisovat.
+Začni u [rozcestníku](http://127.0.0.1:8197/). Projdi patnáct úloh v každé z deseti her. Aspoň jednou udělej úmyslnou chybu, změň jeden vstup a zkus to znovu. Potom zkus uspět jinak. Další úloha se otevře po splnění všech předchozích úloh ve stejné hře a sérii. Ke splněným úlohám se lze vracet. Žádné hodnocení není třeba zapisovat.
 
 [Pro rodiče](http://127.0.0.1:8197/#stats) ukáže výsledky automaticky. Tlačítko **Začít novou sérii** oddělí další hraní. Vlastní zkoušky ponech v samostatných sériích. Před případným pozdějším testem s dětmi začni čistou sérii a ověř, že se na zařízení data ukládají.
 
@@ -60,7 +60,7 @@ Data zůstávají v prohlížeči. Úplný export JSON má verzi 1 a obsahuje v�
 
 ### Pro rodiče a doporučení pro další hraní
 
-Most má patnáct úrovní. Jeho prvních šest se nemění. Počítáme různé vyzkoušené úrovně v jedné sérii, včetně dosud nevyřešených. První výhru hodnotíme i přes návraty do rozehrané úlohy. Započteme každé otevření nápovědy před ní. Pokusy po úspěchu jsou v přehledu vedené zvlášť.
+Každá hra má patnáct úrovní. Původní postup zůstává zachovaný. Počítáme různé vyzkoušené úrovně v jedné sérii, včetně dosud nevyřešených. První výhru hodnotíme i přes návraty do rozehrané úlohy. Započteme každé otevření nápovědy před ní. Pokusy po úspěchu jsou v přehledu vedené zvlášť.
 
 Od tří vyzkoušených úrovní označíme řešení jako rychlé, pokud se alespoň dvě třetiny vyzkoušených úrovní povedly nejvýše na druhý pokus bez otevření rady. Pak zkoumáme stejný podíl bez omezení počtu pokusů. Jinak uvedeme převahu řešení po nápovědě, pokud se týká více než poloviny vyřešených úloh. Ve zbývajících případech uvádíme hledání postupu. Jsou to pracovní hranice pro prototyp bez ověření na dětech.
 
@@ -82,3 +82,20 @@ V přehledu i v exportu pro AI používáme pro každou hru a sérii zvlášť j
 - Opakování sleduje, v kolika návštěvách již vyřešené úlohy proběhl další pokus.
 
 Pomlčka značí chybějící příležitost. Žádný z těchto údajů neurčuje motivaci ani frustraci dítěte. V samotné hře se ukazatele nezobrazují.
+
+## Nová pravidla
+
+V patnácté úloze se pravidla z předchozích částí propojí. V exportu pro AI najdeš u každé úlohy v poli `mechanic` její téma. Při hodnocení porovnej první pokus s dalšími úlohami se stejným pravidlem.
+
+| Hra | 7–9 | 10–12 | 13–14 |
+| --- | --- | --- | --- |
+| Létající dílna | Klapky ve stoupavém proudu | Shození zásilky | Dva různé větry |
+| Ozvěna | Posun celé melodie | Volba prvního tónu | Délka tónů |
+| Kuličková dráha | Odrazový můstek | Brzdná rohož | Odraz od stěny |
+| Míchačka barev | Zesvětlení bílou | Fialová dvojdávka a omezené zásoby | Dvě nádobky |
+| Most pro brouka | Průplav pro loď | Přesun bedny | Dva náklady |
+| Zahrada kanálů | Přesměrování vody | Odměřování vody | Dvě várky |
+| Pošťák | Tlačítko a závora | Teleport | Jednosměrky |
+| Vor | Vodní závaží | Přesun košíku | Mělčina |
+| Větrný vozík | Poryv větru | Kopec | Křehký náklad |
+| Ostrov vynálezců | Dva úseky | Výměna pohonu | Zásilka |

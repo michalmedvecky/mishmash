@@ -1,0 +1,54 @@
+const { chromium } = require('playwright')
+const assert = require('node:assert/strict')
+
+// Compare actual screenshot pixels, including any SVG shading on top of the fills.
+async function sample(page) {
+  const png = await page.locator('#stage svg').screenshot()
+  return page.evaluate(async (data) => {
+    const blob = await (await fetch('data:image/png;base64,' + data)).blob()
+    const image = await createImageBitmap(blob)
+    const canvas = document.createElement('canvas')
+    canvas.width = image.width
+    canvas.height = image.height
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(image, 0, 0)
+    const pixel = (x, y) => Array.from(ctx.getImageData(
+      Math.round(x * image.width / 720), Math.round(y * image.height / 330), 1, 1
+    ).data).slice(0, 3)
+    const readings = []
+    for (const y of [145, 195, 235])
+      for (const x of [165, 190, 215]) readings.push([pixel(x, y), pixel(x + 340, y)])
+    return readings
+  }, png.toString('base64'))
+}
+
+;(async () => {
+  const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL })
+  try {
+    for (const width of [375, 1024]) {
+      const page = await browser.newPage({ viewport: { width, height: 768 }, hasTouch: true })
+      await page.goto(process.argv[2] || 'http://127.0.0.1:8197/#colors/1')
+      const recipes = ['rrryy', 'rrbbbb', 'rryyybbb', 'ryyyyybbb', 'rrrrybbbbb', 'rrrrryyyybbb']
+      for (const [i, recipe] of recipes.entries()) {
+        if (i) await page.locator('#feedback a').tap()
+        await page.waitForSelector('.levels a:nth-child(' + (i + 1) + ')[aria-current]')
+        const tap = (c) => page.locator('[data-color=' + {r:'red',y:'yellow',b:'blue'}[c] + ']').tap()
+        for (const c of recipe.slice(0, -1)) await tap(c)
+        await tap('r')
+        await page.locator('#controls .primary').tap()
+        assert.equal(await page.locator('#feedback.hit').count(), 0)
+        const wrong = await sample(page)
+        assert.notDeepEqual(...wrong[4])
+        await page.locator('[data-remove-color=red]').tap()
+        await tap(recipe.at(-1))
+        await page.locator('#controls .primary').tap()
+        await page.waitForSelector('#feedback.hit')
+        const pixels = await sample(page)
+        console.log(width, 'level', i + 1, 'centres', pixels[4])
+        assert.deepEqual(...pixels[4])
+        for (const pair of pixels) for (const color of pair) assert.deepEqual(color, pixels[4][0])
+      }
+      await page.close()
+    }
+  } finally { await browser.close() }
+})()

@@ -14,6 +14,8 @@ Každá hra má šest úrovní. Další se odemkne po úspěšném dokončení v
 
 Při běžícím serveru spusť `node check-games.cjs`. Vyžaduje Playwright a jeho Chromium, pro systémový Chrome nastav `CHROME_CHANNEL=chrome`. Volitelný první argument určuje URL rozcestníku. Test se spouští v čistém profilu a kontroluje všech šedesát úloh, porovnání pokusů, oddělení sérií, export a smazání zkušebních výsledků.
 
+Test `node check-colors.cjs` ve stejném prostředí kontroluje všech šest receptů Míchačky. Porovnává přímo pixely ze snímků obou nádobek po úspěchu a prověřuje i záměnu jedné kapky.
+
 ## Hosting
 
 Vystav `index.html`, `dilna.html`, `workshop.js` a adresáře `games/`, `demo/`. Dockerfile používá neprivilegovaný nginx na portu 8080.

@@ -1,4 +1,6 @@
-export const levels = [1, 2, 3, 4, 5, 6]
+import { levelsFor, solutionKey } from './progress.js'
+import { engagement } from './engagement.js'
+
 const activities = {
   flight: ['Ověřování příčin', 'Porovnejte dva lety se stejným sklonem a jiným výkonem motoru.'],
   echo: ['Rozlišování tónů a pořadí', 'Rozdělte zvukový kód na dvojice. Který tón v každé dvojici je vyšší?'],
@@ -14,7 +16,7 @@ const activities = {
 
 function describe([id, name, goal], events) {
   const [skill, practice] = activities[id]
-  const tasks = levels.map((level) => {
+  const tasks = levelsFor(id).map((level) => {
     const log = events.filter((e) => e.game === id && e.level === level)
     const attempts = log.filter((e) => e.type === 'attempt')
     const win = attempts.find((e) => e.success)
@@ -27,7 +29,7 @@ function describe([id, name, goal], events) {
       correctPredictions: attempts.filter((e) => e.tip === e.success).length,
       singleChanges: attempts.filter((e) => e.changed?.length === 1).length,
       furtherAttempts: win ? attempts.length - first : 0,
-      solutions: new Set(attempts.filter((e) => e.success).map((e) => JSON.stringify(e.state))).size,
+      solutions: new Set(attempts.filter((e) => e.success).map(solutionKey)).size,
     }
   })
   const tried = tasks.filter((t) => t.attempts)
@@ -46,6 +48,7 @@ function describe([id, name, goal], events) {
   }
   return {
     id, name, goal, skill, observation, practice, tasks,
+    engagement: engagement(events.filter(e => e.game === id)),
     tried: tried.length, solved: solved.length, withoutHint: independent.length,
     withinTwoWithoutHint: fluent.length, nextLevel: next ?? null,
   }
@@ -57,10 +60,20 @@ export function report(games, events) {
 
 export function aiData(results) {
   return {
-    schema: 'mishmash.skills.v1',
-    request: 'Česky navrhni rodiči krátké cvičení pro každou hranou dovednost, další vhodnou úroveň a co sledovat při opakování. Uveď konkrétní pozorování i nejistotu. Při nedostatku dat navrhni jen další pozorování. Neurčuj vrozené schopnosti ani diagnózy.',
-    context: 'Jedna série her určených pro věk 9–10 let. Hráče ani pomoc okolí hra neověřuje. Úrovně 1 až 6 rostou v obtížnosti a odemykají se postupně. Starší série mohly obsahovat přeskočené úrovně.',
+    schema: 'mishmash.skills.v2',
+    request: 'Česky navrhni rodiči krátké cvičení pro každou hranou dovednost, další vhodnou úroveň a co sledovat při opakování. Uveď konkrétní pozorování i nejistotu. Při nedostatku dat navrhni jen další pozorování. Nevyvozuj motivaci, vrozené schopnosti nebo diagnózy. Zohledni počet pozorování.',
+    context: 'Jedna série her určených pro věk 9–10 let. Hráče ani pomoc okolí hra neověřuje. Most má 15 úrovní, ostatní hry šest. Úrovně rostou v obtížnosti a odemykají se postupně. Starší série mohly obsahovat přeskočené úrovně.',
     definitions: {
+      engagement: {
+        scope: 'Jen návštěvy zachycené od zavedení měření. Návštěva je jedno otevření úlohy. Bez pozorování nevyvozuj nízký zájem.',
+        counts: 'count udává počet případů z eligible příležitostí, unknown jsou chybějící údaje. playedVisits jsou návštěvy s dokončeným pokusem.',
+        firstAttempt: 'medianMs je medián viditelného času od vstupu do spuštění prvního dokončeného pokusu, v milisekundách. Zahrnuje i přemýšlení a pauzy u otevřené hry.',
+        homeReturn: 'Další otevření hry z rozcestníku po dřívějším pokusu, při kterém následoval pokus.',
+        nextAfterWin: 'Po vyřešení nové úlohy mimo poslední následoval přímo pokus v další nové úloze.',
+        exitAfterLoss: 'Odchod bez dalšího pokusu z návštěv s chybou a známým koncem. Zahrnuje i přechod do přehledu nebo jiné úlohy.',
+        afterLoss: 'Bezprostřední opakování po chybě ve stejné úloze se změnou nastavení (changed) nebo bez ní (same).',
+        replaySolved: 'Návštěvy dříve vyřešené úlohy, ve kterých proběhl další pokus.',
+      },
       firstSuccess: 'Pořadí prvního úspěchu v úrovni, null pokud ještě nenastal.',
       hintBeforeSuccess: 'Otevření rady do prvního úspěchu nebo dosud, včetně dřívější návštěvy.',
       withinTwoWithoutHint: 'Počet úrovní vyřešených nejvýše na druhý pokus bez otevření rady.',
@@ -73,20 +86,45 @@ export function aiData(results) {
   }
 }
 
+function engagementSummary(m) {
+  if (!m.playedVisits) return '<p class="fine">K měření zájmu zatím chybí nové pokusy.</p>'
+  const ratio = ({count, eligible}) => eligible ? count + ' z ' + eligible : '–'
+  const seconds = m.firstAttempt.medianMs
+  const rows = [
+    ['Návraty z nabídky s dalším pokusem', ratio(m.homeReturn)],
+    ['Pokračování po výhře', ratio(m.nextAfterWin)],
+    ['Odchod po chybě', ratio(m.exitAfterLoss)],
+    ['První pokus · medián', seconds == null ? '–' : (seconds / 1000).toLocaleString('cs-CZ', {maximumFractionDigits: 1}) + ' s'],
+    ['Změna nastavení po chybě', ratio({...m.afterLoss, count: m.afterLoss.changed})],
+    ['Nový pokus ve splněné úloze', ratio(m.replaySolved)],
+  ]
+  return `<details class="engagement" open>
+    <summary>Zájem o hru · návštěvy s pokusem ${m.playedVisits} z ${m.visits}</summary>
+    <dl>${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
+    ${m.exitAfterLoss.unknown ? `<p>Počet návštěv s neznámým koncem po chybě: ${m.exitAfterLoss.unknown}</p>` : ''}
+  </details>`
+}
+
 export function renderReport(root, results) {
   if (!results) {
     root.textContent = 'Pro hodnocení a podklady pro AI vyberte jednu sérii nových her. Podrobné záznamy najdete níže.'
     return
   }
   const total = results.reduce((sum, item) => sum + item.solved, 0)
-  root.innerHTML = `<h2>Postup ve hrách <span>${total} / ${results.length * levels.length}</span></h2>
+  root.innerHTML = `<h2>Postup ve hrách <span>${total} / ${results.reduce((n, g) => n + g.tasks.length, 0)}</span></h2>
   <p>Každý dílek je jedna úroveň. Hodnotíme cestu k prvnímu řešení. Další pokusy už výsledek nemění.</p>
+  <details class="guide"><summary>Jak číst údaje o zájmu</summary>
+  <p>Návštěva začíná otevřením úlohy. Poměry uvádějí počet případů z počtu příležitostí. Pomlčka znamená, že příležitost zatím nenastala. Starší pokusy z doby před zavedením měření do těchto údajů nevstupují.</p>
+  <p>U návratů počítáme další výběry již hrané hry z rozcestníku a kolik z nich vedlo k pokusu. Podobně sledujeme nové pokusy při otevření splněných úloh. Pokračování znamená přímý přechod po první výhře do další nové úlohy s pokusem. Poslední úlohu vynecháváme.</p>
+  <p>U návštěv s chybou sledujeme odchod do jiné úlohy, nabídky nebo přehledu bez dalšího pokusu. Neznámé konce vynecháváme. U opakovaných pokusů po chybě porovnáváme nastavení. Změna nastavení sama o sobě nedokládá změnu strategie.</p>
+  <p>Medián ukazuje typický čas od otevření do spuštění prvního dokončeného pokusu. Čas se zastaví při skrytí stránky. Zahrnuje přemýšlení i pauzy před obrazovkou. Z čísel nelze určit, proč dítě odešlo nebo zda ho hra bavila.</p></details>
   <div class="reports">${results.map((g, i) => `<section>
     <div class="reportHead"><div class="preview" style="--x:${i % 2 * 100}%;--y:${Math.floor(i / 2) * 25}%"></div>
-    <div><small>${g.skill}</small><h3>${g.name}</h3></div><b>${g.solved}/${levels.length}</b></div>
-    <div class="bars">${g.tasks.map((t) => `<span class="${t.firstSuccess ? 'won' : t.attempts ? 'trying' : ''}">${t.level}${t.firstSuccess ? ' ✓' : t.attempts ? ' …' : ''}</span>`).join('')}</div>
+    <div><small>${g.skill}</small><h3>${g.name}</h3></div><b>${g.solved}/${g.tasks.length}</b></div>
+    <div class="bars" data-size="${g.tasks.length}">${g.tasks.map((t) => `<span class="${t.firstSuccess ? 'won' : t.attempts ? 'trying' : ''}">${t.level}${t.firstSuccess ? ' ✓' : t.attempts ? ' …' : ''}</span>`).join('')}</div>
     <strong>${g.observation}</strong>
     <p>${g.tried ? `Vyzkoušeno ${g.tried} · Bez nápovědy vyřešeno ${g.withoutHint}, z toho do dvou pokusů ${g.withinTwoWithoutHint}.` : 'Po prvních pokusech tu uvidíte, jak se daří.'}</p>
     <p><b>${g.nextLevel ? 'Zkuste úroveň ' + g.nextLevel : 'Zkuste jiný postup'}.</b> ${g.practice}</p>
+    ${engagementSummary(g.engagement)}
   </section>`).join('')}</div>`
 }

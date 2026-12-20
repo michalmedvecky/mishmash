@@ -241,3 +241,15 @@ dialog::backdrop {background: #10263788;}
   #controls [data-tone] {font-size: 11px; padding: 3px;}
   #controls [data-tone]::before {content: '';}
 }
+
+.levels a[hidden] {display: none;}
+.game[data-game=bridge] .levels {gap: clamp(2px, 1vw, 7px); flex-wrap: nowrap;}
+.game[data-game=bridge] .levels > * {width: clamp(29px, 10vw, 38px);}
+.game[data-game=bridge] .levels button {
+  padding: 0;
+  min-height: 32px;
+  color: #155950;
+  background: #dcedea;
+  font: bold 24px/1 system-ui;
+}
+.game[data-game=bridge] .levels button:disabled {opacity: .42;}

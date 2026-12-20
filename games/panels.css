@@ -77,3 +77,41 @@
     width: min(55%, calc(100% - 306px));
   }
 }
+
+.bridge-test-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.bridge-panel-advanced {flex-basis: 490px;}
+.bridge-crate-bank strong {color: #c6f5ff;}
+#controls .bridge-bank [data-crate-slot] {
+  min-height: 44px;
+  place-items: center;
+  padding: 3px 0;
+}
+#controls .bridge-bank [data-channel] {
+  color: #ffd19e;
+  border-color: #9c7461;
+  background: repeating-linear-gradient(130deg, #442e33 0 6px, #4d3637 6px 12px);
+  opacity: 1;
+}
+.bridge-bank [data-channel] svg {color: #ffd19e;}
+@container (max-width: 550px) {
+  .bridge-panel-advanced {padding: 7px;}
+  .bridge-panel-advanced .bridge-bank {gap: 3px;}
+  .bridge-panel-advanced .bridge-bank + .bridge-bank {margin-top: 6px;}
+  .bridge-panel-advanced .bridge-bank strong {font-size: 12px;}
+  .bridge-panel-advanced .bridge-bank svg {width: 21px;}
+  #controls .bridge-panel-advanced .bridge-bank button {padding: 2px 0;}
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .bridge-panel-advanced {padding: 5px;}
+  .bridge-panel-advanced .bridge-bank + .bridge-bank {margin-top: 4px;}
+  #controls .bridge-panel-advanced .bridge-bank button {min-height: 36px;}
+  .bridge-panel-advanced .bridge-bank svg {width: 15px;}
+}

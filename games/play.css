@@ -615,3 +615,8 @@ nav, .ai, .reportHead, .bars, #report h2 {
   header:has(#parents:not([hidden])) .brand svg {display: none;}
   header:has(#parents:not([hidden])) .brand {font-size: 17px;}
 }
+.bars[data-size="15"] {display: grid; grid-template-columns: repeat(5, 1fr);}
+.engagement {margin: 13px 0 0; border-top: 1px solid #d5dad3; padding-top: 9px; font-size: 14px;}
+.engagement dl {margin: 6px 0 0;}
+.engagement dl div {display: flex; justify-content: space-between; gap: 8px; padding: 3px 0;}
+.engagement dd {margin: 0; white-space: nowrap; font-weight: 750; font-variant-numeric: tabular-nums;}

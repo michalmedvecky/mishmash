@@ -2,19 +2,21 @@
 
 Na Macu můžeš dvakrát kliknout na `Spustit-MishMash.command`. Spouštěč otevře hřiště a podle potřeby spustí místní server. Pokud server běží v okně Terminálu, nech ho během hraní otevřené. Vyžaduje Python 3.
 
-V kořeni projektu spusť `python3 -m http.server 8197 --bind 127.0.0.1` a otevři [rozcestník](http://127.0.0.1:8197/). Moduly potřebují HTTP. Hry fungují bez externích služeb a instalace balíčků. Vydání pro věk 9–10 let nabízí šedesát výzev, volitelný odhad a nápovědu na vyžádání. Rozcestník ukazuje splněné výzvy v aktuální sérii. Starší série se zachovají odděleně. Nejdřív zkoušíme hry sami.
+V kořeni projektu spusť `python3 -m http.server 8197 --bind 127.0.0.1` a otevři [rozcestník](http://127.0.0.1:8197/). Moduly potřebují HTTP. Hry fungují bez externích služeb a instalace balíčků. Vydání pro věk 9–10 let nabízí 69 výzev, volitelný odhad a nápovědu na vyžádání. Rozcestník ukazuje splněné výzvy v aktuální sérii. Starší série se zachovají odděleně. První zpětná vazba od dítěte vedla k opravě zobrazení barev a rozšíření Mostu.
 
 Záložka [Pro rodiče](http://127.0.0.1:8197/#stats) umožňuje začít novou sérii, porovnat výsledky, stáhnout JSON a smazat všechny série hřiště. Záznamy jsou místní v localStorage pod klíčem `mishmash.play.v1`, bez účtu či jména. Při blokovaném úložišti zůstanou v paměti do obnovení stránky. Mezi prohlížeči se nesynchronizují.
 
-Každá hra má šest úrovní. Další se odemkne po úspěšném dokončení všech předchozích v dané sérii. Rozcestník otevře první nesplněnou úlohu. Ciferníky ovládáš klepnutím na stupnici, otáčením, tlačítky − a + nebo šipkami na klávesnici. V části Pro rodiče se po třech vyzkoušených úrovních objeví orientační hodnocení pro danou hru. Pro různé hráče vždy založ samostatnou sérii. Po prvním pokusu lze přes **Stáhnout pro AI** získat souhrn jedné série se zadáním pro doporučení v češtině. Soubor můžeš přiložit do vybraného chatu. Hra ho nikam neposílá.
+Most pro brouka má patnáct úrovní, dalších devět her po šesti. V Mostu listuj šipkami mezi skupinami po pěti úlohách. Další se odemkne po úspěšném dokončení všech předchozích v dané sérii. Rozcestník otevře první nesplněnou úlohu. Ciferníky ovládáš klepnutím na stupnici, otáčením, tlačítky − a + nebo šipkami na klávesnici. V části Pro rodiče se po třech vyzkoušených úrovních objeví orientační hodnocení pro danou hru. Pro různé hráče vždy založ samostatnou sérii. Po prvním pokusu lze přes **Stáhnout pro AI** získat souhrn jedné série se zadáním pro doporučení v češtině. Soubor můžeš přiložit do vybraného chatu. Hra ho nikam neposílá.
 
 [Mapa dovedností, katalog her a pravidla měření](pilot/README.md)
 
 ## Ověření hřiště
 
-Při běžícím serveru spusť `node check-games.cjs`. Vyžaduje Playwright a jeho Chromium, pro systémový Chrome nastav `CHROME_CHANNEL=chrome`. Volitelný první argument určuje URL rozcestníku. Test se spouští v čistém profilu a kontroluje všech šedesát úloh, porovnání pokusů, oddělení sérií, export a smazání zkušebních výsledků.
+Při běžícím serveru spusť `node check-games.cjs`. Vyžaduje Playwright a jeho Chromium, pro systémový Chrome nastav `CHROME_CHANNEL=chrome`. Volitelný první argument určuje URL rozcestníku. Test se spouští v čistém profilu a kontroluje všech 69 úloh, porovnání pokusů, oddělení sérií, export a smazání zkušebních výsledků.
 
 Test `node check-colors.cjs` ve stejném prostředí kontroluje všech šest receptů Míchačky. Porovnává přímo pixely ze snímků obou nádobek po úspěchu a prověřuje i záměnu jedné kapky.
+
+Test `node check-bridge.cjs` prověří oba způsoby řešení finále včetně záměny podpěr. Výpočet ukazatelů zájmu ověříš příkazem `node check-engagement.mjs`. Při běžícím serveru `node check-returns.cjs` prověří i chování v prohlížeči a export. Význam metrik najdeš v [pravidlech měření](pilot/README.md).
 
 ## Hosting
 

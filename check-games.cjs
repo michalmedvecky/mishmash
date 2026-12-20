@@ -69,10 +69,11 @@ const assert = require('node:assert/strict')
     }
     for (const id of ids) {
       await tap('a[href="#' + id + '"]')
-      for (let i = 0; i < 6; i++) {
-        if (i) await tap('.levels a:nth-child(' + (i + 1) + ')')
-        await p.waitForSelector('.levels a:nth-child(' + (i + 1) + ')[aria-current]')
-        assert.equal(await p.locator('.levels [aria-disabled=true]').count(), 5 - i)
+      const count = id === 'bridge' ? 15 : 6
+      for (let i = 0; i < count; i++) {
+        if (i) await tap(id === 'bridge' ? '#feedback a' : '.levels a:nth-child(' + (i + 1) + ')')
+        await p.waitForSelector('.levels a:nth-of-type(' + (i + 1) + ')[aria-current]')
+        assert.equal(await p.locator('.levels [aria-disabled=true]').count(), count - 1 - i)
         assert.equal(await p.locator('#controls .primary svg').count(), 1)
         if (!i && id === 'colors') {
           await tap('[data-color=red]')
@@ -115,7 +116,9 @@ const assert = require('node:assert/strict')
         if (id === 'colors')
           for (const c of ['rrryy', 'rrbbbb', 'rryyybbb', 'ryyyyybbb', 'rrrrybbbbb', 'rrrrryyyybbb'][i])
             await tap('[data-color=' + { r: 'red', b: 'blue', y: 'yellow' }[c] + ']')
-        if (id === 'bridge')
+        if (id === 'bridge') {
+          const slot = {10: 3, 11: 0, 12: 0, 15: 0}[i+1]
+          if (slot != null) await tap('[data-crate-slot="' + slot + '"]')
           for (const [k, v] of [
             [1, 3],
             [2, 3],
@@ -123,8 +126,12 @@ const assert = require('node:assert/strict')
             [1, 3],
             [2, 4],
             [1, 4],
+            [0, 3], [0, 5], [4, 5],
+            [2, 3], [0, 3], [0, 4],
+            [0, 2], [1, 5], [0, 5],
           ][i].entries())
             await tap('[data-support="' + k + '"][data-slot="' + v + '"]')
+        }
         if (id === 'water')
           for (const c of ['ABCD', 'ABDE', 'ABCDE', 'BDE', 'ABCD', 'ABCDE'][i]) await tap('[data-gate=' + c + ']')
         if (id === 'post')
@@ -165,7 +172,7 @@ const assert = require('node:assert/strict')
           )
         await tap('.opts button:first-of-type')
         await submit()
-        assert.equal(await p.locator('.levels a[href]').count(), Math.min(6, i + 2))
+        assert.equal(await p.locator('.levels a[href]').count(), Math.min(count, i + 2))
         if (id === 'echo' && i === 0) {
           await dial('#echo-pitch', '3')
           await submit(false)
@@ -181,7 +188,7 @@ const assert = require('node:assert/strict')
     const row = await p.locator('tbody:first-of-type tr').nth(1).locator('td').allTextContents()
     assert.deepEqual(row.slice(1), ['1', '7', '6', '6/6', '1/1', '1/6', '1', '6/6', '0'])
     const firsts = await p.locator('#tasks tr').allTextContents()
-    assert.equal(firsts.length, 60)
+    assert.equal(firsts.length, 69)
     assert.deepEqual(await p.locator('#tasks tr').last().locator('td').allTextContents(), [
       'Létající dílna',
       '1',
@@ -191,13 +198,17 @@ const assert = require('node:assert/strict')
       '1',
     ])
     assert.equal(await p.locator('.reports section').count(), 10)
-    assert.equal(await p.locator('.bars .won').count(), 60)
+    assert.equal(await p.locator('.bars .won').count(), 69)
     const ai = p.waitForEvent('download')
     await tap('#ai')
     const payload = JSON.parse(require('node:fs').readFileSync(await (await ai).path()))
     assert.equal(payload.games[0].withoutHint, 5)
     assert.equal(payload.games[1].tasks[0].furtherAttempts, 1)
     assert.equal(payload.games[1].withinTwoWithoutHint, 6)
+    assert.equal(payload.games[4].tasks.length, 15)
+    assert.equal(payload.games[4].engagement.nextAfterWin.count, 14)
+    assert.equal(payload.games[0].engagement.afterLoss.changed, 1)
+    assert.ok(payload.games.every(g => g.engagement.firstAttempt.medianMs >= 0))
     assert.ok(!payload.events)
     await tap('#new')
     await tap('#nav')
@@ -210,7 +221,7 @@ const assert = require('node:assert/strict')
     const download = p.waitForEvent('download')
     await tap('#export')
     const data = JSON.parse(require('node:fs').readFileSync(await (await download).path()))
-    assert.equal(data.events.filter((e) => e.type === 'attempt').length, 62)
+    assert.equal(data.events.filter((e) => e.type === 'attempt').length, 71)
     p.once('dialog', (d) => d.accept())
     await tap('#erase')
     await p.waitForFunction(() => !localStorage.getItem('mishmash.play.v1'))

@@ -2,7 +2,9 @@ import { fitGame } from './screen.js'
 import { markAction } from './actions.js'
 import { upgradeSwitches } from './switches.js'
 import { upgradeDials } from './dials.js'
-import { levels, report, renderReport, aiData } from './parents.js'
+import { beginVisit } from './visit.js'
+import { levelsFor } from './progress.js'
+import { report, renderReport, aiData } from './parents.js'
 import {
   historyData,
   record,
@@ -48,7 +50,7 @@ function completed() {
   )
 }
 function firstUnsolved(id, solved) {
-  return levels.findIndex((n) => !solved.has(id + n))
+  return levelsFor(id).findIndex((n) => !solved.has(id + n))
 }
 const lockIcon = '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V5a3 3 0 0 1 6 0v2"/><rect x="3.5" y="7" width="9" height="7" rx="1.5"/><path d="M8 10v1"/></svg>'
 const $ = (s) => document.querySelector(s)
@@ -60,15 +62,16 @@ const modules = Object.fromEntries(
 )
 function home() {
   const solved = completed()
-  app.innerHTML = `<div class="intro"><h1>Vyber si výpravu</h1><p>10 her · 60 výzev · V každé hře odemykáš úlohy postupně.</p></div><div class="grid"></div>`
+  app.innerHTML = `<div class="intro"><h1>Vyber si výpravu</h1><p>10 her · ${games.reduce((n, [id]) => n + levelsFor(id).length, 0)} výzev · V každé hře odemykáš úlohy postupně.</p></div><div class="grid"></div>`
   games.forEach(([id, title, sub], i) => {
     const card = document.createElement('a')
     card.className = 'card'
     card.href = '#' + id
+    const levels = levelsFor(id)
     const completed = levels.filter((n) => solved.has(id + n)).length
     card.innerHTML = `<div class="preview" style="--x:${(i % 2) * 100}%;--y:${Math.floor(i / 2) * 25}%"></div>
   <div class="label"><strong>${title}</strong><small>${sub}</small>
-  <div class="meta"><span>VÝPRAVA ${String(i + 1).padStart(2, '0')}</span><span class="dots" aria-label="Splněno ${completed} ze 6">${levels.map((n) => '<i class="' + (solved.has(id + n) ? 'done' : '') + '"></i>').join('')}</span></div></div>`
+  <div class="meta"><span>VÝPRAVA ${String(i + 1).padStart(2, '0')}</span><span class="dots" aria-label="Splněno ${completed} z ${levels.length}">${id === 'bridge' ? completed + ' / ' + levels.length : levels.map((n) => '<i class="' + (solved.has(id + n) ? 'done' : '') + '"></i>').join('')}</span></div></div>`
     $('.grid').append(card)
   })
   app.insertAdjacentHTML(
@@ -76,8 +79,14 @@ function home() {
     '<p class="fine">Značky na kartách ukazují splněné výzvy v této sérii. Pokusy se ukládají jen v tomto prohlížeči.</p>',
   )
 }
-function play(game, level, signal, entered) {
+let currentVisit
+function play(game, level, signal, entered, entry) {
   const [id, title] = game
+  const levels = levelsFor(id)
+  const clue = id !== 'bridge' || level < 6 ? clues[id]
+    : level < 9 ? 'Křížky nech volné pro loď. Najdi největší součet beden, který se ještě vejde do limitu před první podpěrou.'
+    : level < 12 ? 'Modrou bednu přičti k té přímo pod ní. Který úsek má ještě dost volné nosnosti?'
+    : 'Sečti každý úsek zvlášť pro horní a dolní řadu. Váha modré bedny, pokud ji máš, se přičítá do obou řad.'
   app.innerHTML = `<article class="game" data-game="${id}">
  <div class="line"><h1>${title}</h1>
  <div class="levels" role="group" aria-label="Úlohy">${levels.map((n) => `<a role="link" ${n === level + 1 ? 'aria-current="step"' : ''}><span>${n}</span>${lockIcon}</a>`).join('')}</div></div>
@@ -86,14 +95,38 @@ function play(game, level, signal, entered) {
  <div class="desk"><div id="controls"></div></div>
  <div id="feedback" aria-live="polite"></div>
  <div class="opts"><span>Odhad</span> <button aria-pressed="false">Vyjde to</button><button aria-pressed="false">Nevyjde to</button>
- <details id="clue"><summary>Nápověda</summary><p>${clues[id]}</p></details></div>
+ <details id="clue"><summary>Nápověda</summary><p>${clue}</p></details></div>
  </article>`
   const stage = $('#stage'),
     controls = $('#controls'),
     feedback = $('#feedback')
   const tips = [...document.querySelectorAll('.opts button')]
-  const base = { game: id, level: level + 1, edition: 2 }
+  const visit = beginVisit({
+    game: id, level: level + 1, edition: 2, levelCount: levels.length,
+    replay: completed().has(id + (level + 1)),
+  }, entry, entered, controls, signal)
+  currentVisit = visit
+  const { base } = visit
   const links = [...document.querySelectorAll('.levels a')]
+  if (levels.length > 6) {
+    const bar = $('.levels')
+    const back = document.createElement('button')
+    const forward = document.createElement('button')
+    back.textContent = '‹'
+    forward.textContent = '›'
+    back.setAttribute('aria-label', 'Předchozích pět úloh')
+    forward.setAttribute('aria-label', 'Dalších pět úloh')
+    bar.prepend(back)
+    bar.append(forward)
+    const show = start => {
+      links.forEach((link, i) => { link.hidden = i < start || i >= start + 5 })
+      back.disabled = start === 0
+      forward.disabled = start + 5 >= levels.length
+      back.onclick = () => show(start - 5)
+      forward.onclick = () => show(start + 5)
+    }
+    show(Math.floor(level / 5) * 5)
+  }
   refreshLevels = () => {
     const solved = completed()
     const first = firstUnsolved(id, solved)
@@ -106,6 +139,7 @@ function play(game, level, signal, entered) {
       const won = solved.has(id + (i + 1))
       const label = 'Úloha ' + (i + 1)
       a.classList.toggle('solved', won && !locked)
+      if (i === level) a.onclick = e => e.preventDefault()
       a.setAttribute('aria-label', label + (locked ? `, zamčeno. Nejdřív splň úlohu ${first + 1}.` : won ? ', splněno' : ''))
       if (locked) {
         a.removeAttribute('href')
@@ -131,7 +165,6 @@ function play(game, level, signal, entered) {
       record({ ...base, type: 'hint' })
     }
   }
-  record({ ...base, type: entered ? 'open' : 'task' })
   let tip = null,
     previous = null,
     changes = [],
@@ -164,6 +197,7 @@ function play(game, level, signal, entered) {
     const attempt = {
       ...base,
       type: 'attempt',
+      activeMs: visit.submissionTime(),
       hinted,
       success,
       tip,
@@ -257,7 +291,7 @@ function stats() {
     for (const [id, title] of games)
       row($('tbody'), [
         title,
-        ...summary(events.filter((e) => e.game === id)),
+        ...summary(events.filter((e) => e.game === id), id),
         events.filter((e) => e.game === id && e.type === 'hint').length,
       ])
     for (const e of events
@@ -304,7 +338,19 @@ function stats() {
 }
 let lastGame
 let activeBatch
-function route() {
+// A card tap is a deliberate return. Reloading or using browser history is not.
+let navigation
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href]')
+  if (!link || link.hash === location.hash || event.defaultPrevented ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  const entry = link.matches('.card') ? 'home' : link.closest('#feedback') ? 'next' : 'level'
+  navigation = { hash: link.hash, entry }
+})
+function route(event) {
+  const entry = navigation?.hash === location.hash ? navigation.entry :
+    event || performance.getEntriesByType('navigation')[0]?.type === 'reload' ? 'return' : 'direct'
+  navigation = undefined
   controller?.abort()
   controller = new AbortController()
   refreshLevels = undefined
@@ -319,14 +365,21 @@ function route() {
   $('#nav').href = game || id === 'stats' ? '#home' : '#stats'
   $('#nav').textContent = game || id === 'stats' ? '← Všechny hry' : 'Pro rodiče'
   document.title = 'MishMash · ' + (game?.[1] || (id === 'stats' ? 'Pro rodiče' : 'Hřiště'))
+  let level
   if (game) {
+    const levels = levelsFor(id)
     const first = firstUnsolved(id, completed())
     const requested = levels.map(String).includes(n) ? Number(n) - 1 : Math.max(0, first)
-    const level = first < 0 ? requested : Math.min(requested, first)
+    level = first < 0 ? requested : Math.min(requested, first)
     if (n !== undefined && String(level + 1) !== n)
       history.replaceState(history.state, '', `#${id}/${level + 1}`)
-    play(game, level, controller.signal, lastGame !== id || changedBatch)
   }
+  if (currentVisit && !changedBatch && event?.type === 'hashchange') {
+    if (game && id === lastGame) currentVisit.exit('level', level + 1)
+    else currentVisit.exit(game ? 'other' : id === 'stats' ? 'stats' : 'home')
+  }
+  currentVisit = undefined
+  if (game) play(game, level, controller.signal, lastGame !== id || changedBatch, entry)
   else if (id === 'stats') stats()
   else home()
   lastGame = game?.[0]

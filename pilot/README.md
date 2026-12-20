@@ -1,6 +1,6 @@
 # MishMash · Jak poznáme, že dítě něco objevilo?
 
-Pracovní návrh pro děti 9–10 let. Zatím nemáme pozorování dětí. Začínáme otázkou, zda dítě po vlastním pokusu dokáže odhadnout, co způsobí jedna změna, a zda ho láká zkoušet dál i po úspěchu.
+Pracovní návrh pro děti 9–10 let. První dítě bavila stavba mostu a chtělo více úrovní. Začínáme otázkou, zda dítě po vlastním pokusu dokáže odhadnout, co způsobí jedna změna, a zda ho láká zkoušet dál i po úspěchu.
 
 ## Od prvního dotyku k vlastnímu pokusu
 
@@ -37,7 +37,7 @@ Každá verze má jednu hlavní otázku. Všechny hry jsou v [rozcestníku](http
 
 ## Nejdřív vlastní zkouška
 
-Začni u [rozcestníku](http://127.0.0.1:8197/). Projdi všech šest úloh v každé hře. Aspoň jednou udělej úmyslnou chybu, změň jeden vstup a zkus to znovu. Potom zkus uspět jinak. Další úloha se otevře po splnění všech předchozích úloh ve stejné hře a sérii. Ke splněným úlohám se lze vracet. Žádné hodnocení není třeba zapisovat.
+Začni u [rozcestníku](http://127.0.0.1:8197/). Projdi patnáct úloh v Mostu a šest v každé další hře. Aspoň jednou udělej úmyslnou chybu, změň jeden vstup a zkus to znovu. Potom zkus uspět jinak. Další úloha se otevře po splnění všech předchozích úloh ve stejné hře a sérii. Ke splněným úlohám se lze vracet. Žádné hodnocení není třeba zapisovat.
 
 [Pro rodiče](http://127.0.0.1:8197/#stats) ukáže výsledky automaticky. Tlačítko **Začít novou sérii** oddělí další hraní. Vlastní zkoušky ponech v samostatných sériích. Před případným pozdějším testem s dětmi začni čistou sérii a ověř, že se na zařízení data ukládají.
 
@@ -60,8 +60,25 @@ Data zůstávají v prohlížeči. Úplný export JSON má verzi 1 a obsahuje v�
 
 ### Pro rodiče a doporučení pro další hraní
 
-Šest úrovní navazuje na původní tři ve vydání 2. Počítáme různé vyzkoušené úrovně v jedné sérii, včetně dosud nevyřešených. První výhru hodnotíme i přes návraty do rozehrané úlohy. Započteme každé otevření nápovědy před ní. Pokusy po úspěchu jsou v přehledu vedené zvlášť.
+Most má patnáct úrovní. Jeho prvních šest se nemění. Počítáme různé vyzkoušené úrovně v jedné sérii, včetně dosud nevyřešených. První výhru hodnotíme i přes návraty do rozehrané úlohy. Započteme každé otevření nápovědy před ní. Pokusy po úspěchu jsou v přehledu vedené zvlášť.
 
 Od tří vyzkoušených úrovní označíme řešení jako rychlé, pokud se alespoň dvě třetiny vyzkoušených úrovní povedly nejvýše na druhý pokus bez otevření rady. Pak zkoumáme stejný podíl bez omezení počtu pokusů. Jinak uvedeme převahu řešení po nápovědě, pokud se týká více než poloviny vyřešených úloh. Ve zbývajících případech uvádíme hledání postupu. Jsou to pracovní hranice pro prototyp bez ověření na dětech.
 
-Samostatný soubor `mishmash-dovednosti.json` má schéma `mishmash.skills.v1`. Zahrnuje pouze vybranou sérii vydání 2. Obsahuje zadání v češtině, popisy dovedností, výsledky po úrovních, první úspěch, otevření nápovědy, dobrovolné předpovědi, změny jednoho vstupu, další pokusy a počty různých řešení. Neobsahuje identifikaci série ani surové události. Před předáním externí službě obsah zkontroluj.
+Samostatný soubor `mishmash-dovednosti.json` má schéma `mishmash.skills.v2`. Zahrnuje pouze vybranou sérii vydání 2. Obsahuje zadání v češtině, popisy dovedností, výsledky po úrovních, první úspěch, otevření nápovědy, dobrovolné předpovědi, změny jednoho vstupu, další pokusy a počty různých řešení. Neobsahuje identifikaci série ani surové události. Před předáním externí službě obsah zkontroluj.
+
+### Most pro brouka
+
+Úlohy 7–9 vyhrazují volný prostor pro loď, 10–12 přidávají přesun jedné modré bedny. V úlohách 13 a 14 se samostatně zkoušejí dvě zátěže na téže stavbě. Finále v 15 spojuje všechna tři pravidla. Výsledek obou zkoušek tvoří jediný pokus. Prohození barev dvou podpěr na stejných místech se při počítání různých řešení ignoruje.
+
+### Zájem o hraní
+
+V přehledu i v exportu pro AI používáme pro každou hru a sérii zvlášť jen události s `study: 1`. Návštěva znamená otevření úlohy. Nové načtení stránky vytvoří lokální náhodný identifikátor relace, každá návštěva má vlastní pořadí. AI dostane jen souhrny bez těchto identifikátorů. Historická data před zavedením měření nadále dokládají postup.
+
+- Návraty sledují, po kolika dalších výběrech už hrané hry na rozcestníku došlo k pokusu. Obnovení stránky se za výběr nepovažuje.
+- Pokračování sleduje, po kolika nově vyřešených úlohách kromě poslední následuje rovnou pokus v další dosud nesplněné úloze ve stejné relaci.
+- Odchod po chybě počítáme na návštěvu s alespoň jedním neúspěchem. Výslovný přechod jinam po posledním neúspěchu se započítá. Zavření okna nebo obnovení bez známého výsledku dalšího hraní se vykazuje zvlášť jako neznámý konec.
+- Čas do prvního pokusu měříme od otevření po stisk spouště u prvního dokončeného pokusu. Skrytí stránky čas pozastaví. Medián může zahrnovat i jiné přestávky.
+- Po neúspěchu zjišťujeme, v kolika bezprostředně navazujících pokusech ve stejné úloze se změnilo nastavení.
+- Opakování sleduje, v kolika návštěvách již vyřešené úlohy proběhl další pokus.
+
+Pomlčka značí chybějící příležitost. Žádný z těchto údajů neurčuje motivaci ani frustraci dítěte. V samotné hře se ukazatele nezobrazují.

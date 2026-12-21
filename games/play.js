@@ -1,4 +1,5 @@
 import { forgetTreasures } from './sea-life.js'
+import { clearAll as forgetStory } from './story/store.js'
 import { fan } from './fan.js'
 import { tide } from './tide.js'
 import { initSound, ambience, sound } from './sound.js'
@@ -356,6 +357,7 @@ function stats() {
     if (confirm('Opravdu smazat všechny série a pokusy na tomto zařízení?')) {
       erase()
       forgetTreasures()
+      forgetStory()
       rememberIsland(null, null)
       stats()
     }

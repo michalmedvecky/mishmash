@@ -78,4 +78,4 @@ V deseti hrách se rozložení přizpůsobuje viditelné ploše prohlížeče v�
 
 Test `node check-screen.cjs` používá stejný Playwright a místní server jako `check-games.cjs`. Kontroluje přepnutí celé obrazovky a rozměry her v mobilní emulaci. Pro nasazení viz [návod a manifesty pro k3s](deploy/README.md).
 
-Test `node check-story-state.mjs` prověří čistý reducer stavu majáku (obě trasy, změnu volby, dvojí odeslání, staré ID, zrušení a asistované dokončení) bez DOM.
+Test `node check-story-state.mjs` prověří čistý reducer stavu majáku (obě trasy, změnu volby, dvojí odeslání, staré ID, zrušení a asistované dokončení) bez DOM. Test `node check-story-store.mjs` prověří ukládání domova po sériích: obnovu, novou sérii, druhou kartu, úplný výmaz, výpadek úložiště, poškozený záznam a novější verzi.

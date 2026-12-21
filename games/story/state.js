@@ -2,7 +2,7 @@
 // Tvar stavu viz docs/DATA_MODEL.md. Fáze viz docs/GAME_DESIGN.md.
 
 export const VERSION = 1
-export const ROUTES = ['air', 'raft']
+export const ROUTES = ['flight', 'raft']
 export const PHASES = ['sleeping', 'signal', 'route', 'lens', 'home']
 
 export function initialState() {
@@ -13,7 +13,7 @@ export function initialState() {
 // Ozdoba u mola plyne z trasy; bez dokončeného domova žádná.
 export function ornament(state) {
   if (state.phase !== 'home') return null
-  return state.route === 'air' ? 'windsock' : state.route === 'raft' ? 'tether' : null
+  return state.route === 'flight' ? 'windsock' : state.route === 'raft' ? 'mooring' : null
 }
 
 // Vrací nový stav s revision+1, nebo původní objekt, pokud událost nic nemění.
@@ -24,7 +24,8 @@ function next(state, patch) {
 /**
  * Události:
  *  accept                       sleeping -> signal
- *  chooseRoute {route}          signal|route -> route (i změna volby; zneplatní rozpracovaný běh)
+ *  chooseRoute {route}          signal -> route
+ *  switchRoute                  route -> signal; vyčistí route i activeRun (pozdní complete nic nepřidá)
  *  startRun {runId}             route: zaeviduje aktivní běh
  *  cancel {runId}               route: zruší aktivní běh (jiné ID ignoruje)
  *  interrupt                    route: přerušení aktivity, zahodí aktivní běh
@@ -37,10 +38,11 @@ export function reduce(state, event) {
       return state.phase === 'sleeping' ? next(state, { phase: 'signal' }) : state
     case 'chooseRoute': {
       if (!ROUTES.includes(event.route)) return state
-      if (state.phase !== 'signal' && state.phase !== 'route') return state
-      if (state.phase === 'route' && state.route === event.route) return state
+      if (state.phase !== 'signal') return state
       return next(state, { phase: 'route', route: event.route, activeRun: null })
     }
+    case 'switchRoute':
+      return state.phase === 'route' ? next(state, { phase: 'signal', route: null, activeRun: null }) : state
     case 'startRun': {
       if (state.phase !== 'route' || typeof event.runId !== 'string' || !event.runId) return state
       if (state.activeRun === event.runId || state.lastApplied === event.runId) return state

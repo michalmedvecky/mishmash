@@ -1,4 +1,5 @@
 import { forgetTreasures } from './sea-life.js'
+import { clearAll as forgetStory } from './story/store.js'
 import { fan } from './fan.js'
 import { tide } from './tide.js'
 import { initSound, ambience, sound } from './sound.js'
@@ -356,8 +357,11 @@ function stats() {
     if (confirm('Opravdu smazat všechny série a pokusy na tomto zařízení?')) {
       erase()
       forgetTreasures()
+      const story = forgetStory()
       rememberIsland(null, null)
       stats()
+      if (!story.cleared)
+        alert('Příběhové série se nepodařilo smazat, úložiště prohlížeče není dostupné. Zkus to znovu nebo smaž data webu v nastavení prohlížeče.')
     }
   }
   $('#export').onclick = () => download({ version: 1, ...data }, 'mishmash-pokusy.json')

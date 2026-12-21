@@ -2,6 +2,8 @@
 
 Pracovní návrh pro děti 9–10 let. První dítě bavila stavba mostu a chtělo více úrovní. Začínáme otázkou, zda dítě po vlastním pokusu dokáže odhadnout, co způsobí jedna změna, a zda ho láká zkoušet dál i po úspěchu.
 
+Scénář pilotu první kapitoly Tři záblesky: [KAPITOLA-1.md](KAPITOLA-1.md).
+
 ## Od prvního dotyku k vlastnímu pokusu
 
 Pořadí pomáhá navrhovat hry. Dítě může některé kroky přeskočit. Přijímáme slova, gesta i názornou ukázku.

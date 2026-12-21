@@ -259,7 +259,7 @@ export function mountPostScene(stage, { start, goal, keys, rocks, tiles }, signa
       const flash = part('ring', '#fff2b7', 0, .18, 0, .81, .81, .36, -Math.PI / 2)
       label(root, name, color, 0, .26, .02, .35)
       updates.push(({ jump }) => {
-        flash.visible = Boolean(jump && (jump.from.x === x && jump.from.y === y || jump.to.x === x && jump.to.y === y))
+        flash.visible = Boolean(jump && (jump.from.x === x && jump.from.y === y || jump.to?.x === x && jump.to?.y === y))
         ring.position.y = flash.visible ? .23 : .13
       })
     } else {

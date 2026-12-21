@@ -55,7 +55,8 @@ const assert = require('node:assert/strict')
     const submit = async (task, success = true) => {
       try {
         await tap('#controls .primary')
-        await p.waitForSelector('#feedback:not(:empty)')
+        // Post game animates up to 22 steps at 185 ms each (≈ 4.1 s); allow extra time.
+        await p.waitForSelector("#feedback:not(:empty)", { timeout: 10000 })
       } catch (error) {
         const state = await p.evaluate(() => ({
           hash: location.hash,

@@ -77,3 +77,5 @@ Volitelný test `node check-3d.cjs` potřebuje běžící server, Playwright a j
 V deseti hrách se rozložení přizpůsobuje viditelné ploše prohlížeče včetně změny orientace. Tlačítko se čtyřmi rohy zapíná a vypíná celou obrazovku. Pokud ji prohlížeč pro web nepovolí, lze na podporovaných zařízeních použít přidání na plochu a spuštění z ikony. Herní prvky jsou chráněné před náhodným označením textu. Rodičovské přehledy lze kopírovat.
 
 Test `node check-screen.cjs` používá stejný Playwright a místní server jako `check-games.cjs`. Kontroluje přepnutí celé obrazovky a rozměry her v mobilní emulaci. Pro nasazení viz [návod a manifesty pro k3s](deploy/README.md).
+
+Test `node check-story-state.mjs` prověří čistý reducer stavu majáku (obě trasy, změnu volby, dvojí odeslání, staré ID, zrušení a asistované dokončení) bez DOM.

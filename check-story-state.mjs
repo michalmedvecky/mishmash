@@ -64,4 +64,31 @@ assert.equal(reduce(frozen, null), frozen)
 assert.equal(reduce(ready('flight'), { type: 'chooseRoute', route: 'air' }).route, 'flight')
 assert.equal(run(i, { type: 'accept' }).revision, 1)
 assert.equal(i.revision, 0)
+// regresní testy k review PR #24
+// pozdní complete staré aktivity po přepnutí a nové volbě stejné trasy nesmí přidat čočku
+s = run(ready('flight'), { type: 'startRun', runId: 'r1' }, { type: 'switchRoute' }, { type: 'chooseRoute', route: 'flight' })
+assert.equal(reduce(s, { type: 'complete', runId: 'r1' }), s)
+assert.equal(s.lens, 0)
+// po přepnutí a odeslání nové aktivity projde jen nové ID
+s = run(s, { type: 'startRun', runId: 'r2' })
+assert.equal(reduce(s, { type: 'complete', runId: 'r1' }), s)
+assert.equal(reduce(s, { type: 'complete', runId: 'r2' }).lens, 1)
+// cancel a interrupt nechávají fázi route a trasu
+for (const ev of [{ type: 'cancel', runId: 'r1' }, { type: 'interrupt' }]) {
+  const t = run(ready('raft'), { type: 'startRun', runId: 'r1' }, ev)
+  assert.equal(t.phase, 'route'); assert.equal(t.route, 'raft'); assert.equal(t.activeRun, null)
+}
+// switchRoute mimo route nic nemění (signal, lens, home)
+const inLens = run(ready('raft'), { type: 'startRun', runId: 'r1' }, { type: 'complete', runId: 'r1' })
+assert.equal(reduce(inLens, { type: 'switchRoute' }), inLens)
+const inHome = run(inLens, { type: 'insertLens' })
+assert.equal(reduce(inHome, { type: 'switchRoute' }), inHome)
+// ornament jen v home; staré názvy tras jsou neplatné
+assert.equal(ornament(inLens), null)
+assert.equal(ornament(ready('flight')), null)
+assert.equal(run(initialState(), { type: 'accept' }, { type: 'chooseRoute', route: 'air' }).phase, 'signal')
+// přepnutí trasy v průběhu aktivity a dokončení přes druhou větev
+s = run(ready('flight'), { type: 'startRun', runId: 'r1' }, { type: 'switchRoute' }, { type: 'chooseRoute', route: 'raft' },
+  { type: 'startRun', runId: 'r2' }, { type: 'complete', runId: 'r2' }, { type: 'insertLens' })
+assert.equal(ornament(s), 'mooring'); assert.equal(s.lens, 0)
 console.log('story state: OK')

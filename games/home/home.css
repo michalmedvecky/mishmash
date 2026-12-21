@@ -1,0 +1,100 @@
+/* Home detail at the pier (issue #6). State comes only from data-phase, data-route, data-ornament and data-place. */
+.hm {
+  --hm-ink: #fff6d8; --hm-gold: #ffd36b; --hm-deep: #0a2335;
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); grid-template-rows: auto 1fr;
+  grid-template-areas: "scene panel" "places panel"; gap: 10px 18px; align-items: start;
+  box-sizing: border-box; width: 100%; max-width: 1100px; margin: 0 auto; padding: 12px;
+  color: var(--hm-ink); background: radial-gradient(ellipse at top, #10717a, #082735);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+}
+.hm * { box-sizing: border-box; }
+.hm-scene { grid-area: scene; width: 100%; height: auto; aspect-ratio: 2 / 1; border-radius: 16px; box-shadow: 0 6px 24px #00172199; display: block; }
+.hm-places { grid-area: places; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.hm-place { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 20px; border: 2px solid #a6d9cd66; background: #0a2335cc; font-weight: 800; font-size: 14px; }
+.hm-place[data-active] { background: var(--hm-gold); color: #162c3f; border-color: #fff1b1; }
+.hm-place[data-active]::before { content: "▶"; font-size: 11px; }
+.hm-panel { grid-area: panel; display: grid; gap: 12px; padding: 16px; border-radius: 16px; background: #0a2335f5; border: 1px solid #a6d9cd99; }
+.hm-icon { flex: none; }
+.hm-goal { display: flex; gap: 12px; align-items: center; font-size: 19px; font-weight: 850; line-height: 1.25; color: var(--hm-gold); }
+.hm-goal p, .hm-lines p { margin: 0; }
+.hm-lines { display: grid; gap: 8px; font-size: 17px; line-height: 1.35; }
+.hm-line, .hm-result { display: flex; gap: 8px; align-items: flex-start; }
+.hm-line b { color: #81e7cd; margin-right: .3em; }
+.hm-line .hm-icon, .hm-result .hm-icon { margin-top: 2px; }
+.hm-return { font-style: italic; color: #d5e9ec; }
+.hm-note { padding: 8px 12px; border-left: 4px solid var(--hm-gold); background: #ffffff14; border-radius: 0 10px 10px 0; }
+.hm-result { padding: 8px 12px; border-radius: 10px; background: #ffffff14; border: 2px dashed #81e7cd; }
+.hm-result[data-result=solved] { border-style: solid; }
+.hm-choices { display: grid; gap: 8px; }
+.hm-offer { margin: 0; font-weight: 800; }
+.hm-choice {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 10px 16px;
+  font: inherit; font-size: 17px; font-weight: 850; text-align: left; cursor: pointer;
+  color: #162c3f; background: var(--hm-gold); border: 2px solid #fff1b1; border-radius: 14px;
+}
+.hm-choice.hm-leave { color: var(--hm-ink); background: transparent; border-color: #a6d9cd; }
+.hm-choice:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.hm-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (hover: hover) { .hm-choice:hover { filter: brightness(1.08); } }
+
+@media (max-width: 760px) {
+  .hm { grid-template-columns: 1fr; grid-template-areas: "scene" "places" "panel"; padding: 8px; }
+  .hm-goal { font-size: 17px; }
+  .hm-lines { font-size: 16px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .hm { grid-template-columns: minmax(0, 1fr) minmax(260px, 1fr); }
+  .hm-scene { aspect-ratio: auto; max-height: 52dvh; }
+}
+
+/* Scene: everything below is driven by data attributes on .hm. */
+.hm-scene * { transition: opacity .6s ease, fill .6s ease, transform .9s ease; }
+.hm[data-place=lighthouse] .hm-lighthouse, .hm[data-place=workshop] .hm-workshop, .hm[data-place=shelter] .hm-shelter,
+.hm[data-place=dock] .hm-mimo { filter: drop-shadow(0 0 7px #ffe08a); }
+.hm-fog { opacity: 0; }
+.hm[data-phase=sleeping] .hm-fog { opacity: .85; }
+.hm[data-phase=signal] .hm-fog { opacity: .4; }
+.hm[data-phase=route] .hm-fog { opacity: .18; }
+.hm[data-phase=lens] .hm-fog { opacity: .12; }
+
+.hm-beam { opacity: 0; }
+.hm[data-phase=home] .hm-beam { opacity: 1; }
+.hm-lamp { fill: #2c3b45; }
+.hm[data-phase=home] .hm-lamp { fill: var(--hm-gold); }
+.hm-window { opacity: .35; }
+.hm[data-phase=home] .hm-window { opacity: 1; }
+
+.hm-pip { opacity: .4; transform: translate(70px, 172px); }
+.hm[data-phase=signal] .hm-pip { opacity: 1; transform: translate(262px, 232px); }
+.hm[data-phase=route] .hm-pip { opacity: 1; transform: translate(420px, 244px); }
+.hm[data-phase=lens] .hm-pip { opacity: 1; transform: translate(352px, 150px); }
+.hm[data-phase=home] .hm-pip { opacity: 1; transform: translate(150px, 238px); }
+.hm[data-phase=sleeping] .hm-pip-body { filter: blur(1.5px); }
+.hm-wing { transform-origin: center; }
+
+.hm-w-flight, .hm-w-raft { opacity: 0; }
+.hm[data-route=flight] .hm-w-flight, .hm[data-route=raft] .hm-w-raft { opacity: 1; }
+.hm[data-phase=home] .hm-w-flight, .hm[data-phase=home] .hm-w-raft { opacity: 0; }
+.hm[data-phase=home][data-route=flight] .hm-w-flight, .hm[data-phase=home][data-route=raft] .hm-w-raft { opacity: 1; }
+
+.hm-bag-lens { opacity: 0; }
+.hm[data-phase=lens] .hm-bag-lens { opacity: 1; }
+.hm-amulet { opacity: 0; }
+.hm[data-phase=sleeping] .hm-amulet { opacity: 1; animation: hm-blink 1.6s ease-in-out infinite; }
+.hm-windsock, .hm-mooring { opacity: 0; }
+.hm[data-ornament=windsock] .hm-windsock, .hm[data-ornament=mooring] .hm-mooring { opacity: 1; }
+.hm[data-ornament=windsock] .hm-windsock path:first-of-type { animation: hm-sway 2.8s ease-in-out infinite; transform-origin: 605px 206px; }
+.hm[data-phase=route] .hm-gear { animation: hm-spin 6s linear infinite; transform-box: fill-box; transform-origin: center; }
+.hm[data-phase=home] .hm-wing { animation: hm-flap 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+@keyframes hm-blink { 50% { opacity: .25; } }
+@keyframes hm-sway { 50% { transform: skewY(5deg); } }
+@keyframes hm-spin { to { transform: rotate(360deg); } }
+@keyframes hm-flap { 50% { transform: scaleY(.7); } }
+
+/* Reduced motion: same states, no movement. The sleeping amulet keeps a ring so the signal is still visible. */
+@media (prefers-reduced-motion: reduce) {
+  .hm-scene *, .hm-scene { transition: none !important; animation: none !important; }
+  .hm[data-phase=sleeping] .hm-amulet { opacity: 1; }
+  .hm[data-phase=sleeping] .hm-amulet circle { stroke: #fff; stroke-width: 3; }
+}

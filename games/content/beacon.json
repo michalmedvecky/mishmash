@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "id": "beacon",
+  "locales": ["cs", "en"],
+  "title": { "cs": "Tři záblesky", "en": "Three Flashes" },
+  "characters": {
+    "mimo": { "icon": "mimo", "name": { "cs": "Mimo", "en": "Mimo" } },
+    "pip": { "icon": "pip", "name": { "cs": "Pip", "en": "Pip" } }
+  },
+  "places": {
+    "dock": { "icon": "dock", "name": { "cs": "Molo", "en": "Pier" } },
+    "lighthouse": { "icon": "lighthouse", "name": { "cs": "Maják", "en": "Lighthouse" } },
+    "workshop": { "icon": "workshop", "name": { "cs": "Dílna", "en": "Workshop" } },
+    "shelter": { "icon": "shelter", "name": { "cs": "Pipův přístřešek", "en": "Pip's shelter" } }
+  },
+  "phases": [
+    {
+      "id": "sleeping",
+      "place": "dock",
+      "icon": "amulet",
+      "goal": { "cs": "Amulet bliká. Někdo v mlze volá o pomoc.", "en": "The amulet is blinking. Someone in the fog needs help." },
+      "lines": [
+        { "speaker": "pip", "text": { "cs": "Haló? Je tam někdo? Vidím jen mlhu.", "en": "Hello? Is anyone there? I can only see fog." } }
+      ],
+      "choices": [
+        { "id": "accept", "intent": "accept", "icon": "amulet", "next": "signal",
+          "label": { "cs": "Přijmout signál", "en": "Answer the signal" },
+          "reaction": { "cs": "V mlze se objeví obrys malého průzkumníka.", "en": "A small explorer's outline appears in the fog." } },
+        { "id": "postpone", "intent": "postpone", "icon": "leave", "next": "sleeping",
+          "label": { "cs": "Odplout", "en": "Sail away" },
+          "reaction": { "cs": "Amulet tiše bliká dál. Signál počká.", "en": "The amulet keeps blinking quietly. The signal will wait." } }
+      ],
+      "return": { "cs": "Amulet pořád bliká. Signál čeká.", "en": "The amulet is still blinking. The signal is waiting." }
+    },
+    {
+      "id": "signal",
+      "place": "lighthouse",
+      "icon": "lighthouse",
+      "goal": { "cs": "Dopravit čočku ke zhasnutému majáku.", "en": "Bring a lens to the dark lighthouse." },
+      "lines": [
+        { "speaker": "pip", "text": { "cs": "Mimo! Maják zhasl a já nevidím na cestu.", "en": "Mimo! The lighthouse went dark and I can't find my way." } },
+        { "speaker": "pip", "text": { "cs": "Stačí jedna čočka. Jak ji sem dostaneš?", "en": "One lens is enough. How will you get it here?" } }
+      ],
+      "choices": [
+        { "id": "route-flight", "intent": "choose-route", "route": "flight", "icon": "flight", "next": "route",
+          "label": { "cs": "Pošli čočku vzduchem", "en": "Send the lens by air" } },
+        { "id": "route-raft", "intent": "choose-route", "route": "raft", "icon": "raft", "next": "route",
+          "label": { "cs": "Převez ji na voru", "en": "Carry it on the raft" } },
+        { "id": "leave", "intent": "leave", "icon": "leave", "next": "signal",
+          "label": { "cs": "Teď ne", "en": "Not now" } }
+      ],
+      "return": { "cs": "Pip pořád čeká u zhasnutého majáku.", "en": "Pip is still waiting by the dark lighthouse." }
+    },
+    {
+      "id": "route",
+      "place": "workshop",
+      "icon": "workshop",
+      "goal": { "cs": "Připrav cestu, aby čočka dorazila celá.", "en": "Plan the trip so the lens arrives in one piece." },
+      "lines": [
+        { "speaker": "pip", "text": { "cs": "Počkám tady. Když budeš chtít, poradím.", "en": "I'll wait here. Ask me if you want a tip." } }
+      ],
+      "choices": [
+        { "id": "start", "intent": "start-activity", "icon": "go", "next": "route",
+          "label": { "cs": "Vyrazit", "en": "Set off" } },
+        { "id": "switch", "intent": "switch-route", "icon": "switch", "next": "signal",
+          "label": { "cs": "Zkusit jinou cestu", "en": "Try the other way" } },
+        { "id": "help", "intent": "ask-help", "icon": "help", "next": "route",
+          "label": { "cs": "Zeptat se Pipa", "en": "Ask Pip" } },
+        { "id": "leave", "intent": "leave", "icon": "leave", "next": "route",
+          "label": { "cs": "Odejít", "en": "Leave" } }
+      ],
+      "return": { "cs": "Dílna je připravená. Vybraná cesta čeká.", "en": "The workshop is ready. Your chosen way is waiting." },
+      "interrupted": { "cs": "Minulá cesta nedoběhla. Zkusíš to znovu?", "en": "The last trip didn't finish. Want to try again?" }
+    },
+    {
+      "id": "lens",
+      "place": "lighthouse",
+      "icon": "lens",
+      "goal": { "cs": "Zasaď čočku do majáku.", "en": "Fit the lens into the lighthouse." },
+      "lines": [
+        { "speaker": "pip", "text": { "cs": "To je ona! Vidím ji odsud!", "en": "That's it! I can see it from here!" } }
+      ],
+      "choices": [
+        { "id": "place-lens", "intent": "place-lens", "icon": "lens", "next": "home",
+          "label": { "cs": "Zasadit čočku", "en": "Fit the lens" },
+          "reaction": { "cs": "Maják se rozsvítil. Pip letí ke světlu a přistává.", "en": "The lighthouse shines. Pip flies to the light and lands." } },
+        { "id": "leave", "intent": "leave", "icon": "leave", "next": "lens",
+          "label": { "cs": "Později", "en": "Later" } }
+      ],
+      "return": { "cs": "Čočka je v batohu. Maják na ni čeká.", "en": "The lens is in your bag. The lighthouse is waiting." }
+    },
+    {
+      "id": "home",
+      "place": "shelter",
+      "icon": "map",
+      "goal": { "cs": "Pip je doma. Podívej se na jeho mapu.", "en": "Pip is home. Take a look at the new map." },
+      "lines": [
+        { "speaker": "pip", "text": { "cs": "Díky, Mimo! Nakreslil jsem, co jsem viděl z mlhy.", "en": "Thanks, Mimo! I drew what I saw from the fog." } },
+        { "speaker": "pip", "text": { "cs": "Tahle značka je i na tvém amuletu. Kde ještě bude?", "en": "This mark is on your amulet too. Where else could it be?" } }
+      ],
+      "choices": [
+        { "id": "view-map", "intent": "view-map", "icon": "map", "next": "home",
+          "label": { "cs": "Prohlédnout mapu", "en": "Look at the map" },
+          "reaction": { "cs": "Na mapě jsou dva ostrovy se stejnou značkou.", "en": "Two islands on the map carry the same mark." } },
+        { "id": "leave", "intent": "leave", "icon": "leave", "next": "home",
+          "label": { "cs": "Odplout", "en": "Sail away" } }
+      ],
+      "return": { "cs": "Maják svítí. Pip ti mává ze dveří.", "en": "The lighthouse is shining. Pip waves from the door." }
+    }
+  ],
+  "routes": [
+    {
+      "id": "flight",
+      "activity": "flight",
+      "variant": "lens-1",
+      "icon": "flight",
+      "decoration": "windsock",
+      "goal": { "cs": "Uprav let, aby čočka doletěla k majáku.", "en": "Tune the flight so the lens reaches the lighthouse." },
+      "retry": { "cs": "Let uhnul stranou. Zkus změnit jednu věc.", "en": "The flight drifted aside. Try changing one thing." },
+      "hint": { "cs": "Sleduj tečkovanou stopu. Kam uhnula nejvíc?", "en": "Watch the dotted trail. Where did it drift most?" },
+      "keepsake": { "cs": "Nad molem vlaje větrný rukáv.", "en": "A windsock flutters above the pier." }
+    },
+    {
+      "id": "raft",
+      "activity": "raft",
+      "variant": "lens-1",
+      "icon": "raft",
+      "decoration": "mooring",
+      "goal": { "cs": "Rozlož náklad, aby se vor s čočkou nepřevrátil.", "en": "Spread the cargo so the raft carries the lens safely." },
+      "retry": { "cs": "Vor se naklonil. Zkus náklad přeskládat.", "en": "The raft tipped. Try moving the cargo." },
+      "hint": { "cs": "Na kterou stranu se vor naklání? Co je tam těžší?", "en": "Which side does the raft lean to? What is heavier there?" },
+      "keepsake": { "cs": "U mola zůstal pevný úvaz pro vor.", "en": "A sturdy mooring for the raft stays by the pier." }
+    }
+  ],
+  "help": {
+    "offer": { "cs": "Chceš radu, nebo to dokončíme spolu?", "en": "Do you want a tip, or shall we finish it together?" },
+    "hint": { "icon": "hint", "label": { "cs": "Rada", "en": "A tip" } },
+    "together": {
+      "icon": "together",
+      "label": { "cs": "Spolu", "en": "Together" },
+      "line": { "cs": "Já budu hlídat mapu, ty řiď.", "en": "I'll watch the map, you steer." },
+      "done": { "cs": "Zvládli jsme to spolu!", "en": "We did it together!" }
+    },
+    "decline": { "icon": "leave", "label": { "cs": "Zkusím to bez pomoci", "en": "I'll try myself" } }
+  },
+  "results": {
+    "solved": { "icon": "lens", "text": { "cs": "Čočka je tady. Celá a v pořádku!", "en": "The lens is here, safe and sound!" } },
+    "retry": { "icon": "retry", "text": { "cs": "Ještě to nevyšlo. Můžeš to zkusit znovu.", "en": "Not yet. You can try again." } },
+    "cancelled": { "icon": "leave", "text": { "cs": "Čočka počká v dílně. Vrátit se můžeš kdykoli.", "en": "The lens will wait in the workshop. Come back any time." } },
+    "unavailable": { "icon": "switch", "text": { "cs": "Tahle cesta teď nejde. Zkus tu druhou.", "en": "This way is closed right now. Try the other one." } }
+  }
+}

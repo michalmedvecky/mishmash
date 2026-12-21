@@ -12,6 +12,12 @@ Návrh pro v0.2. Využívá dnešní mapu, vor a hry. Nový domov lze zobrazit j
 
 Maják, dílna a přístřešek tvoří tři místa domova. Při neúspěchu je vidět odchylka letu nebo náklon voru. Rada je dobrovolná. Požádá-li hráč o pomoc, Pip nabídne společné dokončení. Výsledek se označí jako asistovaný. Již dohrané pilotní hry nevyžadují reset. Příběhový pokus nemění pořadí ani statistiky pilotní série.
 
+## Obsah kapitoly
+
+Texty a volby jsou v [games/content/beacon.json](../games/content/beacon.json), češtině a angličtině. Soubor nese jen data: pět fází, dvě trasy, pomoc, výsledky aktivit a text pro návrat do každé fáze. Volba uvádí záměr a další fázi. Co se skutečně stane, rozhoduje stavový automat. Integrace záměry výslovně převede na jeho události, například choose-route na chooseRoute, switch-route na switchRoute, start-activity na startRun a place-lens na insertLens. Odklad u mola nic nespotřebuje, odejít lze z každé fáze.
+
+Cíl fáze stojí na ikoně a jedné krátké větě, aby ho hráč pochopil bez zvuku. Postavy mluví o světě, ne o úrovních či dovednostech. [games/story/content.js](../games/story/content.js) odmítne neznámou aktivitu či variantu, chybějící překlad, neznámou fázi, postavu nebo trasu fázi bez odchodu a neprůchozí kapitolu, tedy chybějící nebo špatně vedenou povinnou volbu (přijetí signálu, výběr a změna trasy, pomoc, zasazení čočky) či nedosažitelnou fázi. Rozhodnutí: aktivity zná validátor, ne obsah, aby obsah nemohl spustit nic mimo kontrakt. Ověření `node check-content.mjs`.
+
 ## První expedice ve v0.3
 
 Pip chce ověřit, zda se stejná značka nachází na dvou dalších ostrovech. Nabídni dvě místa v nákladu. Krátká cesta mlhou potřebuje lampu a článek. Delší plavba potřebuje plachtu a opravnou sadu. Před odjezdem zobraz cenu a dopad. V mlze se odhalí starý znak, na objížďce hráč potká obchodníka. Druhou odměnu lze získat později. Návrat do přístavu je vždy zdarma.

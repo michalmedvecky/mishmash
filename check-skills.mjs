@@ -6,7 +6,7 @@ import {
 // Synthetic players only. Each observation has one main skill.
 let n = 0
 const obs = (skill, task, outcome = 'success', over = {}) => ({
-  runId: `r${++n}`, skill, task, level: 1, context: 'raft', rules: 1, outcome, help: 'none', mode: 'story', ...over,
+  runId: `r${++n}`, skill, task, level: 1, context: 'raft', rules: 1, outcome, attempts: 1, help: 'none', mode: 'story', final: true, ...over,
 })
 const last = (recs) => recs[recs.length - 1]
 const report = []
@@ -164,24 +164,74 @@ function simulate(ability, { tasks = 40, seed = 1, contexts = ['raft', 'flight']
 }
 
 // 11. Mapping from the story activity contract v1.
+const req = { version: 1, runId: 'r17', questId: 'beacon', stepId: 'route', game: 'flight', variant: 'lens-1', mode: 'story', difficulty: {}, seed: 1 }
+const res = (over) => ({ version: 1, runId: 'r17', game: 'flight', status: 'solved', attempts: 1, help: 'none', ...over })
+const map = (over, runId = 'r17') => fromActivity({ ...req, runId }, res({ runId, ...over }), { skill: 'experiment', task: 'lens-1', level: 1 })
 {
-  const req = { version: 1, runId: 'r17', questId: 'beacon', stepId: 'route', game: 'raft', variant: 'lens-1', mode: 'story', difficulty: {}, seed: 1 }
-  const res = (over) => ({ version: 1, runId: 'r17', game: 'raft', status: 'solved', attempts: 1, help: 'none', ...over })
-  const map = (over) => fromActivity(req, res(over), { skill: 'spatial', task: 'lens-1', level: 1 })
-  assert.equal(map({}).outcome, 'success')
-  assert.equal(map({ attempts: 2 }).outcome, 'failure') // first attempt failed
-  assert.equal(map({ status: 'retry' }).outcome, 'failure')
+  assert.deepEqual([map({}).outcome, map({}).final], ['success', true])
+  assert.deepEqual([map({ status: 'retry' }).outcome, map({ status: 'retry' }).final], ['failure', false])
   assert.equal(map({ status: 'cancelled' }).outcome, 'abandoned')
-  assert.equal(map({ status: 'retry', attempts: 0 }).outcome, 'abandoned')
+  assert.equal(map({ attempts: 3 }).attempts, 3)
   assert.equal(map({ help: 'together' }).help, 'together')
   assert.equal(map({ status: 'unavailable' }), null)
   assert.ok(validateObservation(map({})).ok)
 }
 
+// 13. Attempts of one run versus its final result (adapters send retry per attempt).
+const feed = (msgs, model = createModel()) => {
+  const out = []
+  for (const m of msgs) { const r = observe(model, m); model = r.model; out.push(r) }
+  return { model, out }
+}
+{
+  // retry -> retry -> solved: one independent failure, help offered at the second failure.
+  const { model, out } = feed([map({ status: 'retry', attempts: 1 }, 'a1'), map({ status: 'retry', attempts: 2 }, 'a1'), map({ attempts: 3 }, 'a1')])
+  const s = model.skills.experiment
+  assert.equal(s.distinct, 1); assert.equal(s.counts.failure, 1); assert.equal(s.counts.success, 0); assert.equal(s.demonstrated, 0)
+  assert.deepEqual(s.window, [{ task: 'lens-1', ok: false }])
+  assert.deepEqual(out.map((r) => r.recommendation.reason.code), ['single-failure', 'repeat-failure', 'solved-after-retry'])
+  assert.equal(out[1].recommendation.action, 'help')
+  assert.match(explain(out[2].recommendation), /samostatně na 3\. pokus\. Hodnotí se první pokus/)
+  // The final result delivered twice changes nothing; neither does a re-sent attempt.
+  const again = observe(model, map({ attempts: 3 }, 'a1'))
+  assert.equal(again.model, model); assert.deepEqual(again.errors, ['duplicate'])
+  const resent = feed([map({ status: 'retry', attempts: 1 }, 'a2')])
+  assert.deepEqual(observe(resent.model, map({ status: 'retry', attempts: 1 }, 'a2')).errors, ['duplicate'])
+  assert.deepEqual(observe(resent.model, map({ status: 'retry', attempts: 0 }, 'a2')).errors, ['attempts-regress'])
+  report.push(`retry → retry → solved: ${out.map((r) => r.recommendation.reason.code).join(' → ')}`)
+}
+{
+  // retry with a hint -> solved together: a failure with help, then a real joint finish.
+  const { model, out } = feed([map({ status: 'retry', attempts: 1, help: 'hint' }, 'b1'), map({ attempts: 2, help: 'together' }, 'b1')])
+  const s = model.skills.experiment
+  assert.equal(out[0].recommendation.reason.code, 'retry-hint')
+  assert.doesNotMatch(explain(out[0].recommendation), /Vyřešeno/)
+  assert.ok(out[1].model !== out[0].model && !out[1].errors)
+  assert.equal(out[1].recommendation.reason.code, 'solved-together')
+  assert.match(explain(out[1].recommendation), /Vyřešeno společně/)
+  assert.deepEqual([s.counts.hint, s.counts.together, s.counts.failure, s.counts.success, s.distinct], [1, 1, 0, 0, 0])
+  assert.deepEqual(s.window, [])
+  assert.deepEqual(observe(model, map({ attempts: 2, help: 'together' }, 'b1')).errors, ['duplicate'])
+  report.push(`retry s radou → společně: ${out.map((r) => r.recommendation.reason.code).join(' → ')}`)
+}
+{
+  // Many retries in one run: help offered, but the skill moves at most once.
+  const msgs = [1, 2, 3, 4, 5].map((a) => map({ status: 'retry', attempts: a }, 'c1'))
+  const { model, out } = feed(msgs)
+  assert.equal(model.skills.experiment.counts.failure, 1); assert.equal(model.skills.experiment.offered, 1)
+  assert.ok(out.slice(1).every((r) => r.recommendation.action === 'help'))
+  // Four runs each solved on the first attempt promote once, retries of other runs do not count.
+  const four = feed(['t1', 't2', 't3', 't4'].map((t, i) => fromActivity({ ...req, runId: `d${i}` }, res({ runId: `d${i}` }), { skill: 'experiment', task: t, level: 1 })))
+  assert.equal(four.model.skills.experiment.offered, 2)
+  // A different skill or task under the same runId is refused.
+  const one = feed([map({ status: 'retry', attempts: 1 }, 'e1')])
+  assert.deepEqual(observe(one.model, { ...map({ attempts: 2 }, 'e1'), task: 'other' }).errors, ['run-mismatch'])
+}
+
 // 12. Invalid input never changes the model.
 {
   const m = createModel()
-  for (const bad of [null, {}, obs('memory', 'a', 'won'), obs('iq', 'a'), obs('memory', 'a', 'success', { level: 0 }), obs('memory', 'a', 'success', { name: 'X' })]) {
+  for (const bad of [null, {}, obs('memory', 'a', 'won'), obs('memory', 'a', 'success', { final: false }), obs('memory', 'a', 'success', { attempts: 0 }), obs('memory', 'a', 'success', { final: 'yes' }), obs('iq', 'a'), obs('memory', 'a', 'success', { level: 0 }), obs('memory', 'a', 'success', { name: 'X' })]) {
     assert.equal(observe(m, bad).model, m)
   }
   assert.throws(() => createModel({ rules: { promote: 9 } }), /rules/)

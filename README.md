@@ -40,7 +40,7 @@ Každá hra má patnáct úrovní. Po prvních šesti přibývají ve třech kro
 
 Při běžícím serveru spusť `node check-games.cjs`. Vyžaduje Playwright a jeho Chromium, pro systémový Chrome nastav `CHROME_CHANNEL=chrome`. Volitelný první argument určuje URL rozcestníku. Test se spouští v čistém profilu a kontroluje všech 150 úloh, porovnání pokusů, oddělení sérií, export a smazání zkušebních výsledků.
 
-`node check-routes.mjs` prověří všech 90 tras mezi moly. Test `node check-world.cjs` kontroluje dotykové cestování po mapě, návrat ze hry, přepínání zobrazení a režim omezeného pohybu.
+`node check-content.mjs` ověří texty první kapitoly bez serveru. `node check-routes.mjs` prověří všech 90 tras mezi moly. Test `node check-world.cjs` kontroluje dotykové cestování po mapě, návrat ze hry, přepínání zobrazení a režim omezeného pohybu.
 
 Test `node check-colors.cjs` ve stejném prostředí kontroluje všech patnáct úrovní Míchačky. Po úspěchu porovnává přímo pixely vzoru a směsi, v posledních třech úlohách u obou dvojic. V prvních šesti prověřuje i záměnu jedné kapky.
 

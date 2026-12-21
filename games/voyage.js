@@ -3,6 +3,7 @@ import { buildFox } from '../demo/fox.js'
 import { island, kit } from './scenery.js'
 import { ocean, swell } from './ocean.js'
 import { angles, ports, dock, side, crossing, waterTarget } from './sea-routes.js'
+import { marineLife, alongside } from './sea-life.js'
 import { sound } from './sound.js'
 
 const pi = Math.PI
@@ -72,14 +73,15 @@ function create(sites) {
   ring.position.y=.08
   marker.add(ring)
   scene.add(marker)
-  return {renderer,scene,boat,fox,pose,water,trail,marker,ring}
+  return {renderer,scene,boat,fox,pose,water,trail,marker,ring,life:marineLife(scene)}
 }
 
-export function voyage(sea,sites,buttons,index,signal,onWater) {
+export function voyage(sea,sites,buttons,index,signal,onWater,batch) {
   if(cache === undefined) cache=create(sites)
   if(!cache) return
   const {renderer,scene,boat,fox,pose,water,trail,marker,ring}=cache
   marker.visible=false
+  const animateLife=cache.life(sea,batch,signal)
   const canvas=renderer.domElement
   const compass=document.createElement('div')
   compass.className='bearings'
@@ -243,7 +245,7 @@ export function voyage(sea,sites,buttons,index,signal,onWater) {
     ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},camera)
     const point=ray.ray.intersectPlane(surface,new T.Vector3())
     if(!point) return
-    const end=waterTarget(point)
+    const end=waterTarget(alongside(point,boat.position))
     free=true
     hint.hidden=true
     marker.position.copy(end)
@@ -373,6 +375,7 @@ export function voyage(sea,sites,buttons,index,signal,onWater) {
       dot.position.set(p.x-dir.z*side,.044+.02*Math.sin(t*6+i),p.z+dir.x*side)
       dot.scale.setScalar((1-f)*.09+.02)
     })
+    animateLife(t,boat.position,camera,yaw,w/span,free)
     water.userData.time(t)
     renderer.render(scene,camera)
   }

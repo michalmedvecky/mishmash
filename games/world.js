@@ -62,12 +62,12 @@ export function world(root, games, levels, solved, batch, signal, launch) {
   let sail
   try {
     if (window.WebGL2RenderingContext) {
-      sail = voyage(sea,sites,buttons,current,signal,openSea)
+      sail = voyage(sea,sites,buttons,current,signal,openSea,batch)
     }
   } catch (error) {
     console.warn('Používám ilustrovanou mapu',error)
     sea.classList.remove('sailing')
-    sea.querySelectorAll('canvas,.bearings,.sail-hint').forEach(el => el.remove())
+    sea.querySelectorAll('canvas,.bearings,.sail-hint,.sea-find,.sea-discovery').forEach(el => el.remove())
   }
   function draw([x, y], lift = 0) {
     if (sail) return
@@ -86,7 +86,7 @@ export function world(root, games, levels, solved, batch, signal, launch) {
     if(!moving) target=nearest
     buttons.forEach(b=>b.setAttribute('aria-current',false))
     get('.destination strong').textContent='Volná plavba'
-    get('.destination span').textContent=moving ? 'Klepni na vodu a změň směr' : 'Nejblíž je '+sites[target].title
+    get('.destination span').textContent=moving ? 'Hledej zlaté jiskry na vodě' : 'Nejblíž je '+sites[target].title
     get('.prev').disabled=get('.next').disabled=false
     depart.removeAttribute('href')
     depart.removeAttribute('aria-label')

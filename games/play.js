@@ -1,3 +1,4 @@
+import { forgetTreasures } from './sea-life.js'
 import { fan } from './fan.js'
 import { tide } from './tide.js'
 import { initSound, ambience, sound } from './sound.js'
@@ -354,6 +355,7 @@ function stats() {
   $('#erase').onclick = () => {
     if (confirm('Opravdu smazat všechny série a pokusy na tomto zařízení?')) {
       erase()
+      forgetTreasures()
       rememberIsland(null, null)
       stats()
     }

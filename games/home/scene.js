@@ -38,7 +38,7 @@ export function sceneSVG(label) {
 
   <g class="hm-pier"><rect x="0" y="262" width="640" height="14" fill="#8a5a38"/><path d="M0 276h640v6H0z" fill="#5b3a25"/>
     <g fill="#5b3a25"><rect x="28" y="276" width="8" height="34"/><rect x="150" y="276" width="8" height="34"/><rect x="290" y="276" width="8" height="34"/><rect x="430" y="276" width="8" height="34"/><rect x="570" y="276" width="8" height="34"/></g>
-    <g class="hm-windsock"><rect x="600" y="196" width="5" height="68" fill="#e9e1cf"/><path d="M605 200h-4l-36 6v14l36 6h4z" fill="#e8743b"/><path d="M586 203v2200M570 205v16" stroke="#fff6d8" stroke-width="5"/></g>
+    <g class="hm-windsock"><rect x="600" y="196" width="5" height="68" fill="#e9e1cf"/><path d="M605 200h-4l-36 6v14l36 6h4z" fill="#e8743b"/><path d="M586 203v20M570 205v16" stroke="#fff6d8" stroke-width="5"/></g>
     <g class="hm-mooring"><rect x="588" y="236" width="24" height="26" rx="5" fill="#2c3b45"/><ellipse cx="600" cy="236" rx="16" ry="5" fill="#4a6070"/><path d="M606 240q30 6 14 22-12 10-40 4" stroke="#e8c98a" stroke-width="5" fill="none" stroke-linecap="round"/></g>
   </g>
 

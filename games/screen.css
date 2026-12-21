@@ -253,3 +253,27 @@ dialog::backdrop {background: #10263788;}
   font: bold 24px/1 system-ui;
 }
 .game .levels button:disabled {opacity: .42;}
+
+.game.beacon-activity {
+  height:auto; padding-block:8px;
+  --friend:0px;
+  grid-template: "line" auto "brief" auto "scene" min(44vw, 42dvh, 410px)
+    "desk" auto "options" auto / minmax(0, 1fr);
+}
+.game.beacon-activity h1 {display:block; color:#182f42; text-shadow:none;}
+.beacon-activity .desk {overflow:visible; grid-template-rows:auto;}
+.beacon-activity #brief p {margin:0 0 4px;}
+.beacon-feedback:empty {display:none;}
+.beacon-options, .beacon-activity .story-help {
+  display:flex; flex-wrap:wrap; justify-content:center; gap:7px; align-items:center;
+}
+.beacon-options {grid-area:options;}
+.beacon-activity .story-help {width:100%;}
+.beacon-activity .story-help p {flex-basis:100%; margin:0; padding:0 8px 8px;}
+.beacon-activity .story-help p:empty {display:none;}
+@media (orientation:landscape) {
+  .game.beacon-activity {
+    grid-template: "line desk" auto "brief desk" auto "scene desk" min(44vw, 48dvh, 410px)
+      "scene options" auto / minmax(0, 1.12fr) minmax(0, 1fr);
+  }
+}

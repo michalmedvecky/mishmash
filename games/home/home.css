@@ -98,3 +98,9 @@
   .hm[data-phase=sleeping] .hm-amulet { opacity: 1; }
   .hm[data-phase=sleeping] .hm-amulet circle { stroke: #fff; stroke-width: 3; }
 }
+
+.beacon-notice {
+  margin:8px auto; padding:8px 12px; color:#182f42; background:#fff3ce;
+  border:1px solid #d5ab5b; border-radius:10px;
+}
+.beacon-notice button {margin-inline-start:8px;}

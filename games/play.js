@@ -1,9 +1,10 @@
 import { forgetTreasures } from './sea-life.js'
-import { clearAll as forgetStory } from './story/store.js'
+import { clearAll as forgetStory, load as loadStory, watch as watchStory, validBatch } from './story/store.js'
+import { mountBeacon } from './story/view.js'
 import { fan } from './fan.js'
 import { tide } from './tide.js'
 import { initSound, ambience, sound } from './sound.js'
-import { world, rememberIsland } from './world.js'
+import { world, rememberIsland, beaconLink } from './world.js'
 import { challenge } from './challenges.js'
 import { fitGame } from './screen.js'
 import { markAction } from './actions.js'
@@ -76,15 +77,31 @@ for (const mode of ['cards', 'map']) {
   }
 }
 function home() {
+  const batch = activeBatch
+  const { signal } = controller
+  const labelStory = () => {
+    if (!validBatch(batch)) return
+    const label = app.querySelector('.beacon-link span')
+    label.textContent = loadStory(batch).state.phase === 'home' ? 'Domov · Maják svítí' : 'Domov · Tři záblesky'
+  }
+  const unwatch = watchStory(change => {
+    if (change.batch === batch || change.type === 'cleared') labelStory()
+  })
+  signal.addEventListener('abort', unwatch, { once: true })
   $('#map').setAttribute('aria-pressed', !cards)
   $('#cards').setAttribute('aria-pressed', cards)
-  if (!cards) return world(app, games, levels, completed(), activeBatch, controller.signal, id => {
-    navigation = { hash: '#' + id, entry: 'home' }
-    location.hash = id
-  })
+  if (!cards) {
+    world(app, games, levels, completed(), batch, signal, id => {
+      navigation = { hash: '#' + id, entry: 'home' }
+      location.hash = id
+    })
+    labelStory()
+    return
+  }
   tide(controller.signal)
   const solved = completed()
-  app.innerHTML = `<div class="intro"><h1>Vyber si výpravu</h1><p>${games.length} her · ${games.length * levels.length} výzev · V každé hře odemykáš úlohy postupně.</p></div><div class="grid"></div>`
+  app.innerHTML = `<div class="intro"><h1>Vyber si výpravu</h1><p>${games.length} her · ${games.length * levels.length} výzev · V každé hře odemykáš úlohy postupně.</p>${beaconLink()}</div><div class="grid"></div>`
+  labelStory()
   games.forEach(([id, title, sub], i) => {
     const card = document.createElement('a')
     card.className = 'card'
@@ -382,6 +399,7 @@ function stats() {
 }
 let lastGame
 let activeBatch
+let closeBeacon
 // Starting from either home view is a deliberate return. Reloading or using browser history is not.
 let navigation
 document.addEventListener('click', event => {
@@ -395,16 +413,19 @@ function route(event) {
   const entry = navigation?.hash === location.hash ? navigation.entry :
     event || performance.getEntriesByType('navigation')[0]?.type === 'reload' ? 'return' : 'direct'
   navigation = undefined
+  const batch = historyData().batch
+  if (event?.type === 'hashchange' && batch === activeBatch) closeBeacon?.()
+  closeBeacon = undefined
   controller?.abort()
   controller = new AbortController()
   refreshLevels = undefined
-  const batch = historyData().batch
   const changedBatch = activeBatch !== batch
   activeBatch = batch
   const [id, n] = location.hash.slice(1).split('/')
   const game = games.find((g) => g[0] === id)
-  const atHome = !game && id !== 'stats'
-  ambience((atHome && !cards) || id === 'post')
+  const story = id === 'beacon'
+  const atHome = !game && !story && id !== 'stats'
+  ambience((atHome && !cards) || story || id === 'post')
   $('#view-mode').hidden = !atHome
   document.body.classList.toggle('exploring', atHome && !cards)
   document.body.classList.toggle('choosing', atHome && cards)
@@ -412,9 +433,10 @@ function route(event) {
   document.body.classList.toggle('playing', !!game)
   $('#game-title').textContent = game?.[1] ?? ''
   $('#parents').hidden = !game
-  $('#nav').href = game || id === 'stats' ? '#home' : '#stats'
-  $('#nav').textContent = game || id === 'stats' ? '← Všechny hry' : 'Pro rodiče'
-  document.title = 'MishMash · ' + (game?.[1] || (id === 'stats' ? 'Pro rodiče' : 'Hřiště'))
+  $('#nav').href = atHome ? '#stats' : '#home'
+  const storyReturn = cards ? 'Karty' : 'Mapa'
+  $('#nav').textContent = atHome ? 'Pro rodiče' : story ? `← ${storyReturn}` : '← Všechny hry'
+  document.title = 'MishMash · ' + (game?.[1] || (id === 'stats' ? 'Pro rodiče' : story ? 'Tři záblesky' : 'Hřiště'))
   let level
   if (game) {
     const first = firstUnsolved(id, completed())
@@ -430,6 +452,10 @@ function route(event) {
   currentVisit = undefined
   if (game) play(game, level, controller.signal, lastGame !== id || changedBatch, entry)
   else if (id === 'stats') stats()
+  else if (story) closeBeacon = mountBeacon(app, { batch, signal: controller.signal,
+    returnLabel: cards ? 'Vrátit se ke kartám' : 'Vrátit se na mapu',
+    onLeave: () => { location.hash = 'home' },
+  })
   else home()
   lastGame = game?.[0]
   window.scrollTo(0, 0)
@@ -439,6 +465,6 @@ addEventListener('storage', (event) => {
   if (event.key !== 'mishmash.play.v1' && event.key !== null) return
   if (historyData().batch !== activeBatch || event.newValue === null) route()
   else if (refreshLevels) refreshLevels()
-  else if (location.hash !== '#stats') route()
+  else if (!closeBeacon && location.hash !== '#stats') route()
 })
 route()

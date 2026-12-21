@@ -1,0 +1,225 @@
+import { homeView } from '../home/home.js'
+import { upgradeDials } from '../dials.js'
+import { upgradeSwitches } from '../switches.js'
+import { markAction } from '../actions.js'
+import { createBeacon } from './beacon.js'
+import { validateChapter } from './content.js'
+import * as store from './store.js'
+
+let chapterRequest
+function loadChapter() {
+  return chapterRequest ??= fetch(new URL('../content/beacon.json', import.meta.url)).then(async response => {
+    if (!response.ok) throw new Error('beacon.json')
+    const chapter = await response.json()
+    if (!validateChapter(chapter).ok) throw new Error('beacon.json')
+    return chapter
+  }).catch(error => {
+    chapterRequest = undefined
+    throw error
+  })
+}
+
+export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
+  root.innerHTML = '<p class="notice" role="status">Načítáme Tři záblesky…</p>'
+  let beacon, chapter, home, run, pendingHelp
+  const content = document.createElement('div')
+  const notice = document.createElement('div')
+  notice.className = 'beacon-notice'
+  notice.setAttribute('role', 'status')
+
+  function stopActivity() {
+    const previous = run
+    run = null
+    previous?.abort()
+  }
+
+  function storageNotice() {
+    const status = beacon.status
+    const messages = {
+      memory: 'Postup příběhu je v této kartě. Úložiště teď není dostupné.',
+      corrupt: 'Uložený příběh nejde přečíst. Nový postup zůstane v této kartě.',
+      newer: 'Uložený příběh je z novější verze. Nový postup zůstane v této kartě.',
+      protected: 'Postup příběhu zůstane v této kartě. Původní záznam je chráněný.',
+      conflict: 'Postup se změnil v jiné kartě. Tyto změny zůstávají v této kartě.',
+    }
+    notice.textContent = messages[status] ?? ''
+    if (status === 'conflict') {
+      const restore = document.createElement('button')
+      restore.type = 'button'
+      restore.textContent = 'Načíst uložený postup'
+      restore.onclick = () => {
+        stopActivity()
+        pendingHelp = null
+        beacon.restore()
+        showHome()
+      }
+      notice.append(restore)
+    }
+    notice.hidden = !notice.textContent
+  }
+
+  function showHome(result, focus = false) {
+    stopActivity()
+    const context = { result, interrupted: beacon.interrupted }
+    if (home) home.update(beacon.state, context)
+    else home = homeView(content, { chapter, state: beacon.state, onIntent, context })
+    storageNotice()
+    if (focus) content.querySelector('.hm-choice')?.focus()
+  }
+
+  function switchRoute() {
+    pendingHelp = null
+    beacon.switchRoute()
+    showHome(undefined, true)
+  }
+
+  function onIntent({ intent, route, help }) {
+    switch (intent) {
+      case 'accept': beacon.accept(); break
+      case 'choose-route': beacon.chooseRoute(route); break
+      case 'switch-route': switchRoute(); return
+      case 'start-activity': startActivity(); return
+      case 'ask-help':
+        pendingHelp = help
+        if (help === 'together') startActivity()
+        return
+      case 'place-lens': beacon.insertLens(); break
+      case 'postpone':
+      case 'leave': onLeave(); return
+      default: return
+    }
+    showHome(undefined, true)
+  }
+
+  async function startActivity() {
+    const request = beacon.start()
+    if (!request) return
+    const current = new AbortController()
+    const options = { signal: current.signal }
+    run = current
+    const route = chapter.routes.find(({ id }) => id === beacon.state.route)
+    const help = pendingHelp
+    pendingHelp = null
+    home.destroy()
+    home = null
+    content.innerHTML = `<article class="game beacon-activity" data-game="${request.game}">
+      <div class="line"><h1></h1></div>
+      <div id="brief"><p></p><p class="beacon-feedback" role="status">Připravujeme cestu…</p></div>
+      <div class="scene"><div id="stage"></div></div>
+      <div class="desk"><div id="controls"></div></div>
+      <div class="beacon-options">
+        <button type="button" data-action="switch">Zkusit jinou cestu</button>
+        <button type="button" data-action="leave">Odejít</button>
+      </div>
+    </article>`
+    const get = selector => content.querySelector(selector)
+    const stage = get('#stage'), controls = get('#controls'), feedback = get('.beacon-feedback')
+    const leave = get('[data-action=leave]'), actions = get('.beacon-options')
+    const title = get('h1')
+    title.textContent = request.game === 'flight' ? 'Létající dílna' : 'Vor'
+    title.tabIndex = -1
+    title.focus()
+    get('#brief p').textContent = route.goal.cs
+    get('[data-action=switch]').addEventListener('click', switchRoute, options)
+    let activity
+    const exitActivity = () => {
+      if (activity) {
+        if (request.game === 'flight') activity.leave()
+        else activity.cancel()
+        return
+      }
+      beacon.cancel()
+      showHome('cancelled', true)
+    }
+    leave.addEventListener('click', exitActivity, options)
+    content.addEventListener('keydown', event => { if (event.key === 'Escape') exitActivity() }, options)
+    storageNotice()
+
+    let flightFeedback = ''
+    function onResult(result) {
+      if (run !== current || signal.aborted) return
+      const accepted = beacon.receive(result)
+      if (!accepted) return
+      if (accepted.status === 'retry') {
+        feedback.textContent = [route.retry.cs, flightFeedback].filter(Boolean).join(' ')
+      } else showHome(accepted.status, true)
+    }
+
+    const unavailable = () => onResult({ version: request.version, runId: request.runId,
+      game: request.game, status: 'unavailable', attempts: 0, help: 'none' })
+    const args = { stage, controls, request, onResult, signal: current.signal }
+    try {
+      if (request.game === 'flight') {
+        const { startFlight } = await import('./activities/flight.js')
+        if (current.signal.aborted) return
+        const hint = document.createElement('button'), together = document.createElement('button')
+        hint.type = together.type = 'button'
+        hint.textContent = 'Nápověda'
+        together.textContent = 'Udělejme to spolu'
+        actions.prepend(hint, together)
+        let locked = []
+        function busy(on) {
+          if (on) {
+            locked = [hint, together, ...controls.querySelectorAll('button:enabled,input:enabled,select:enabled')]
+            for (const control of locked) control.disabled = true
+          } else {
+            for (const control of locked) control.disabled = false
+            locked = []
+          }
+        }
+        activity = startFlight({ ...args, applied: beacon.state.lastApplied, busy,
+          feedback: message => { flightFeedback = message },
+          change: () => { feedback.textContent = '' },
+        })
+        if (!activity.ok) { unavailable(); return }
+        hint.addEventListener('click', () => { feedback.textContent = activity.hint() ?? '' }, options)
+        together.addEventListener('click', () => { activity.together() }, options)
+      } else {
+        const { mountRaftLens } = await import('./activities/raft.js')
+        if (current.signal.aborted) return
+        activity = await mountRaftLens(args)
+        if (current.signal.aborted) return
+        leave.hidden = true
+      }
+    } catch {
+      unavailable()
+      return
+    }
+    if (current.signal.aborted) return
+    feedback.textContent = ''
+    const instructions = controls.querySelector(':scope > p')
+    if (instructions) feedback.before(instructions)
+    upgradeDials(controls, current.signal)
+    upgradeSwitches(controls, current.signal)
+    markAction(controls.querySelector('.primary'), request.game)
+    if (help === 'hint') {
+      const advice = activity.hint()
+      if (advice) feedback.textContent = advice
+    } else if (help === 'together') activity.together()
+  }
+
+  const ready = async () => {
+    try {
+      chapter = await loadChapter()
+      if (signal.aborted) return
+      beacon = createBeacon({ chapter, batch, store })
+    } catch {
+      if (!signal.aborted) root.innerHTML = `<p class="notice" role="status">Tři záblesky se nepodařilo načíst. <a href="#home">${returnLabel}</a></p>`
+      return
+    }
+    root.replaceChildren(notice, content)
+    showHome(undefined, true)
+    const unwatch = store.watch(change => {
+      if (change.batch !== batch && change.type !== 'cleared') return
+      stopActivity()
+      pendingHelp = null
+      beacon.reload()
+      showHome()
+    })
+    signal.addEventListener('abort', unwatch, { once: true })
+  }
+  ready()
+  signal.addEventListener('abort', () => { stopActivity(); home?.destroy() }, { once: true })
+  // Hash navigation cancels a run. External series changes and erasure only detach it.
+  return () => beacon?.cancel()
+}

@@ -40,7 +40,7 @@ function face(key, steps) {
   </svg>`
 }
 
-function dial(input) {
+function dial(input, signal) {
   const label = input.parentElement
   const name = label.firstChild.textContent.trim()
   const key = input.id || input.name
@@ -72,9 +72,9 @@ function dial(input) {
     input.value = value
     input.dispatchEvent(new Event('input', { bubbles: true }))
   }
-  less.onclick = () => set(input.valueAsNumber - 1)
-  more.onclick = () => set(input.valueAsNumber + 1)
-  input.addEventListener('input', refresh)
+  less.addEventListener('click', () => set(input.valueAsNumber - 1), { signal })
+  more.addEventListener('click', () => set(input.valueAsNumber + 1), { signal })
+  input.addEventListener('input', refresh, { signal })
   refresh()
 
   // Tap any tick or turn the knob. Ignore the centre and the gap under the scale.
@@ -87,25 +87,25 @@ function dial(input) {
     const ratio = Math.max(0, Math.min(1, (angle + sweep) / (2 * sweep)))
     set(min + Math.round(ratio * (max - min)))
   }
-  svg.onpointerdown = (e) => {
+  svg.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button !== 0 || input.disabled) return
     svg.setPointerCapture(e.pointerId)
     input.focus({ preventScroll: true })
     turn(e)
-  }
-  svg.onpointermove = (e) => {
+  }, { signal })
+  svg.addEventListener('pointermove', e => {
     if (svg.hasPointerCapture(e.pointerId)) turn(e)
-  }
+  }, { signal })
 }
 
-export function upgradeDials(controls) {
+export function upgradeDials(controls, signal) {
   const inputs = controls.querySelectorAll('input[type=range]')
   if (!inputs.length) return
   const rack = document.createElement('div')
   rack.className = 'rack'
   controls.prepend(rack)
   for (const input of inputs) {
-    dial(input)
+    dial(input, signal)
     rack.append(input.closest('.dial'))
   }
 }

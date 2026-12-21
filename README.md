@@ -14,6 +14,10 @@ Klepni na **název hry** na ostrově. Mimo k němu dopluje, vystoupí přes molo
 
 Tahem do stran otáčíš kamerou, tahem nahoru a dolů měníš sklon. Kolečkem nebo dvěma prsty měníš přiblížení. Dvěma prsty či pravým tlačítkem posuneš výhled. Tlačítko ⌖ obnoví celou mapu.
 
+## Domov u majáku
+
+Z mapy nebo Karet otevři **Domov**. V kapitole **Tři záblesky** odpověz Pipovi, zvol průlet Létající dílnou nebo převoz čočky na voru a rozsvěť maják. Kdykoli se můžeš vrátit na mapu. Příběh si v každé sérii pamatuje vlastní stav domova. Příběhové pokusy se nepočítají do statistik her.
+
 ## Kamera ve hrách
 
 Ve všech deseti hrách můžeš otáčet a naklánět scénu stejně jako na mapě. Kolečkem nad broukem nebo roztažením dvou prstů přiblížíš detail. Dvěma prsty nebo pravým tlačítkem posuneš záběr. Ikona fotoaparátu otevře ovládání kamery, **Aa** skryje popisky a zlatý zaměřovač obnoví výchozí pohled i popisky. Kamera funguje i během pokusu. Nová úloha začíná s původním pohledem.
@@ -39,6 +43,8 @@ Každá hra má patnáct úrovní. Po prvních šesti přibývají ve třech kro
 ## Ověření hřiště
 
 Při běžícím serveru spusť `node check-games.cjs`. Vyžaduje Playwright a jeho Chromium, pro systémový Chrome nastav `CHROME_CHANNEL=chrome`. Volitelný první argument určuje URL rozcestníku. Test se spouští v čistém profilu a kontroluje všech 150 úloh, porovnání pokusů, oddělení sérií, export a smazání zkušebních výsledků.
+
+`node check-beacon.mjs` ověří tok první kapitoly se skutečným úložištěm nad náhradou localStorage v Node. Při běžícím serveru `node check-beacon.cjs` prověří stejnou kapitolu přes dotyk v mobilní a tabletové emulaci, včetně Karet, plavby, pokladu, exportu a reakce druhé karty na změnu série a výmaz.
 
 `node check-content.mjs` ověří texty první kapitoly bez serveru. `node check-routes.mjs` prověří všech 90 tras mezi moly. Test `node check-world.cjs` kontroluje dotykové cestování po mapě, návrat ze hry, přepínání zobrazení a režim omezeného pohybu.
 

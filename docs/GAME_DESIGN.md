@@ -18,6 +18,10 @@ Texty a volby jsou v [games/content/beacon.json](../games/content/beacon.json), 
 
 Cíl fáze stojí na ikoně a jedné krátké větě, aby ho hráč pochopil bez zvuku. Postavy mluví o světě, ne o úrovních či dovednostech. [games/story/content.js](../games/story/content.js) odmítne neznámou aktivitu či variantu, chybějící překlad, neznámou fázi, postavu nebo trasu fázi bez odchodu a neprůchozí kapitolu, tedy chybějící nebo špatně vedenou povinnou volbu (přijetí signálu, výběr a změna trasy, pomoc, zasazení čočky) či nedosažitelnou fázi. Rozhodnutí: aktivity zná validátor, ne obsah, aby obsah nemohl spustit nic mimo kontrakt. Ověření `node check-content.mjs`.
 
+## Zobrazení domova (issue #6)
+
+[games/home/home.js](../games/home/home.js) vykreslí detail u mola z kapitoly a stavu: `homeView(root, {chapter, state, locale, onIntent})`. Scéna je SVG bez WebGL, takže jeden kód slouží oběma režimům. Pohyb plyne jen z CSS a při omezení pohybu se vypne. Pohled jen předává záměry z beacon.json (`onIntent`), nic neukládá a neuděluje. Převod na události reduceru a zapojení do mapy zůstává na integraci. Volba „odejít“ či „odložit“ je v každé fázi, Escape ji spustí. Výsledek poslední aktivity a přerušení předá integrace v `update(state, {result, interrupted})`. Rozhodnutí: společné dokončení zde jen hlásí záměr `ask-help` s `help: 'together'`, příznak `assisted` nastaví až `complete`.
+
 ## První expedice ve v0.3
 
 Pip chce ověřit, zda se stejná značka nachází na dvou dalších ostrovech. Nabídni dvě místa v nákladu. Krátká cesta mlhou potřebuje lampu a článek. Delší plavba potřebuje plachtu a opravnou sadu. Před odjezdem zobraz cenu a dopad. V mlze se odhalí starý znak, na objížďce hráč potká obchodníka. Druhou odměnu lze získat později. Návrat do přístavu je vždy zdarma.

@@ -1,0 +1,176 @@
+// Home detail at the pier (issue #6): lighthouse, workshop and Pip's shelter for the current story state.
+// The view only reads state and content and reports intents through onIntent. It rewards nothing, stores nothing
+// and does not touch the pilot. The integrator maps intents to reducer events (docs/GAME_DESIGN.md).
+import { icon } from './icons.js'
+import { sceneSVG } from './scene.js'
+import { ornament } from '../story/state.js'
+
+const CSS = new URL('./home.css', import.meta.url).href
+const MIMO = new URL('../mimo.webp', import.meta.url).href
+let styled = false
+
+function ensureStyle() {
+  if (styled || typeof document === 'undefined') return
+  styled = true
+  if (document.querySelector(`link[href="${CSS}"]`)) return
+  const link = document.createElement('link')
+  link.rel = 'stylesheet'
+  link.href = CSS
+  document.head.append(link)
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag)
+  if (className) node.className = className
+  if (text !== undefined) node.textContent = text
+  return node
+}
+
+/**
+ * homeView(root, { chapter, state, locale, onIntent })
+ *   onIntent({ intent, choice, route?, help? })  intent comes from beacon.json (accept, choose-route, ..., leave)
+ * view.update(state, { result, interrupted })    result: one of solved|retry|cancelled|unavailable from the last activity
+ * view.destroy()
+ */
+export function homeView(root, { chapter, state, locale = 'cs', onIntent = () => {} }) {
+  ensureStyle()
+  const t = (value) => (value && (value[locale] ?? value.cs ?? value.en)) || ''
+  const phases = new Map(chapter.phases.map((phase) => [phase.id, phase]))
+  const routes = new Map(chapter.routes.map((route) => [route.id, route]))
+
+  let current = state
+  let extra = {}
+  let reaction = ''
+  let helpOpen = false
+  let helpText = ''
+  let lastPhase = null
+
+  const view = el('section', 'hm')
+  view.setAttribute('aria-label', t(chapter.title))
+  view.lang = locale
+  view.innerHTML = sceneSVG(t(chapter.title))
+  view.querySelector('.hm-mimo-img').setAttribute('href', MIMO)
+  const places = view.querySelector('.hm-places') || el('ul', 'hm-places')
+  places.setAttribute('aria-label', Object.values(chapter.places).map((place) => t(place.name)).join(', '))
+  for (const id of ['lighthouse', 'workshop', 'shelter']) {
+    const item = el('li', 'hm-place')
+    item.dataset.place = id
+    item.innerHTML = icon(chapter.places[id].icon, 18)
+    item.append(el('span', '', t(chapter.places[id].name)))
+    places.append(item)
+  }
+  const panel = el('div', 'hm-panel')
+  const status = el('p', 'hm-status')
+  status.setAttribute('role', 'status')
+  view.append(places, panel)
+  view.append(status)
+  root.replaceChildren(view)
+
+  const say = (text) => { status.textContent = text }
+  const emit = (choice, extraFields = {}) => {
+    reaction = choice.reaction ? t(choice.reaction) : ''
+    onIntent({ intent: choice.intent, choice: choice.id, ...(choice.route ? { route: choice.route } : {}), ...extraFields })
+    // The reaction stays visible until the next choice, also when the phase does not change.
+    if (reaction) status.textContent = reaction
+  }
+
+  function button(className, iconId, label, onClick) {
+    const node = el('button', className)
+    node.type = 'button'
+    node.innerHTML = icon(iconId, 22)
+    node.append(el('span', '', label))
+    node.addEventListener('click', onClick)
+    return node
+  }
+
+  function render() {
+    const phase = phases.get(current.phase) || phases.get('sleeping')
+    const route = routes.get(current.route)
+    view.dataset.phase = phase.id
+    view.dataset.route = route ? route.id : 'none'
+    view.dataset.ornament = ornament(current) || 'none'
+    view.dataset.place = phase.place
+    view.querySelector('.hm-scene').setAttribute('aria-label', `${t(chapter.title)}: ${t(chapter.places[phase.place].name)}`)
+    for (const item of places.children) item.toggleAttribute('data-active', item.dataset.place === phase.place)
+
+    if (lastPhase !== phase.id) { helpOpen = false; helpText = ''; if (lastPhase !== null && !reaction) say('') }
+    const returning = lastPhase === null
+    lastPhase = phase.id
+
+    const head = el('div', 'hm-goal')
+    head.innerHTML = icon(phase.icon, 28)
+    const goal = el('p', '', route && phase.id === 'route' ? t(route.goal) : t(phase.goal))
+    head.append(goal)
+
+    const talk = el('div', 'hm-lines')
+    // On return the phase's short reminder replaces the whole scene dialogue; the player can still read the lines.
+    if (returning) talk.append(el('p', 'hm-return', t(phase.return)))
+    for (const line of phase.lines) {
+      const who = chapter.characters[line.speaker]
+      const row = el('p', 'hm-line')
+      row.innerHTML = icon(who.icon, 20)
+      const words = el('span')
+      words.append(el('b', '', t(who.name) + ': '), document.createTextNode(t(line.text)))
+      row.append(words)
+      talk.append(row)
+    }
+    if (phase.id === 'route' && extra.interrupted) talk.append(el('p', 'hm-note', t(phase.interrupted)))
+    const result = extra.result && chapter.results[extra.result]
+    if (result) {
+      const row = el('p', 'hm-result')
+      row.dataset.result = extra.result
+      row.innerHTML = icon(result.icon, 20)
+      row.append(document.createTextNode(t(result.text)))
+      talk.append(row)
+      if (extra.result === 'retry' && route) talk.append(el('p', 'hm-note', t(route.retry)))
+    }
+    if (helpText) talk.append(el('p', 'hm-note', helpText))
+
+    const choices = el('div', 'hm-choices')
+    if (helpOpen && route) {
+      choices.append(el('p', 'hm-offer', t(chapter.help.offer)))
+      for (const kind of ['hint', 'together', 'decline']) {
+        const spec = chapter.help[kind]
+        choices.append(button(`hm-choice hm-help-${kind}`, spec.icon, t(spec.label), () => {
+          helpOpen = false
+          if (kind === 'hint') helpText = t(route.hint)
+          if (kind === 'together') helpText = t(chapter.help.together.line)
+          if (kind === 'decline') helpText = ''
+          const choice = phase.choices.find((item) => item.intent === 'ask-help')
+          if (kind !== 'decline') onIntent({ intent: 'ask-help', choice: choice.id, help: kind })
+          render()
+          say(helpText)
+        }))
+      }
+    } else {
+      for (const choice of phase.choices) {
+        const leaving = choice.intent === 'leave' || choice.intent === 'postpone'
+        choices.append(button(`hm-choice${leaving ? ' hm-leave' : ''}`, choice.icon, t(choice.label), () => {
+          if (choice.intent === 'ask-help') { helpOpen = true; render(); return }
+          emit(choice)
+        }))
+      }
+    }
+    panel.replaceChildren(head, talk, choices)
+    if (helpOpen) choices.querySelector('button')?.focus()
+  }
+
+  // Escape is a shortcut for the phase's own leave choice, never a hidden extra action.
+  const onKey = (event) => {
+    if (event.key !== 'Escape') return
+    const phase = phases.get(current.phase)
+    const leave = phase && phase.choices.find((choice) => choice.intent === 'leave' || choice.intent === 'postpone')
+    if (leave) emit(leave)
+  }
+  view.addEventListener('keydown', onKey)
+
+  render()
+  return {
+    update(next, options = {}) {
+      current = next
+      extra = options
+      render()
+    },
+    destroy() { view.removeEventListener('keydown', onKey); root.replaceChildren() },
+  }
+}

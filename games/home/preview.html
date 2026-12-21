@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Domov u mola · náhled stavů</title>
+<style>body{margin:0;background:#082735;color:#fff6d8;font:16px system-ui,sans-serif}
+form{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px}label{display:flex;align-items:center;gap:6px}select,button{font:inherit;min-height:40px}</style>
+</head><body>
+<!-- Vývojový náhled stavů pro issue #6. Není součástí aplikace a nic neukládá. -->
+<form id="controls">
+  <label>Stav <select id="phase"><option>sleeping</option><option>signal</option><option>route</option><option>lens</option><option>home</option></select></label>
+  <label>Trasa <select id="route"><option>flight</option><option>raft</option></select></label>
+  <label>Jazyk <select id="locale"><option>cs</option><option>en</option></select></label>
+  <label>Výsledek <select id="result"><option value="">žádný</option><option>retry</option><option>cancelled</option><option>unavailable</option><option>solved</option></select></label>
+  <label><input type="checkbox" id="interrupted"> přerušeno</label>
+  <label>Poslední záměr <output id="last">–</output></label>
+</form>
+<main id="root"></main>
+<script type="module" src="preview.js"></script>
+</body></html>

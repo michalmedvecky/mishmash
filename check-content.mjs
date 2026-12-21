@@ -17,7 +17,13 @@ const rejects = (name, change, pattern) => {
   console.log(`✓ odmítne: ${name}`)
 }
 
+assert.ok(files.includes('expedition.json'), 'chybí katalog první expedice')
 for (const file of files) {
+  if (file === 'expedition.json') {
+    // Expedition legs and cargo have their own schema, separate from the lighthouse phases.
+    await import('./check-expedition.mjs')
+    continue
+  }
   const { ok, errors } = validateChapter(JSON.parse(await readFile(new URL(file, dir), 'utf8')))
   assert.ok(ok, `${file}: ${errors.join('\n')}`)
   console.log(`✓ ${file} je platná kapitola`)

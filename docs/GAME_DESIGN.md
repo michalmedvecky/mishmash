@@ -22,9 +22,52 @@ Cíl fáze stojí na ikoně a jedné krátké větě, aby ho hráč pochopil bez
 
 [games/home/home.js](../games/home/home.js) vykreslí detail u mola z kapitoly a stavu: `homeView(root, {chapter, state, locale, onIntent})`. Scéna je SVG bez WebGL, takže jeden kód slouží oběma režimům. Pohyb plyne jen z CSS a při omezení pohybu se vypne. Pohled jen předává záměry z beacon.json (`onIntent`), nic neukládá a neuděluje. Převod na události reduceru a zapojení do mapy zůstává na integraci. Volba „odejít“ či „odložit“ je v každé fázi, Escape ji spustí. Výsledek poslední aktivity a přerušení předá integrace v `update(state, {result, interrupted})`. Rozhodnutí: společné dokončení zde jen hlásí záměr `ask-help` s `help: 'together'`, příznak `assisted` nastaví až `complete`.
 
-## První expedice ve v0.3
+## První expedice ve v0.3 · Ostrovy, které si odpovídají
 
-Pip chce ověřit, zda se stejná značka nachází na dvou dalších ostrovech. Nabídni dvě místa v nákladu. Krátká cesta mlhou potřebuje lampu a článek. Delší plavba potřebuje plachtu a opravnou sadu. Před odjezdem zobraz cenu a dopad. V mlze se odhalí starý znak, na objížďce hráč potká obchodníka. Druhou odměnu lze získat později. Návrat do přístavu je vždy zdarma.
+**Mimo, nakreslil jsem jeden ostrov dvakrát?** Pip rozloží mapu z konce Tří záblesků. Maják vyšle tři záblesky. Na mapě se postupně zvednou dva papírové praporky se stejnou značkou. Pip začne jeden gumovat. Než ho smaže, z mlhy se znovu ozve odpověď. Hráč si může prohlédnout obě místa a vybrat, které prověří první. Bez pohybu i zvuku zůstanou na mapě dva praporky a otisk gumy.
+
+[Český a anglický katalog](../games/content/expedition.json) je podkladem pro #14. Vstupem je Pipova mapa po rozsvícení majáku. Původní ozdoba, volná plavba a Karty zůstávají dostupné. Katalog má vlastní formát, protože každá cesta má různý počet úseků a k druhému cíli lze vyplout i po dokončení první cesty.
+
+### Nejdřív si to vyzkoušej u mola
+
+Na stole jsou čtyři předměty, na voru dvě místa. Každý předmět existuje jednou. Klepnutí přidá nebo vrátí kus. Při plném voru hráč vybere, co vymění. Obsazení se nikdy nezmění samo. Přetažení je volitelné.
+
+1. Klepnutí na čáru v mapě ukáže předpověď. V mlze mizí příď, za útesy vlaje potrhaná látka. Dítě může kdykoli přepnout trasu a náklad zůstane.
+2. **Vyzkoušet u mola** dovolí experiment bez odplutí. Prázdná lampa cvakne a otočí se jamkou vzhůru. Výstupek na článku má stejný tvar. Po spojení se pod molem ukážou tři zářezy. U plachty měch odhalí dírku ve tvaru hvězdy. Záplata stejného tvaru ji uzavře a plachta se napne. Stačí klepnout, mikrofon není potřeba.
+3. Smíšená dvojice ukáže obě jednotlivé reakce z `alone`. Kombinace, která funguje pro druhou trasu, předvede svůj pokus a ukáže odpovídající čáru na mapě. Rozhodnutí přepnout zůstane hráči. Pip na požádání ukáže konkrétní dvojici.
+4. Než hráč vypluje, uvidí oba kusy, počet úseků jako uzly na provázku, náhled objevu a tlačítko bezplatného návratu. Při neúplné výbavě ukáže pokus, co ještě nefunguje. Přebalení nic nestojí a pokus není povinný.
+
+### Cena a průchodnost
+
+Cena je počet herních úseků, které hráč projede. Jeden uzel odpovídá jednomu cíli v `legs`. Neúspěšný pokus nepřidá úsek. Neplatí se měnou, nečeká se na doplnění zásob. Pomlčka znamená, že daná cesta není s tímto nákladem připravená. Návrat i z rozjeté plavby stojí vždy 0 a na molu jsou opět všechny čtyři předměty.
+
+| Náklad | Mlha | Objížďka | Možný další krok |
+|---|---|---|---|
+| Prázdný vor | — | — | Prohlédnout si předpovědi |
+| Lampa | — | — | Vložit článek |
+| Článek | — | — | Přidat lampu |
+| Plachta | — | — | Přidat sadu |
+| Opravná sada | — | — | Přidat plachtu |
+| Lampa + článek | 1 | — | Otisk, pak pro stánek s plachtou a sadou |
+| Lampa + plachta | — | — | Plachtu za článek nebo lampu za sadu |
+| Lampa + sada | — | — | Sadu za článek nebo lampu za plachtu |
+| Článek + plachta | — | — | Plachtu za lampu nebo článek za sadu |
+| Článek + sada | — | — | Sadu za lampu nebo článek za plachtu |
+| Plachta + sada | — | 2 | Stánek, pak pro otisk s lampou a článkem |
+
+### Co hráč skutečně udělá
+
+**Mlha → Ozvěna.** Na kameni jsou zářezy, ale při čelním světle vypadají jako tečky. Hráč zkouší lampu ze tří poloh. Z boku vrhnou všechny tři rýhy dlouhý stín a odkryjí znak. Pip přes něj přiloží papír a sejme otisk. U majáku otisk přesně sedí na páku. Hráč nyní může zatáhnout a vyslat odpověď. Ze Špulky se zvedne vlajka.
+
+**Objížďka → Špulka.** Stužky na stěžni ukazují směr větru. Hráč natočí plachtu do jedné ze tří poloh. Náhled dráhy ukazuje, zda projede bránou. Při špatném natočení se vor opře o bójku a lze zkusit jiný směr. Za průlivem větev roztrhne jiný kus plachty. Hráč po čtvrtotáčkách přikládá záplatu k nesouměrné trhlině, dokud není celý otvor zakrytý. Na Špulce potká obchodnici, která stejným znakem označuje přístaviště. Doma přibude její stánek s vlajkou. Hráč roztočí korouhev a ta se zastaví směrem k Ozvěně.
+
+### Co si svět pamatuje
+
+Po první výpravě stačí jeden samostatný objev. Pip připne důkaz k příslušnému praporku. Druhý zůstane na mapě i po pauze. Text `reward.next` patří jen k prvnímu objevu. Po získání obou hráč přiloží otisk k vlajce. Zářezy do sebe zapadnou a na dvou různých místech mapy se objeví stejný znak. Pip si ho všimne i na Mimově amuletu. Původ amuletu zůstává otevřený.
+
+Pro #14 rozlišit odchod ze hry a vědomý návrat k molu. Po přerušení obnovit náklad, trasu a rozpracovaný úsek. Návrat odloží rozpracovanou plavbu, připíše 0 nákladů a zachová objevy. Při novém vyplutí se začíná prvním úsekem. Dokončení posledního úseku uloží jedním krokem odměnu a první dokončenou trasu, pokud dosud chybí. Pomoc, opakování i návrat po výpadku mají stejný výsledek. Každý objev existuje jednou a první dokončená cesta se nikdy nepřepíše.
+
+`node check-expedition.mjs` ověřuje katalog proti tabulce, obě pořadí nákladu, cenu obou pořadí výprav (1 + 0 + 2 + 0 i 2 + 0 + 1 + 0), různé odměny a překlady. V #14 ověřit ve hře navíc návrat ze všech úseků, obnovení před i po zisku odměny, opakované doručení výsledku a oba směry přepnutí trasy. Při pilotu se zeptat „Co bys vzal, kdybys chtěl plout jinudy?“ a „Co se doma změnilo kvůli tvojí cestě?“
 
 ## Ověření
 

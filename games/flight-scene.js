@@ -26,8 +26,8 @@ export function flightScene(stage, signal, route, x, dropSites, title, reduced) 
   scene.add(terrain.bake())
   label(title,-248,139,32,24, '#fff3cd')
   const reports = route.alternate ? [
-    label('Vítr A · '+route.wind,261,135,25,23,'#fff3cd'),
-    label('Vítr B · '+route.alternate,261,109,25,23,'#eadeff'),
+    label('Vítr A · '+route.wind,213,135,25,23,'#fff3cd'),
+    label('Vítr B · '+route.alternate,213,109,25,23,'#eadeff'),
   ] : []
   const gates = route.gates.map(([u,h],i) => {
     const px=X(x(u)), py=Y(h), r=route.radius

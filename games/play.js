@@ -201,7 +201,7 @@ function play(game, level, signal, entered, entry) {
   tips.forEach((b, i) => (b.onclick = () => guess(tip === (i === 0) ? null : i === 0)))
   function busy(on) {
     if (on) {
-      locked = [...app.querySelectorAll('button:enabled,input:enabled,select:enabled')]
+      locked = [...app.querySelectorAll('button:enabled:not(.game-camera button),input:enabled,select:enabled')]
       locked.forEach((b) => (b.disabled = true))
     } else {
       locked.forEach((b) => (b.disabled = false))

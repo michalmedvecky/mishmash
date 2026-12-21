@@ -128,9 +128,39 @@ html:has(.playing,.choosing) {background:radial-gradient(ellipse at 60% 10%,#27c
 .choosing :is(.intro h1,.intro p,.fine) {color:#fff8df;text-shadow:0 2px 4px #062d3e;}
 .choosing .card {box-shadow:0 0 0 2px #f6cf81,0 6px 12px #0624328f;}
 
-.scene:has(.diorama) {position:relative;}
 .scene .diorama {
   position:absolute; inset:0; margin:auto;
   width:min(100%,218.18cqh); aspect-ratio:24/11; height:auto;
-  pointer-events:none; border-radius:16px;
+  border-radius:16px;
 }
+
+.game .scene {position:relative;}
+.game .scene canvas.diorama,.game .scene #stage canvas.post-canvas {
+  touch-action:none; cursor:grab;
+}
+.game .scene canvas:active {cursor:grabbing;}
+.game-camera {
+  position:absolute; inset:0; margin:auto; pointer-events:none; z-index:2;
+  width:min(100%,218.18cqh); aspect-ratio:24/11; height:auto;
+  display:flex; flex-direction:column; align-items:flex-end; gap:4px;
+  padding:5px; box-sizing:border-box;
+}
+.game-camera div:not([hidden]) {display:flex; gap:3px;}
+.game-camera button {
+  pointer-events:auto; display:grid; place-items:center;
+  width:clamp(28px,min(9cqw,14cqh),38px); height:clamp(28px,min(9cqw,14cqh),38px);
+  border:1px solid #bee8e5; border-radius:11px; padding:0; min-height:0;
+  background:linear-gradient(#246073eb,#0c3045f2); color:#fff9e4;
+  font:800 21px system-ui; box-shadow:0 2px 3px #00223666;
+}
+.game-camera button[hidden] {display:none;}
+.game-camera button svg {width:64%; fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round;}
+.game-camera button:is(:hover,[aria-expanded=true],[data-camera-reset]) {
+  color:#442900; background:linear-gradient(#ffe69d,#ffb53b); border-color:#fff1b7;
+}
+.game-camera button[data-view=labels] {font-size:14px;}
+.game-camera button[data-view=bug][aria-pressed=true] {background:#007566;}
+.game-camera button[data-view=labels][aria-pressed=false] {text-decoration:line-through;}
+
+.game[data-game=water] .game-camera {align-items:center;}
+.game[data-game=post] .game-camera > div:first-child {flex-direction:column-reverse;}

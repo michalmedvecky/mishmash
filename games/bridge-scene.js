@@ -46,7 +46,7 @@ export function bridgeScene(stage, signal, {loads,alternate,channel=[],crate:ext
   const n=loads.length, width=9/n
   const x=i=>-4.5+i*width
   const rows=alternate?[loads,alternate]:[loads]
-  const parts=[],summaries=[]
+  const parts=[],summaries=[],slots=[]
   const rowColors=['#ffdc76','#ffd0ed']
   const badges=alternate?['A','B'].map((letter,i)=>label(letter,-4.88,3.01-i*.66,-.02,.52,rowColors[i])):[]
   const loadBox=extra ? crate(.84,.43,0xaceeff,0x168fd2) : null
@@ -76,11 +76,15 @@ export function bridgeScene(stage, signal, {loads,alternate,channel=[],crate:ext
       group.add(tag)
       return tag
     })
-    if(extra) group.add(label(i+1,0,1.79,.9,.32,'#c7eeff','#23485b'))
+    if(extra){
+      const number=label(i+1,0,1.79,.9,.32,'#c7eeff','#23485b')
+      group.add(number)
+      slots.push(number)
+    }
     parts.push({group,deck,edge,numbers})
     if(i<n-1){
       const blocked=channel.includes(i+1)
-      label(blocked?'×':i+1,x(i+1),1.42,.84,.49,'white',blocked?'#982f28':'#102d44')
+      slots.push(label(blocked?'×':i+1,x(i+1),1.42,.84,.49,'white',blocked?'#982f28':'#102d44'))
     }
   }
   if(boat){
@@ -148,7 +152,13 @@ export function bridgeScene(stage, signal, {loads,alternate,channel=[],crate:ext
     }
     // Tilt the timber around the road surface, keeping adjacent ends joined
     // and the stacks of cargo upright and readable.
-    parts.forEach(({group,deck},i)=>{
+    // Keep numbers on the visible face of the cargo and supports.
+    const side=view.camera.matrixWorld.elements[10]>=0 ? 1 : -1
+    const face=-.39+side*.37
+    for(const slot of slots) slot.position.z=side*Math.abs(slot.position.z)
+    for(const badge of badges) badge.position.z=face
+    parts.forEach(({group,deck,numbers},i)=>{
+      for(const tag of numbers) tag.position.z=face
       const left=sag(i), right=sag(i+1)
       const angle=Math.atan2(right-left,width)
       group.position.y=(left+right)/2
@@ -158,7 +168,7 @@ export function bridgeScene(stage, signal, {loads,alternate,channel=[],crate:ext
     })
     if(extra){
       loadBox.position.set(x(slot+.5),3.58+parts[slot].group.position.y,-.39)
-      plus.position.set(loadBox.position.x,loadBox.position.y,-.015)
+      plus.position.set(loadBox.position.x,loadBox.position.y,face)
     }
     if(boat){
       const z=2.12-p*5.45
@@ -170,6 +180,7 @@ export function bridgeScene(stage, signal, {loads,alternate,channel=[],crate:ext
     const bx=T.MathUtils.lerp(-5.41,target,clamp(p/(failed? .63:1)))
     bug.position.set(bx,2.01+sag((bx+4.5)/width),.54+fall*.94)
     if(fall) bug.position.y=T.MathUtils.lerp(bug.position.y,.04,fall*fall)
+    view.controls.follow(bug.position)
     bug.rotation.z=fall*(.28+.07*Math.sin(3*t))
     if(p>0&&p<1) bug.userData.walk(t*2.6)
     if(fall===1&&!splash) {splash=true;sound('sail')}

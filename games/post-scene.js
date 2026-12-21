@@ -1,3 +1,4 @@
+import { gameCamera } from './game-camera.js'
 import * as T from '../demo/vendor/three.module.min.js'
 import { ocean } from './ocean.js'
 
@@ -292,6 +293,7 @@ export function mountPostScene(stage, { start, goal, keys, rocks, tiles }, signa
     return { root, body, shadow, feet }
   }
 
+  let cameraControls
   function dispose() {
     if (disposed) return
     disposed = true
@@ -299,6 +301,7 @@ export function mountPostScene(stage, { start, goal, keys, rocks, tiles }, signa
     observer?.disconnect()
     signal.removeEventListener('abort', dispose)
     canvas.removeEventListener('webglcontextlost', fail)
+    cameraControls?.dispose()
     canvas.remove()
     const geometry = new Set(Object.values(shapes))
     const materialList = new Set(materials.values())
@@ -324,9 +327,9 @@ export function mountPostScene(stage, { start, goal, keys, rocks, tiles }, signa
 
   try {
     const water = ocean([[-3, 0], [-1, 0], [1, 0], [3, 0]])
-    // Only the water next to the board can enter this fixed camera's view.
+    // Cover the corners when zoomed out and tilted.
     water.geometry.dispose()
-    water.geometry = new T.PlaneGeometry(16, 10, 52, 34).rotateX(-Math.PI / 2)
+    water.geometry = new T.PlaneGeometry(30, 30, 96, 96).rotateX(-Math.PI / 2)
     scene.add(water)
     const sky = new T.HemisphereLight('#fff0cf', '#328579', 2)
     const sun = new T.DirectionalLight('#ffdfaa', 2.4)
@@ -438,6 +441,7 @@ export function mountPostScene(stage, { start, goal, keys, rocks, tiles }, signa
     }
 
     stage.replaceChildren(canvas)
+    cameraControls=gameCamera(stage,canvas,camera)
     canvas.addEventListener('webglcontextlost', fail, { once: true })
     signal.addEventListener('abort', dispose, { once: true })
     observer = new ResizeObserver(resize)

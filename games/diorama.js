@@ -1,3 +1,4 @@
+import { gameCamera } from './game-camera.js'
 import * as T from '../demo/vendor/three.module.min.js'
 
 // One WebGL context across games. The original, accessible SVG remains mounted
@@ -57,6 +58,7 @@ export function diorama(stage, signal, { width = 12, angle = 20, centerY = 0, ba
     }
     const map=textures.get(key)
     const sprite=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false}))
+    sprite.layers.set(1)
     sprite.renderOrder=10
     sprite.position.set(x,y,z)
     sprite.scale.set(size*map.image.width/map.image.height,size,1)
@@ -98,6 +100,7 @@ export function diorama(stage, signal, { width = 12, angle = 20, centerY = 0, ba
     disposed=true
     observer.disconnect()
     cancelAnimationFrame(request)
+    view.controls.dispose()
     canvas.remove()
     canvas.removeEventListener('webglcontextlost',dispose)
     clear()
@@ -122,6 +125,7 @@ export function diorama(stage, signal, { width = 12, angle = 20, centerY = 0, ba
   canvas.className='diorama'
   canvas.setAttribute('aria-hidden','true')
   stage.after(canvas)
+  view.controls=gameCamera(stage,canvas,camera,centerY,invalidate)
   resize()
   observer.observe(stage)
   canvas.addEventListener('webglcontextlost',dispose)

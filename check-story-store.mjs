@@ -60,13 +60,16 @@ const lit = (route) => play(initialState(), { type: 'accept' }, { type: 'chooseR
   // B neví o změně z A: jeho souběžný zápis se odmítne
   assert.equal(b.save(1, play(s0, { type: 'accept' })).status, 'conflict')
   assert.deepEqual(JSON.parse(shared.m.get(PREFIX + 1)), s1)
-  // po načtení B pokračuje z aktuálního stavu
-  const fresh = b.load(1).state
+  // B svůj postup neztratí, dokud nezvolí; po převzetí pokračuje z aktuálního stavu
+  assert.equal(b.load(1).status, 'conflict')
+  const fresh = b.resolve(1, 'stored').state
   assert.deepEqual(fresh, s1)
   assert.equal(b.save(1, play(fresh, { type: 'chooseRoute', route: 'flight' })).status, 'saved')
   // A má teď zastaralou revizi
   assert.equal(a.save(1, play(s1, { type: 'chooseRoute', route: 'raft' })).status, 'conflict')
-  assert.equal(a.load(1).state.route, 'flight')
+  const clash = a.load(1)
+  assert.equal(clash.status, 'conflict'); assert.equal(clash.state.route, 'raft'); assert.equal(clash.stored.route, 'flight')
+  assert.equal(a.resolve(1, 'stored').state.route, 'flight')
   // změna série v jiné kartě
   shared.fire(null, 'mishmash.play.v1', '{"batch":2,"events":[]}')
   assert.deepEqual(seen.at(-1), { type: 'series' })
@@ -144,6 +147,84 @@ for (const [raw, status] of [
   assert.equal(s.save(6, moved).status, 'protected'); assert.equal(shared.m.get(PREFIX + 6), raw)
   // úplný výmaz je výslovná volba rodiče a odstraní i tyto záznamy
   s.clearAll(); assert.equal(s.load(4).status, 'new')
+}
+
+// Plná kvóta při čitelném úložišti: neuložený postup se neztratí (review PR #31).
+for (const older of [null, 'raft']) {
+  const shared = fakeStorage(), A = shared.tab(), s = createStore(A)
+  let base = initialState()
+  if (older) { // starší uložená série: signál uložen, další postup ne
+    base = play(base, { type: 'accept' })
+    s.load(1); assert.equal(s.save(1, base).status, 'saved')
+  }
+  const before = shared.m.get(PREFIX + 1) ?? null
+  s.load(1)
+  A.storage.full = true
+  const moved = older ? play(base, { type: 'chooseRoute', route: older }) : play(base, { type: 'accept' })
+  assert.equal(s.save(1, moved).status, 'memory')
+  assert.equal(s.persistent, false)
+  for (let i = 0; i < 3; i++) { // opakovaný load
+    const r = s.load(1)
+    assert.equal(r.status, 'memory'); assert.deepEqual(r.state, moved); assert.equal(s.persistent, false)
+  }
+  assert.equal(shared.m.get(PREFIX + 1) ?? null, before)
+  // další tah během plné kvóty
+  const further = older ? play(moved, { type: 'startRun', runId: 'q1' }) : play(moved, { type: 'chooseRoute', route: 'flight' })
+  assert.equal(s.save(1, further).status, 'memory')
+  assert.deepEqual(s.load(1).state, further)
+  A.storage.full = false // návrat kvóty
+  assert.equal(s.load(1).status, 'memory')
+  assert.equal(s.save(1, further).status, 'saved'); assert.equal(s.persistent, true)
+  assert.deepEqual(createStore(shared.tab()).load(1).state, further)
+  assert.equal(s.load(1).status, 'stored')
+}
+
+// Neuložený postup a jiná karta: změna = konflikt s výslovnou volbou, výmaz = konec postupu.
+{
+  const shared = fakeStorage(), A = shared.tab(), B = shared.tab()
+  const a = createStore(A), b = createStore(B)
+  const s1 = play(initialState(), { type: 'accept' })
+  a.load(1); a.save(1, s1); b.load(1)
+  A.storage.full = true
+  const mine = play(s1, { type: 'chooseRoute', route: 'raft' })
+  assert.equal(a.save(1, mine).status, 'memory')
+  const theirs = play(s1, { type: 'chooseRoute', route: 'flight' })
+  assert.equal(b.save(1, theirs).status, 'saved')
+  A.storage.full = false
+  let r = a.load(1)
+  assert.equal(r.status, 'conflict'); assert.deepEqual(r.state, mine); assert.deepEqual(r.stored, theirs)
+  assert.equal(a.save(1, mine).status, 'conflict'); assert.equal(a.persistent, false)
+  assert.equal(a.load(1).status, 'conflict')
+  r = a.resolve(1, 'mine')
+  assert.equal(r.status, 'stored'); assert.equal(r.state.route, 'raft'); assert.ok(r.state.revision > theirs.revision)
+  assert.deepEqual(JSON.parse(shared.m.get(PREFIX + 1)), r.state); assert.equal(a.persistent, true)
+  // druhá možnost: převzít uložený stav
+  A.storage.full = true; a.save(1, play(r.state, { type: 'startRun', runId: 'x' })); A.storage.full = false
+  b.load(1); b.save(1, play(b.load(1).state, { type: 'switchRoute' }))
+  assert.equal(a.load(1).status, 'conflict')
+  r = a.resolve(1, 'stored')
+  assert.equal(r.status, 'stored'); assert.equal(r.state.phase, 'signal'); assert.equal(a.persistent, true)
+
+  // výmaz z jiné karty ruší neuložený postup prázdné i uložené série
+  A.storage.full = true
+  a.load(2); a.save(2, play(initialState(), { type: 'accept' }))  // prázdná série, žádný záznam
+  a.save(1, play(r.state, { type: 'chooseRoute', route: 'flight' }))
+  assert.equal(a.persistent, false)
+  shared.m.delete('mishmash.play.v1')
+  b.clearAll(); shared.fire(B.target, 'mishmash.play.v1', null) // metrics.erase() v kartě B
+  A.storage.full = false
+  assert.equal(a.load(1).status, 'new'); assert.equal(a.load(2).status, 'new'); assert.equal(a.persistent, true)
+  assert.equal(shared.m.size, 0)
+}
+
+// Neprovedený výmaz se ohlásí.
+{
+  const shared = fakeStorage(), A = shared.tab(), s = createStore(A)
+  A.storage.broken = true
+  assert.deepEqual(s.clearAll(), { cleared: false })
+  assert.deepEqual(createStore({ storage: null, target: null }).clearAll(), { cleared: true }) // není co mazat
+  const blocked = createStore({ storage: { get length() { throw new Error('SecurityError') } }, target: null })
+  assert.deepEqual(blocked.clearAll(), { cleared: false })
 }
 
 console.log('check-story-store: ok')

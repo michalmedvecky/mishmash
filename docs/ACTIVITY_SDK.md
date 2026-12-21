@@ -31,3 +31,15 @@ V první kapitole používej game flight nebo raft. Varianta lens-1 je identifik
 Kontrakt implementuje [games/story/activities/contract.js](../games/story/activities/contract.js) bez DOM a úložiště. validateRequest a validateResult vracejí `{ok, value}` se zmrazenou kopií, nebo `{ok:false, errors}` s kódy chyb. acceptResult(result, active, applied) navíc ověří runId a hru aktivního spuštění a odmítne už zpracované runId. Třetí argument může být pole, Set, nebo samotné runId či null, tedy přímo lastApplied ze stavu světa. advances volej jen na výsledek, který acceptResult přijal. Po přepnutí nebo návratu předej `active` jako null. advances(result) vrací true jen pro solved, bez ohledu na pomoc.
 
 Zprávy nesmějí mít jiné klíče než v příkladu. Tím se do výsledku nedostanou osobní údaje. Identifikátory mají 1–64 znaků z písmen, číslic, - a _. Obtížnost je plochý objekt s čísly, řetězci nebo pravdivostními hodnotami. Validátor nezapisuje do pilotních metrik. Ověření spustíš příkazem `node check-activity-contract.mjs`.
+
+## Adaptér Létající dílny (lens-1)
+
+Adaptér je v [games/story/activities/flight.js](../games/story/activities/flight.js) a obaluje stávající hru. Vykreslení 2D i volitelné 3D zůstává beze změny a o úspěchu rozhoduje stejné pravidlo průletu kruhy. Adaptér nezapisuje pilotní metriky ani sérii.
+
+- Varianta lens-1 odpovídá druhé úloze hry (protivítr, tři kruhy, dvě ověřená řešení). Jinou ověřenou úlohu lze zadat jako `difficulty.level` (1–15).
+- `startFlight({request, stage, controls, signal, onResult, applied})` ověří vstup, hru a variantu. Vrací `{ok:false, errors}`, pokud jde o duplicitní runId (`applied`, nebo už skončené v této stránce), jinou hru či neplatnou úroveň. Jinak vrací ovladač.
+- Po neúspěšném pokusu pošle `retry` (počet pokusů se sčítá). Po zdařeném `solved`. Konečný výsledek odejde právě jednou, další volání po něm nic nepošlou.
+- `hint()` nastaví pomoc `hint`. `together()` nastaví ověřené hodnoty, spustí let a skončí `solved` s pomocí `together`. `leave()` pošle `cancelled` bez jakéhokoli resetu. Selhání načtení hry pošle `unavailable`, aby hostitel nabídl náhradu.
+- Po zrušení `signal` adaptér nic neposílá a neměnící volání jsou bez účinku.
+- Hostitel musí kolem stage dát prvek `.game[data-game="flight"]`, jak to dělá index.html. Bez něj se 3D kamera nevytvoří a hra se hlásí jako nedostupná.
+- Ověření: `node check-flight-story.mjs` (čistá logika, bez DOM) a `node check-flight-story.cjs` (Playwright: řešení, neúspěch, rada, společné dokončení, odchod, odpojení a opakované otevření ve 3D i bez WebGL 2).

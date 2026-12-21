@@ -357,9 +357,11 @@ function stats() {
     if (confirm('Opravdu smazat všechny série a pokusy na tomto zařízení?')) {
       erase()
       forgetTreasures()
-      forgetStory()
+      const story = forgetStory()
       rememberIsland(null, null)
       stats()
+      if (!story.cleared)
+        alert('Příběhové série se nepodařilo smazat, úložiště prohlížeče není dostupné. Zkus to znovu nebo smaž data webu v nastavení prohlížeče.')
     }
   }
   $('#export').onclick = () => download({ version: 1, ...data }, 'mishmash-pokusy.json')

@@ -14,12 +14,13 @@ Fáze a přechody popisuje [kapitola](GAME_DESIGN.md). lens má hodnotu 0 nebo 1
 
 Nová série otevře nový domov. Úplné smazání odstraní všechny místní příběhové série i rozpracované akce. Jiná karta musí reagovat na změnu série či výmaz. Při blokaci úložiště pokračuj v paměti s upozorněním. Neznámou novější verzi ani poškozený záznam nepřepisuj automaticky.
 
-Trvalost řeší games/story/store.js (issue #5): `load(batch)` vrací `{state, status}`, `save(batch, state)` vrací `{saved, status}`, `clearAll()` a `watch(fn)`. Záznam je přímo stav reduceru. Stavy načtení: stored, new, memory (úložiště nedostupné), corrupt, newer. Stavy zápisu: saved, unchanged, memory, conflict, protected, invalid.
+Trvalost řeší games/story/store.js (issue #5): `load(batch)` vrací `{state, status, stored?}`, `save(batch, state)` vrací `{saved, status}`, dále `resolve(batch, 'mine'|'stored')`, `clearAll()` a `watch(fn)`. Záznam je přímo stav reduceru. Stavy načtení: stored, new, memory (neuložený postup), conflict, corrupt, newer. Stavy zápisu: saved, unchanged, memory, conflict, protected, invalid.
 
-- Zápis projde, jen když se uložená revize od posledního `load` nezměnila. Jiná karta, výmaz nebo zápis bez `load` vrátí conflict a nic nepřepíše. Volající pak znovu načte. Kontrola a zápis nejsou atomické napříč kartami, okno je však jen mezi `getItem` a `setItem`.
+- Zápis projde, jen když se uložená revize od posledního `load` nezměnila. Jiná karta, výmaz nebo zápis bez `load` vrátí conflict a nic nepřepíše.
+- Neuložený postup (výpadek, plná kvóta, konflikt) store drží a `load` ho vrací místo staršího uloženého stavu. Platí to, dokud se ho nepodaří zapsat, dokud ho volající nevyřeší přes `resolve`, nebo do úplného výmazu. Mezitím `isPersistent()` vrací false, aby rozhraní mohlo upozornit. Při conflict `load` přidá i `stored` pro rozhodnutí. Postup drží jen otevřená karta, po zavření karty se ztratí.
 - Poškozený nebo nekonzistentní záznam (např. home bez trasy) a vyšší verze se nepřepíší. Série pokračuje v paměti se stavem protected, dokud rodič nezvolí úplný výmaz. Ostatní série fungují dál.
-- Při výpadku úložiště nebo plné kvótě hra běží v paměti a `isPersistent()` vrátí false, aby rozhraní mohlo upozornit.
-- `watch` hlásí changed/removed pro sérii, cleared při `localStorage.clear()` a series při změně mishmash.play.v1. Tlačítko „Smazat všechny série“ volá i `clearAll()`. Test: `node check-story-store.mjs`.
+- `watch` hlásí changed/removed pro sérii, cleared při `localStorage.clear()` a series při změně mishmash.play.v1. Smazání záznamu nebo pilotu v jiné kartě je výmaz a zruší i neuložený postup.
+- Tlačítko „Smazat všechny série“ volá i `clearAll()` a při `{cleared: false}` rodiče upozorní. Kontrola revize a zápis nejsou atomické napříč kartami, okno je jen mezi `getItem` a `setItem`. Test: `node check-story-store.mjs`.
 
 ## Server od v0.4
 

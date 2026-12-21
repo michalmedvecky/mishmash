@@ -31,7 +31,7 @@ const games = ['flight','marble','echo','raft','wind','island','colors','bridge'
           const controls = document.querySelector('#controls')
           const desk = document.querySelector('.desk').getBoundingClientRect()
           const scale = controls.getBoundingClientRect().width / controls.offsetWidth
-          const bad = Array.from(document.querySelectorAll('header, .levels, #stage, #brief, #controls, .opts, button')).filter(e => {
+          const bad = Array.from(document.querySelectorAll('header, .levels, .supporter, #stage, #brief, #controls, .opts, button')).filter(e => {
             const r = e.getBoundingClientRect()
             if (!r.width) return false
             return r.x < -1 || r.y < -1 || r.right > innerWidth+1 || r.bottom > innerHeight+1 ||

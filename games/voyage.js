@@ -2,15 +2,11 @@ import * as T from '../demo/vendor/three.module.min.js'
 import { buildFox } from '../demo/fox.js'
 import { island, kit } from './scenery.js'
 import { ocean, swell } from './ocean.js'
+import { angles, ports, dock, side, crossing } from './sea-routes.js'
 import { sound } from './sound.js'
 
 const pi = Math.PI
 const clamp = (x, a, b) => Math.min(b,Math.max(a,x))
-const ports = [
-  [-9,-3.6],[-4.5,-4.3],[0,-3.45],[4.5,-4.35],[9,-3.6],
-  [9,4.1],[4.5,3.55],[0,4.25],[-4.5,3.5],[-9,4.15],
-]
-const dock = i => new T.Vector3(ports[i][0],0,ports[i][1]+(i<5?2.78:-2.78))
 let cache
 
 function create(sites) {
@@ -35,7 +31,8 @@ function create(sites) {
   const water=ocean(ports)
   scene.add(water)
   ports.forEach(([x,z],i)=>{
-    const land=island(sites[i].id,i,i<5?1:-1)
+    const land=island(sites[i].id,i,side(i))
+    land.rotation.y=angles[i]
     land.position.set(x,.39,z)
     scene.add(land)
   })
@@ -63,13 +60,13 @@ function create(sites) {
     scene.add(dot)
     trail.push(dot)
   }
-  return {renderer,scene,boat,pose,water,trail}
+  return {renderer,scene,boat,fox,pose,water,trail}
 }
 
 export function voyage(sea,sites,buttons,index,signal) {
   if(cache === undefined) cache=create(sites)
   if(!cache) return
-  const {renderer,scene,boat,pose,water,trail}=cache
+  const {renderer,scene,boat,fox,pose,water,trail}=cache
   const canvas=renderer.domElement
   const compass=document.createElement('div')
   compass.className='bearings'
@@ -85,7 +82,7 @@ export function voyage(sea,sites,buttons,index,signal) {
   const origin=new T.Vector3()
   const coords=ports.map(([x,z])=>new T.Vector3(x,.58,z))
   const projected=coords.map(()=>new T.Vector3())
-  let active=index
+  let active=index, landing
   function reset(){
     yaw=portrait?pi/2:0
     tilt=portrait?1.06:.93
@@ -107,7 +104,7 @@ export function voyage(sea,sites,buttons,index,signal) {
   function cameraUpdate(){
     const a=Math.abs(Math.cos(yaw)),b=Math.abs(Math.sin(yaw))
     const viewHeight=h-(h<415?32:44)
-    span=Math.max(4.7+18*a+8.8*b,((4.8+18*b+8.8*a)*Math.sin(tilt)+2.5*Math.cos(tilt))*w/viewHeight)/zoom
+    span=Math.max(4.5+19*a+11*b,((4.65+19*b+11*a)*Math.sin(tilt)+2.5*Math.cos(tilt))*w/viewHeight)/zoom
     camera.left=-span/2
     camera.right=span/2
     camera.top=span*viewHeight/w/2
@@ -118,7 +115,7 @@ export function voyage(sea,sites,buttons,index,signal) {
     camera.lookAt(focus)
     camera.updateMatrixWorld()
     const size=w/span
-    const compact=size<32
+    const compact=size<36
     const shown=[]
     // Project the HTML hit targets along with their islands, prioritising the selected label.
     for(const i of [active,...coords.keys()]){
@@ -135,6 +132,7 @@ export function voyage(sea,sites,buttons,index,signal) {
       el.style.height=clamp(size*3,40,h*.47)+'px'
       el.style.setProperty('--drop',offset+'px')
       el.classList.toggle('pin',compact || overlap)
+      el.classList.toggle('short-name',compact && !overlap && size>14)
       shown.push(i)
     }
     dirty=false
@@ -210,32 +208,66 @@ export function voyage(sea,sites,buttons,index,signal) {
   const observer=new ResizeObserver(resize)
   observer.observe(sea)
   resize()
+  boat.add(fox)
+  fox.position.set(.085,.15,0)
+  fox.rotation.set(0,0,0)
   boat.position.copy(dock(index))
   boat.rotation.y=-.7-yaw
-  function travel(dest,arrive){
+  function travel(dest,arrive,enter){
     active=dest
     const start=boat.position.clone(), end=dock(dest)
-    const length=start.distanceTo(end)
-    // All piers face into the central channel. Stay clear of land on the way.
-    const curve=new T.CatmullRomCurve3([start,new T.Vector3(start.x*.72+end.x*.28,0,start.z*.28),
-      new T.Vector3(start.x*.28+end.x*.72,0,end.z*.28),end])
-    const instant=reduced.matches || length<.1
+    start.y=0
+    const instant=reduced.matches || start.distanceTo(end)<.01
+    const curve=instant ? null : crossing(start,end)
     if(!instant) sound('sail')
-    ride={curve,arrive,begin:performance.now(),duration:instant?0:680+length*70}
+    ride={curve,arrive,enter,begin:performance.now(),duration:instant?0:Math.min(2400,500+curve.getLength()*72)}
     dirty=true
+  }
+  function disembark(now,arrive){
+    scene.attach(fox)
+    fox.rotation.set(0,angles[active]+side(active)*pi/2,0)
+    const bearing=angles[active]+(side(active)<0?pi:0)
+    const delta=Math.atan2(Math.sin(bearing-yaw),Math.cos(bearing-yaw))
+    landing={begin:now,arrive,start:fox.position.clone(),zoom,focus:focus.clone(),yaw,tilt,
+      turn:Math.sign(delta)*Math.max(0,Math.abs(delta)-1.04)}
+    sea.classList.add('landing')
+    sound('step')
+  }
+  function walk(now){
+    const u=clamp((now-landing.begin)/1100,0,1)
+    const v=Math.min(1,u*1.25)
+    const jetty=dock(active,1.96)
+    jetty.y=.34
+    const shore=dock(active,1.23)
+    shore.y=.40
+    if(v<.45) fox.position.lerpVectors(landing.start,jetty,v/.45)
+    else fox.position.lerpVectors(jetty,shore,(v-.45)/.55)
+    fox.position.y+=v<.45 ? .42*Math.sin(pi*v/.45) : .102*Math.abs(Math.sin(2*pi*(v-.45)/.55))
+    const smooth=u*u*(3-2*u)
+    yaw=landing.yaw+landing.turn*smooth
+    tilt=T.MathUtils.lerp(landing.tilt,.78,smooth)
+    zoom=T.MathUtils.lerp(landing.zoom,Math.max(landing.zoom,3.35),smooth)
+    focus.lerpVectors(landing.focus,shore,smooth)
+    dirty=true
+    if(u===1){
+      landing.arrive()
+      landing=null
+    }
   }
   function render(now){
     frame=requestAnimationFrame(render)
-    if(!dirty && !ride && (reduced.matches || now-last<1000/45)) return
+    if(!dirty && !ride && !landing && (reduced.matches || now-last<1000/45)) return
     last=now
     const t=reduced.matches?0:now/1000
     let progress=0
     if(ride){
       progress=ride.duration?clamp((now-ride.begin)/ride.duration,0,1):1
       const u=progress*progress*(3-2*progress)
-      const dir=ride.curve.getTangentAt(u)
-      boat.position.copy(ride.curve.getPointAt(u))
-      boat.rotation.y=Math.atan2(-dir.z,dir.x)
+      if(ride.curve){
+        const dir=ride.curve.getPointAt(Math.min(1,u+.025)).sub(ride.curve.getPointAt(Math.max(0,u-.025)))
+        boat.position.copy(ride.curve.getPointAt(u))
+        boat.rotation.y=Math.atan2(-dir.z,dir.x)
+      } else boat.position.copy(dock(active))
       if(zoom>1 || focus.lengthSq()){
         focus.copy(boat.position).lerp(coords[active],.56*u).multiplyScalar(clamp((zoom-1)*1.25,0,1))
         dirty=true
@@ -244,15 +276,18 @@ export function voyage(sea,sites,buttons,index,signal) {
         const ended=ride
         ride=null
         if(ended.duration) sound('arrive')
-        ended.arrive()
+        if(ended.enter && !reduced.matches) disembark(now,ended.arrive)
+        else ended.arrive()
       }
     }
+    if(landing) walk(now)
     if(dirty) cameraUpdate()
     const {x,z}=boat.position
     boat.position.y=.075+swell(x,z,t)
     boat.rotation.x=.043*Math.sin(t*2.7+x)
     boat.rotation.z=.034*Math.sin(t*1.9-z)
-    pose(t,false)
+    const stride=landing ? Math.sin((now-landing.begin)*.021)*.58 : 0
+    pose(t,false,{stride,raise:landing ? .4 : 0})
     trail.forEach((dot,i)=>{
       const f=(i+1)/trail.length
       dot.visible=!!ride && progress>f*.16

@@ -15,7 +15,7 @@ export function rememberIsland(batch, id) {
   } catch { /* The map also works without storage. */ }
 }
 
-export function world(root, games, levels, solved, batch, signal) {
+export function world(root, games, levels, solved, batch, signal, launch) {
   const sites = stops.map(([id, x, y]) => {
     const [, title, goal] = games.find(game => game[0] === id)
     const wins = levels.filter(n => solved.has(id + n)).length
@@ -77,6 +77,7 @@ export function world(root, games, levels, solved, batch, signal) {
     pawn.classList.toggle('behind', y > 490 && y < 686 && x > 1460)
     sea.scrollLeft = board.offsetWidth * x/width - sea.clientWidth/2
   }
+  let entering = false
   function select(index) {
     current = target = index
     const site = sites[index]
@@ -91,10 +92,16 @@ export function world(root, games, levels, solved, batch, signal) {
     get('.next').disabled = index === sites.length - 1
     board.classList.remove('moving')
     rememberIsland(batch, site.id)
+    if (entering && !signal.aborted) launch(site.id)
   }
   // Hop once per crossing. The longer eastern trail winds behind the garden.
-  function move(index) {
-    if (index < 0 || index >= sites.length) return
+  function move(index, enter = false) {
+    if (entering || index < 0 || index >= sites.length) return
+    entering = enter
+    if (enter) {
+      get('.destination strong').textContent = sites[index].title
+      get('.destination span').textContent = 'Mimo míří na ostrov'
+    }
     if (sail) {
       target = index
       depart.removeAttribute('href')
@@ -102,7 +109,7 @@ export function world(root, games, levels, solved, batch, signal) {
       depart.querySelector('span').textContent = 'Na cestě…'
       buttons[current].setAttribute('aria-current', false)
       get('.prev').disabled = get('.next').disabled = true
-      sail(index, () => select(index))
+      sail(index, () => select(index),enter)
       return
     }
     if (index === current || reduced.matches) {
@@ -141,7 +148,12 @@ export function world(root, games, levels, solved, batch, signal) {
     }
     step()
   }
-  buttons.forEach((b, i) => { b.onclick = () => move(i) })
+  buttons.forEach((b, i) => { b.onclick = e => move(i, !!e.target.closest('.sign,.tile') || e.detail === 0) })
+  depart.onclick = e => {
+    if (!depart.hasAttribute('href') || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    move(current,true)
+  }
   get('.prev').onclick = () => move(current-1)
   get('.next').onclick = () => move(current+1)
   const resize = new ResizeObserver(() => draw(position))

@@ -1,3 +1,5 @@
+import { fan } from './fan.js'
+import { tide } from './tide.js'
 import { initSound, ambience, sound } from './sound.js'
 import { world, rememberIsland } from './world.js'
 import { challenge } from './challenges.js'
@@ -74,7 +76,11 @@ for (const mode of ['cards', 'map']) {
 function home() {
   $('#map').setAttribute('aria-pressed', !cards)
   $('#cards').setAttribute('aria-pressed', cards)
-  if (!cards) return world(app, games, levels, completed(), activeBatch, controller.signal)
+  if (!cards) return world(app, games, levels, completed(), activeBatch, controller.signal, id => {
+    navigation = { hash: '#' + id, entry: 'home' }
+    location.hash = id
+  })
+  tide(controller.signal)
   const solved = completed()
   app.innerHTML = `<div class="intro"><h1>Vyber si výpravu</h1><p>${games.length} her · ${games.length * levels.length} výzev · V každé hře odemykáš úlohy postupně.</p></div><div class="grid"></div>`
   games.forEach(([id, title, sub], i) => {
@@ -101,6 +107,7 @@ function play(game, level, signal, entered, entry) {
   app.innerHTML = `<article class="game" data-game="${id}">
  <div class="line"><h1>${title}</h1>
  <div class="levels" role="group" aria-label="Úlohy">${levels.map((n) => `<a role="link" ${n === level + 1 ? 'aria-current="step"' : ''}><span>${n}</span>${lockIcon}</a>`).join('')}</div></div>
+ <div class="supporter" aria-hidden="true"><div class="mascot"></div><span>✦</span></div>
  <div id="brief"></div>
  <div class="scene"><div id="stage"></div></div>
  <div class="desk"><div id="controls"></div></div>
@@ -111,6 +118,12 @@ function play(game, level, signal, entered, entry) {
   const stage = $('#stage'),
     controls = $('#controls'),
     feedback = $('#feedback')
+  tide(signal)
+  const react = fan($('.mascot'), signal)
+  const supporter = $('.supporter')
+  controls.addEventListener('click', e => {
+    if (e.target.closest('.primary')) react('start')
+  }, {capture:true})
   const tips = [...document.querySelectorAll('.opts button')]
   const visit = beginVisit({
     game: id, level: level + 1, edition: 2, levelCount: levels.length,
@@ -197,6 +210,8 @@ function play(game, level, signal, entered, entry) {
   }
   function change(key, value) {
     if (signal.aborted) return
+    react('change')
+    supporter.classList.remove('cheer')
     if (changes.at(-1)?.key === key) changes.pop()
     changes.push({ key, value })
     guess(null)
@@ -220,6 +235,8 @@ function play(game, level, signal, entered, entry) {
       afterWin: previous?.success === true,
     }
     record(attempt)
+    react(success ? 'win' : 'miss')
+    supporter.classList.toggle('cheer', success)
     sound(success ? 'win' : 'miss')
     previous = attempt
     changes = []
@@ -384,6 +401,7 @@ function route(event) {
   ambience((atHome && !cards) || id === 'post')
   $('#view-mode').hidden = !atHome
   document.body.classList.toggle('exploring', atHome && !cards)
+  document.body.classList.toggle('choosing', atHome && cards)
   if (game) rememberIsland(batch, id)
   document.body.classList.toggle('playing', !!game)
   $('#game-title').textContent = game?.[1] ?? ''

@@ -1,0 +1,129 @@
+/* Timber, enamel and brass are shared by the voyage and each game. */
+:root {
+  --deck: repeating-linear-gradient(2deg,#ffdf841a 0 1px,transparent 2px 6px),
+    repeating-linear-gradient(180deg,#c7793d 0,#e29d52 4px,#cd8143 22px,#834329 23px,#ffbe6e 25px);
+  --navy:linear-gradient(145deg,#20546a,#103444 76%);
+  --brass:linear-gradient(#ffdf80,#ffac29);
+  --sea-glass:linear-gradient(#52dfcd,#148e8e);
+  background-image: none;
+}
+html:has(.playing,.choosing) {background:radial-gradient(ellipse at 60% 10%,#27c1ba,#065d7d 55%,#063459);}
+.playing,.choosing {isolation:isolate;}
+.tide {position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.76;}
+.playing header,.exploring header,.harbour {
+  background:var(--navy);
+  box-shadow:0 0 0 100vmax #12394b;
+}
+.harbour {box-shadow:0 -4px 12px #04334e99; border-top:3px solid #d39245;}
+.playing header {border-bottom:2px solid #db9d4f;}
+.playing #sound,.playing #fullscreen,.playing #nav,.exploring #sound,.exploring #fullscreen,.exploring #nav,.bearings button,.harbour button {
+  background:linear-gradient(#28677a,#144255); border-color:#83b8bd; box-shadow:inset 0 -3px #0e3448;
+}
+.game {position:relative;}
+.game .line {justify-content:center; gap:14px;}
+.game h1 {color:#fff7d9;text-shadow:0 2px #074260,0 2px 8px #063749;}
+.game .levels a,.game .levels button,.game .opts button,.game #clue summary {
+  border-radius:11px; background:var(--navy);color:#fff6dd;
+  border:1px solid #87bdb8; box-shadow:inset 0 -3px #05263566,0 2px 4px #06233940;
+}
+.game .levels a[aria-disabled=true] {background:#16425ae6;color:#c4e0e6;border-color:#76adc2;}
+.game .levels a.solved {background:var(--sea-glass);color:#073448;}
+.game .levels a[aria-current],.game .opts button[aria-pressed=true],.game #clue[open] summary,#controls button.primary,#feedback a,#depart {
+  background:var(--brass); color:#31240e; font-weight:850;
+  border-color:#ffed93; box-shadow:inset 0 1px 2px #fff3ae, inset 0 -3px #bc6719,0 2px 3px #4f281744;
+}
+.game .levels button:disabled {opacity:.67;}
+.game .opts {color:white;text-shadow:0 1px 3px #0d344a;}
+.game #clue summary {padding-inline:9px;color:#ffdd85;}
+.game #clue p {z-index:5;text-shadow:none;background:#fff2cf;}
+.game #brief,.game #feedback {
+  padding:7px 12px; border-radius:14px; background:#0b3149ed; color:white;
+  box-shadow: inset 0 0 0 1px #91e8e788,0 3px 6px #062d3e50;
+}
+.game #brief p {color:#f4fffe; margin:auto; text-align:center!important;}
+.game #brief strong {color:#ffe191;}
+.game #feedback {background:#60381a;color:#fff4d2;}
+.game #feedback.hit {background:#086357;}
+.game #stage {
+  border-radius:16px;
+  box-shadow:0 0 0 2px #ffcf74,0 0 0 4px #96552b,0 6px 12px #0624328f;
+}
+.game #controls {
+  background:var(--deck); color:#2e190e; border:1px solid #ffe4a0; border-radius:18px;
+  box-shadow:inset 0 -4px 0 #773821aa,inset 0 2px #fff5c075;
+}
+.game #controls :is(.illustrated-switch,.bridge-panel,.post-pad,.post-panel,.dial,.air-switch,.mix-switch,.water-valve,.pigment) {
+  background:var(--navy); border-color:#ebbb72; color:#f1fffe;
+  box-shadow:inset 0 0 0 2px #0c2e4099,0 2px 3px #48281488;
+}
+.game #controls :is(.post-pad,.switch-choices,.air-switch,.mix-switch,.bridge-bank) button:not([aria-pressed=true],[aria-checked=true],.selected) {
+  background:linear-gradient(#316b7a,#174756);color:#eefaf1;border-color:#70a7ac;
+  box-shadow:inset 0 -3px #0724328a;
+}
+.game #controls :is(.post-pad,.switch-choices,.air-switch,.mix-switch) button:is([aria-pressed=true],[aria-checked=true],.selected) {
+  background:var(--sea-glass); color:#092e3f; border-color:#b4ffed;
+}
+.game #controls :is([aria-checked=true],.selected) small {color:#092e3f;}
+.game #controls button.primary:hover,#depart:hover,.bearings button:hover {filter:brightness(1.09);}
+.game #controls > button:not(.primary),.game #controls [data-direction] {
+  background:var(--navy); color:#fff9e2;border-color:#80c8c0;
+}
+.game #controls [data-direction] {color:#9fffee;}
+.game .desk {padding:2px;}
+.supporter {
+  grid-area:line-start / line-start / brief-end / line-end;
+  pointer-events:none;position:relative;
+  width:var(--friend);justify-self:start;z-index:1;
+  max-height:calc(var(--friend)*1.13);align-self:center;height:100%;min-height:0;
+}
+.game {--friend:clamp(72px,9vw,114px);}
+.game :is(.line,#brief,#feedback) {margin-left:var(--friend);}
+.mascot {position:absolute;inset:-7% 0 7%;filter:drop-shadow(0 3px 2px #07253966);}
+.supporter::before {
+  content:""; position:absolute;bottom:2%;left:10%;width:82%;height:21%;border-radius:50%;
+  background:repeating-linear-gradient(90deg,#d58b43 0 18%,#80432a 18% 20%);
+  box-shadow:0 3px #753e20,0 5px 0 #9cffff77; border:1px solid #ffe3a2;
+}
+.supporter span {position:absolute;left:0;top:3%;font-size:20px;color:#ffdf60;text-shadow:1px 1px 2px #663102;opacity:0;}
+.supporter.cheer span {opacity:1;}
+@media (prefers-reduced-motion:no-preference) {
+  .supporter.cheer span {animation:bravo .83s ease-out 2;}
+  @keyframes bravo {0%{transform:translateY(25px) scale(.3)} 60%{transform:translateY(0) scale(1.35)} 100%{transform:scale(1)}}
+}
+.sailing.landing .stop,.sailing.landing .bearings {opacity:0;transition:opacity .2s;}
+.sailing .stop .sign {background:var(--navy);border:1px solid #f8d78e;cursor:pointer;}
+.sailing .stop[aria-current=true] .sign {background:var(--brass);}
+@media (max-width:740px),(max-height:740px) {
+  .game {--friend:clamp(48px,15vw,72px);}
+  .game #brief,.game #feedback {padding:4px 7px;}
+  .game .levels a,.game .levels button {width:clamp(28px,8.9vw,37px);}
+  .game .line {gap:4px;}
+  .game .levels {gap:3px;}
+}
+@media (orientation:landscape) and (max-width:760px) {
+  .game {--friend:46px;}
+  .game .levels a,.game .levels button {width:clamp(24px,4.6vw,33px);}
+  .game .levels {gap:2px;}
+}
+@media (min-width:1050px) and (min-height:630px) and (max-height:850px) {
+  .game {--friend:102px;}
+  .game .line {flex-wrap:nowrap;gap:6px;}
+  .game .levels {gap:4px;}
+  .game .levels a,.game .levels button {width:33px;}
+  .game h1 {font-size:21px;}
+}
+.sailing .stop.short-name .tile {display:none;}
+.sailing .stop.short-name .sign {
+  display:block; font-size:clamp(10px,2.8cqw,12px);max-width:clamp(74px,24cqw,112px);
+  white-space:normal;line-height:1.04;padding:4px 6px;border-radius:10px;
+}
+.sailing .stop.short-name small {display:none;}
+.game #controls .water-valve {color:#ffd069;}
+.game #controls .water-valve[aria-pressed=true] {
+  background:linear-gradient(#117971,#165960);border-color:#57ffdc;color:#91ffe8;
+}
+.game #controls .dial {color:#66ebda;}
+.game #controls .dial:nth-child(even),.game #controls .dial[data-dial=marble-height] {color:#ffc557;}
+
+.choosing :is(.intro h1,.intro p,.fine) {color:#fff8df;text-shadow:0 2px 4px #062d3e;}
+.choosing .card {box-shadow:0 0 0 2px #f6cf81,0 6px 12px #0624328f;}

@@ -182,7 +182,7 @@ export function buildFox(T, root, miniature = false) {
     () => V(-1, 0.08, 0.23),
     (p) => (p.x < -1.11 + 0.12 * Math.sin(p.y * 47) ? 0xffe7b5 : 0x0a8c91),
   )
-  const legs = []
+  const legs = [], arms = []
   for (const s of [-1, 1]) {
     const leg = group(root, -0.03, 0.69, s * 0.175)
     legs.push(leg)
@@ -204,24 +204,27 @@ export function buildFox(T, root, miniature = false) {
     oval(leg, fur, 0.052, -0.584, 0, 0.177, 0.104, 0.119)
     for (let j = -1; j <= 1; j++)
       oval(leg, cream, 0.166 - 0.016 * Math.abs(j), -0.609, j * 0.063, 0.081, 0.072, 0.052)
-    const arm = sweep(root, fur, [
+    const shoulder = group(root, 0.045, 1.27, s * 0.26)
+    arms.push(shoulder)
+    const sleeve = group(shoulder, -0.045, -1.27, -s * 0.26)
+    const arm = sweep(sleeve, fur, [
       [0.045, 1.27, s * 0.26, 0.08],
       [0.084, 1.15, s * 0.35, 0.129],
       [0.05, 0.94, s * 0.407, 0.093],
       [0.186, 0.778, s * 0.413, 0.09],
     ])
     coat(
-      root,
+      sleeve,
       arm,
       1400,
       0.047,
       () => V(-0.2, -1, 0),
       () => 0x0a8888,
     )
-    oval(root, cream, 0.205, 0.74, s * 0.414, 0.106, 0.133, 0.094)
+    oval(sleeve, cream, 0.205, 0.74, s * 0.414, 0.106, 0.133, 0.094)
     for (let i = 0; i < 2; i++)
       oval(
-        root,
+        sleeve,
         leather,
         0.158 + i * 0.022,
         0.822 + i * 0.031,
@@ -230,7 +233,7 @@ export function buildFox(T, root, miniature = false) {
         0.045,
         0.112,
       ).rotation.z = 0.51
-    oval(root, brass, 0.163, 0.847, s * 0.524, 0.028, 0.028, 0.014)
+    oval(sleeve, brass, 0.163, 0.847, s * 0.524, 0.028, 0.028, 0.014)
     const ear = group(head, -0.095, 0.229, s * 0.32)
     ear.rotation.x = s * 0.51
     ear.rotation.z = 0.28
@@ -370,13 +373,15 @@ export function buildFox(T, root, miniature = false) {
     m.side = T.DoubleSide
     return put(scarf, geo, m)
   })
-  return (t, flying) => {
+  return (t, flying, { tilt = 0, raise = 0, wave = 0, stride = 0 } = {}) => {
     head.rotation.y = 0.13 * Math.sin(t * 1.24)
-    head.rotation.z = 0.036 * Math.sin(t * 1.8)
+    head.rotation.z = 0.036 * Math.sin(t * 1.8) + tilt
     head.position.y = 1.825 + 0.014 * Math.sin(2.4 * t)
     tail.rotation.y = 0.27 + 0.14 * Math.sin(t * 2.6)
     tail.rotation.z = 0.062 * Math.cos(t * 2)
-    legs.forEach((l, i) => (l.rotation.z = flying ? -0.62 + 0.14 * Math.sin(t * 6 + i * 3) : 0))
+    legs.forEach((l, i) => (l.rotation.z = flying ? -0.62 + 0.14 * Math.sin(t * 6 + i * 3) : (i ? stride : -stride)))
+    arms[0].rotation.z = raise
+    arms[1].rotation.z = raise + wave
     ribbons.forEach((mesh, i) => {
       const p = mesh.geometry.attributes.position
       for (let j = 0; j < p.count; j++) {

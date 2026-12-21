@@ -6,9 +6,11 @@ V kořeni projektu spusť `python3 -m http.server 8197 --bind 127.0.0.1` a otev�
 
 ## Plavba mezi ostrovy
 
-Klepnutím na ostrov pošleš Mima na voru k jeho molu. Tlačítko **Hrát** otevře první nesplněnou úlohu. Šipkami můžeš vybrat sousední ostrov. Po návratu i obnovení stránky zůstane Mimo na posledním ostrově v dané kartě prohlížeče a sérii. Volba **Karty** otevře původní nabídku. Samotné přesuny po mapě se do měření zájmu o hry nezapočítávají.
+Klepni na **název hry** na ostrově. Mimo k němu dopluje, vystoupí přes molo a rovnou otevře první nesplněnou úlohu. Klepnutím na samotný ostrov si ho můžeš nejprve prohlédnout. Pak spustíš hru tlačítkem **Hrát**. Při zapnutém omezení pohybu se cesta přeskočí. Šipkami můžeš vybrat sousední ostrov. Po návratu i obnovení stránky zůstane Mimo na posledním ostrově v dané kartě prohlížeče a sérii. Volba **Karty** otevře původní nabídku. Samotné přesuny po mapě se do měření zájmu o hry nezapočítávají.
 
 Tahem do stran otáčíš kamerou, tahem nahoru a dolů měníš sklon. Kolečkem nebo dvěma prsty měníš přiblížení. Dvěma prsty či pravým tlačítkem posuneš výhled. Tlačítko ⌖ obnoví celou mapu. Pošťák má pevnou kameru, aby směr šipek vždy odpovídal pohybu. Pro 3D je potřeba WebGL 2. Bez něj se načte ilustrovaná mapa a původní plán Pošťáka.
+
+Ve všech hrách Mimo sleduje pokusy zleva. Při změně nastavení zpozorní, po chybě povzbudí mávnutím a výhru oslaví. Sám řešení neprozrazuje. Radu si dítě může otevřít tlačítkem **Nápověda**. Voda za herní plochou se pohybuje pomaleji než na mapě.
 
 Zvukové efekty a šum moře se spouštějí po první interakci. Vypneš je reproduktorem nahoře. Volba zůstává uložená v prohlížeči. Tóny v Ozvěně se i potom dají přehrát na vyžádání.
 
@@ -24,7 +26,7 @@ Každá hra má patnáct úrovní. Po prvních šesti přibývají ve třech kro
 
 Při běžícím serveru spusť `node check-games.cjs`. Vyžaduje Playwright a jeho Chromium, pro systémový Chrome nastav `CHROME_CHANNEL=chrome`. Volitelný první argument určuje URL rozcestníku. Test se spouští v čistém profilu a kontroluje všech 150 úloh, porovnání pokusů, oddělení sérií, export a smazání zkušebních výsledků.
 
-Test `node check-world.cjs` kontroluje dotykové cestování po mapě, návrat ze hry, přepínání zobrazení a režim omezeného pohybu.
+`node check-routes.mjs` prověří všech 90 tras mezi moly. Test `node check-world.cjs` kontroluje dotykové cestování po mapě, návrat ze hry, přepínání zobrazení a režim omezeného pohybu.
 
 Test `node check-colors.cjs` ve stejném prostředí kontroluje všech patnáct úrovní Míchačky. Po úspěchu porovnává přímo pixely vzoru a směsi, v posledních třech úlohách u obou dvojic. V prvních šesti prověřuje i záměnu jedné kapky.
 

@@ -25,3 +25,9 @@ Návrh pro nové adaptéry. Stávající hry si ponechají své vykreslení a ro
 - Pro novou hru dolož nejméně jedno řešení každé varianty, příklad neúspěchu, zrušení, nápovědu a test odpojení. Nepřenášej do výsledku osobní údaje.
 
 V první kapitole používej game flight nebo raft. Varianta lens-1 je identifikátor příběhové úlohy, ne pořadové číslo pilotní úrovně. Každý adaptér ji mapuje na vlastní ověřené zadání.
+
+## Validátor v1
+
+Kontrakt implementuje [games/story/activities/contract.js](../games/story/activities/contract.js) bez DOM a úložiště. validateRequest a validateResult vracejí `{ok, value}` se zmrazenou kopií, nebo `{ok:false, errors}` s kódy chyb. acceptResult(result, active, applied) navíc ověří runId a hru aktivního spuštění a odmítne už zpracované runId. Po přepnutí nebo návratu předej `active` jako null. advances(result) vrací true jen pro solved, bez ohledu na pomoc.
+
+Zprávy nesmějí mít jiné klíče než v příkladu. Tím se do výsledku nedostanou osobní údaje. Identifikátory mají 1–64 znaků z písmen, číslic, - a _. Obtížnost je plochý objekt s čísly, řetězci nebo pravdivostními hodnotami. Validátor nezapisuje do pilotních metrik. Ověření spustíš příkazem `node check-activity-contract.mjs`.

@@ -28,6 +28,6 @@ V první kapitole používej game flight nebo raft. Varianta lens-1 je identifik
 
 ## Validátor v1
 
-Kontrakt implementuje [games/story/activities/contract.js](../games/story/activities/contract.js) bez DOM a úložiště. validateRequest a validateResult vracejí `{ok, value}` se zmrazenou kopií, nebo `{ok:false, errors}` s kódy chyb. acceptResult(result, active, applied) navíc ověří runId a hru aktivního spuštění a odmítne už zpracované runId. Po přepnutí nebo návratu předej `active` jako null. advances(result) vrací true jen pro solved, bez ohledu na pomoc.
+Kontrakt implementuje [games/story/activities/contract.js](../games/story/activities/contract.js) bez DOM a úložiště. validateRequest a validateResult vracejí `{ok, value}` se zmrazenou kopií, nebo `{ok:false, errors}` s kódy chyb. acceptResult(result, active, applied) navíc ověří runId a hru aktivního spuštění a odmítne už zpracované runId. Třetí argument může být pole, Set, nebo samotné runId či null, tedy přímo lastApplied ze stavu světa. advances volej jen na výsledek, který acceptResult přijal. Po přepnutí nebo návratu předej `active` jako null. advances(result) vrací true jen pro solved, bez ohledu na pomoc.
 
 Zprávy nesmějí mít jiné klíče než v příkladu. Tím se do výsledku nedostanou osobní údaje. Identifikátory mají 1–64 znaků z písmen, číslic, - a _. Obtížnost je plochý objekt s čísly, řetězci nebo pravdivostními hodnotami. Validátor nezapisuje do pilotních metrik. Ověření spustíš příkazem `node check-activity-contract.mjs`.

@@ -65,6 +65,11 @@ assert.deepEqual(errors(acceptResult(result(), null)), ['no-active-run'])
 assert.deepEqual(errors(acceptResult(result(), active, ['r17'])), ['duplicate'])
 assert.deepEqual(errors(acceptResult(result(), active, new Set(['r17']))), ['duplicate'])
 assert.ok(acceptResult(result(), active, ['r16']).ok)
+// lastApplied of the story state is a single runId or null; a string must not be split into characters.
+assert.deepEqual(errors(acceptResult(result(), active, 'r17')), ['duplicate'])
+assert.ok(acceptResult(result(), active, 'r1').ok)
+assert.ok(acceptResult(result(), active, '7').ok)
+assert.ok(acceptResult(result(), active, null).ok)
 // A malformed result is refused before ownership is looked at.
 assert.deepEqual(errors(acceptResult(result({ version: 2, runId: 'r16' }), active)), ['version'])
 // The input object is not changed and later edits do not reach the accepted value.

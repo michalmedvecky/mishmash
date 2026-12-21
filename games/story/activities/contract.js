@@ -65,13 +65,15 @@ export function validateResult(result) {
 /**
  * Accepts a result only for the active run and its route (game).
  * active: the validated request of the running activity, or null after a switch or return.
- * applied: runIds already applied to the world, to refuse duplicates.
+ * applied: runIds already applied to the world, to refuse duplicates. Accepts an array,
+ * a Set, or a single runId string or null, such as lastApplied of the story state.
  */
 export function acceptResult(result, active, applied = []) {
   const checked = validateResult(result)
   if (!checked.ok) return checked
   const errors = []
-  const done = applied instanceof Set ? applied : new Set(applied ?? [])
+  const done = applied instanceof Set ? applied
+    : new Set(typeof applied === 'string' ? [applied] : applied ?? [])
   if (!active) errors.push('no-active-run')
   else {
     if (checked.value.runId !== active.runId) errors.push('run-mismatch')

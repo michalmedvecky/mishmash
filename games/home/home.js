@@ -139,8 +139,12 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
       const row = el('p', 'hm-result')
       row.dataset.result = extra.result
       row.innerHTML = icon(result.icon, 20)
-      row.append(document.createTextNode(t(result.text)))
+      const speaker = t(chapter.characters.pip.name) + ': '
+      const words = el('span')
+      words.append(el('b', '', speaker), document.createTextNode(t(result.text)))
+      row.append(words)
       talk.append(row)
+      say(speaker + t(result.text))
       if (extra.result === 'retry' && route) talk.append(el('p', 'hm-note', t(route.retry)))
       if (extra.result === 'solved' && current.assisted) talk.append(el('p', '', t(chapter.help.together.done)))
     }

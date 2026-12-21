@@ -47,10 +47,10 @@ Ptej se v tomto pořadí. Neopravuj, neveď. Zapiš odpověď vlastními slovy d
 
 ## Záznamový arch (jeden řádek na dítě)
 
-| Kód | Zařízení | Mapa 3D / ilustrovaná | Domov otevřen samo (ano/ne) | Cesta | Změna cesty | Pomoc (žádná / nápověda / spolu) | Odchod během aktivity | Přerušení a návrat | Pochopilo cíl (Pip, čočka, maják: 0–3) | Po kapitole | Poznámka bez jmen |
-|---|---|---|---|---|---|---|---|---|---|---|---|
+| Kód | Zařízení | Mapa 3D / ilustrovaná | Domov otevřen samo (ano/ne) | Cesta | Změna cesty | Pomoc (žádná / nápověda / spolu) | Odchod během aktivity | Přerušení a návrat | Pochopilo cíl (Pip, čočka, maják: 0–3) | Spojilo čočku se záchranou Pipa (ano/ne) | Po kapitole | Poznámka bez jmen |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
-Pochopení cíle počítáme jako počet správně jmenovaných prvků z otázek 1 a 2: Pip, čočka a maják.
+Pochopení cíle počítáme jako počet správně jmenovaných prvků z otázek 1 a 2: Pip, čočka a maják. Před druhou otázkou samostatně zaznamenej, zda dítě v první odpovědi spojilo převoz čočky s rozsvícením majáku, aby Pip našel cestu.
 
 ## Vyhodnocení
 

@@ -263,7 +263,7 @@ dialog::backdrop {background: #10263788;}
 .game.beacon-activity h1 {display:block; color:#182f42; text-shadow:none;}
 .beacon-activity .desk {overflow:visible; grid-template-rows:auto;}
 .beacon-activity #brief p {margin:0 0 4px;}
-.beacon-feedback:empty {display:none;}
+.beacon-feedback p:empty {display:none;}
 .beacon-options, .beacon-activity .story-help {
   display:flex; flex-wrap:wrap; justify-content:center; gap:7px; align-items:center;
 }

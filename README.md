@@ -16,7 +16,7 @@ Tahem do stran otáčíš kamerou, tahem nahoru a dolů měníš sklon. Kolečke
 
 ## Domov u majáku
 
-Z mapy nebo Karet otevři **Domov**. V kapitole **Tři záblesky** odpověz Pipovi, zvol průlet Létající dílnou nebo převoz čočky na voru a rozsvěť maják. Kdykoli se můžeš vrátit na mapu. Příběh si v každé sérii pamatuje vlastní stav domova. Příběhové pokusy se nepočítají do statistik her.
+Na mapě i v Kartách otevři **Pip volá!** nebo **Domov**. V kapitole **Tři záblesky** převez čočku letadlem nebo vorem a zasaď ji do majáku. Když zvolíš **Spolu**, Pip připraví řešení a ty spustíš let nebo plavbu, až budeš chtít. Kdykoli se můžeš vrátit na mapu. Příběh si v každé sérii pamatuje vlastní stav domova. Příběhové pokusy se nepočítají do statistik her.
 
 ## Kamera ve hrách
 
@@ -46,7 +46,7 @@ Při běžícím serveru spusť `node check-games.cjs`. Vyžaduje Playwright a j
 
 `node check-beacon.mjs` ověří tok první kapitoly se skutečným úložištěm nad náhradou localStorage v Node. Při běžícím serveru `node check-beacon.cjs` prověří stejnou kapitolu přes dotyk v mobilní a tabletové emulaci, včetně Karet, plavby, pokladu, exportu a reakce druhé karty na změnu série a výmaz.
 
-Při běžícím serveru `node check-story.cjs` doplní kapitolu o obnovení stránky a odchod v každé fázi, samostatné vyřešení obou cest (vor ve 2D na mobilu, let ve 3D na tabletu) a průchod se starou sérií bez označení vydání. Sdílí pomocné funkce s `check-beacon.cjs`, s argumentem `--vse` spustí i jeho kontroly. Anonymní scénář pilotu je v [pilot/KAPITOLA-1.md](pilot/KAPITOLA-1.md).
+Při běžícím serveru `node check-story.cjs` prověří odchod a obnovení v každé fázi, samostatné vyřešení obou cest a průchod se starou sérií bez označení vydání. Na mobilu i tabletu s omezeným pohybem ověří signál, čočku a ovládání po volbě **Spolu** v obou trasách ve 3D i bez WebGL 2. S argumentem `--vse` spustí i kontroly `check-beacon.cjs`. Anonymní scénář pilotu je v [pilot/KAPITOLA-1.md](pilot/KAPITOLA-1.md).
 
 `node check-content.mjs` ověří texty první kapitoly bez serveru. `node check-routes.mjs` prověří všech 90 tras mezi moly. Test `node check-world.cjs` kontroluje dotykové cestování po mapě, návrat ze hry, přepínání zobrazení a režim omezeného pohybu.
 

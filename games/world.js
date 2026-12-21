@@ -16,8 +16,13 @@ export function rememberIsland(batch, id) {
   } catch { /* The map also works without storage. */ }
 }
 
+export function beaconLinkLabel(phase) {
+  if (phase === 'sleeping') return `${icon('amulet')}<span>Pip volá! <small>Signál počká.</small></span>`
+  return `${icon('lighthouse')}<span>Domov · ${phase === 'home' ? 'Maják svítí' : 'Tři záblesky'}</span>`
+}
+
 export function beaconLink() {
-  return `<a class="beacon-link" href="#beacon">${icon('lighthouse')}<span>Domov · Tři záblesky</span></a>`
+  return `<a class="beacon-link" href="#beacon">${beaconLinkLabel('sleeping')}</a>`
 }
 
 export function world(root, games, levels, solved, batch, signal, launch) {

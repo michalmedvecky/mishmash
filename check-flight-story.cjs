@@ -46,6 +46,7 @@ async function scenario(browser, port, webgl) {
   // Failure: the default settings miss. It reports a retry and the series is untouched.
   assert.equal(await p.evaluate(() => begin('b-' + Math.random().toString(36).slice(2))), 'ok')
   assert.equal(await hasCanvas() > 0, webgl, tag + ' canvas')
+  await p.locator('#plane .lens-icon').waitFor({ state: 'attached' })
   await set(p, 'angle', 1); await set(p, 'power', 1)
   await fly(p)
   let results = await p.evaluate(() => run.results)
@@ -64,7 +65,10 @@ async function scenario(browser, port, webgl) {
   // Advice and a together finish.
   await p.evaluate(() => begin('t-' + Math.random().toString(36).slice(2)))
   await p.evaluate(() => { run.a.hint(); run.a.together() })
-  await p.waitForFunction(() => run.results.length && !document.querySelector('#controls .primary:disabled'), null, { timeout: 15000 })
+  assert.deepEqual(await p.evaluate(() => run.results), [])
+  assert.equal(await p.locator('input[name=angle]').inputValue(), String(s.angle))
+  assert.equal(await p.locator('input[name=power]').inputValue(), String(s.power))
+  await fly(p)
   results = await p.evaluate(() => run.results)
   assert.deepEqual([results.at(-1).status, results.at(-1).help, results.at(-1).attempts], ['solved', 'together', 1], tag + ' together')
   // Leave after a failed try: cancelled, then nothing more, even from a late finish.

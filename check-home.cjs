@@ -81,7 +81,7 @@ const leaveIntent = { sleeping: 'postpone' }
     await page.keyboard.press('Escape')
     assert.equal((await last()).intent, 'leave', 'Escape odejde')
     await page.goto(`${base}#phase=route&route=raft&result=retry&interrupted=1`); await page.reload()
-    assert.match(await page.locator('.hm-panel').innerText(), /Vor se naklonil/, 'ukáže odchylku, ne tresty')
+    assert.match(await page.locator('.hm-panel').innerText(), /Vor s čočkou nevyplul/, 'ukáže Pipovu reakci na výsledek')
     assert.match(await page.locator('.hm-panel').innerText(), /nedoběhla/)
     await page.locator('.hm-choice', { hasText: 'Zeptat se Pipa' }).tap()
     assert.ok(await page.locator('.hm-help-together').count())

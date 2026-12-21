@@ -1,4 +1,5 @@
 import { flightScene } from './flight-scene.js'
+import { lensIcon } from './home/icons.js'
 
 // Fixed-speed glider in normalized horizontal distance. A steeper launch lifts
 // the first half of the arc, extra thrust prolongs the glide against the wind.
@@ -102,7 +103,7 @@ function flightIllustration(route, state) {
   </g>` : ''}`
 }
 
-export function mount({ stage, controls, level, change, finish, busy, signal }) {
+export function mount({ stage, controls, level, change, finish, busy, signal, storyLens = false }) {
   const isAdvanced = level >= routes.length
   const route = isAdvanced ? advanced[level - routes.length] : routes[level]
   const { gates, wind, radius, gust, cargo, alternate } = route
@@ -121,7 +122,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
     const h = 14 + ((i * 47) % 44)
     return `<path transform="translate(${i * 13} ${288 + 25 * Math.sin(i / 9)})" d="M-11 0L-5 -14H-9L0 -${h}L10 -12H6L12 0Z"/>`
   }).join('')
-  stage.innerHTML = `<svg viewBox="0 0 720 330" role="img" aria-label="Letová dráha přes horské průsmyky">
+  stage.innerHTML = `<svg viewBox="0 0 720 330" role="img" aria-label="Letová dráha přes horské průsmyky${storyLens ? ', letadlo veze čočku' : ''}">
  <defs>
  <linearGradient id="sky" x2="0%" y2="100%"><stop stop-color="#146b89"/><stop offset=".68" stop-color="#96d7ce"/><stop offset="1" stop-color="#ffe8b7"/></linearGradient>
  <radialGradient id="sun-haze"><stop stop-color="#fff5c3" stop-opacity=".85"/><stop offset="1" stop-color="#fff5c3" stop-opacity="0"/></radialGradient>
@@ -154,7 +155,8 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
  <path fill="#93e1e3" d="M-11 -7L0 -20H13L20 -10Z"/>
  <path fill="#ffb629" d="M-6 2L-32 19L-15 20L13 5Z"/>
  ${gust ? '<path data-flaps d="M-30 2h13v6h-13z" fill="#58edce"/>' : ''}
- <path d="M39 -17V18" stroke-width="4"/></g>
+ <path d="M39 -17V18" stroke-width="4"/>
+ ${storyLens ? lensIcon(29, -9, -4) : ''}</g>
  </svg>`
   if (isAdvanced) controls.classList.add('air-controls')
   controls.innerHTML = `<p>${brief}</p>
@@ -169,7 +171,8 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
   const secondTrace = stage.querySelector('[data-second-trace]')
   const packageIcon = stage.querySelector('[data-package]')
   const dropTrace = stage.querySelector('[data-drop-trace]')
-  const world = flightScene(stage, signal, route, x, dropSites, title, globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'))
+  const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+  const world = flightScene(stage, signal, route, x, dropSites, title, reduced, storyLens)
   function place(u, y) {
     const angle = (Math.atan2(y(u + 0.001) - y(u), 0.605) * 180) / Math.PI
     world?.plane(u, y(u), angle * .64)
@@ -227,9 +230,10 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
       const { y, diffs, miss, release, dropX, delivered } = runs[index]
       const path = index ? secondTrace : trace
       const start = performance.now()
+      const end = Math.max(1, cargo ? release + (dropX - x(release)) / 230 : 1)
       const draw = (t) => {
         if (signal.aborted) return
-        const elapsed = Math.max(0, (t - start) / duration)
+        const elapsed = storyLens && reduced?.matches ? end : Math.max(0, (t - start) / duration)
         const u = Math.min(1, elapsed)
         place(u, y)
         if (cargo) {
@@ -255,7 +259,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
             rings[i].setAttribute('stroke', gateReached[i] ? '#6fffbc' : '#ff623f')
           }
         })
-        if (elapsed < Math.max(1, cargo ? release + (dropX - x(release)) / 230 : 1)) return requestAnimationFrame(draw)
+        if (elapsed < end) return requestAnimationFrame(draw)
         const points = Array.from({ length: 101 }, (_, i) => [x(i / 100), y(i / 100)])
         world?.trace(index, points)
         world?.status(index, miss < 0 && delivered)
@@ -291,7 +295,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
     fly(0)
   }
   controls.querySelector('.primary').addEventListener('click', launch, { signal })
-  // Handle for the story adapter: sets the controls like a player would, or launches the flight.
+  // The story adapter sets the controls like a player would.
   return {
     launch,
     preset(values) {

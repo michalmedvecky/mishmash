@@ -50,15 +50,30 @@ export function diorama(stage, signal, { width = 12, angle = 20, centerY = 0, ba
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.fillText(text,image.width/2,54)
-      const map = new T.CanvasTexture(image)
-      map.colorSpace = T.SRGBColorSpace
-      map.minFilter = T.LinearFilter
-      map.generateMipmaps = false
-      textures.set(key,map)
+      cacheTexture(key, image)
     }
-    const map=textures.get(key)
+    const marker = sprite(textures.get(key),x,y,z,size)
+    marker.layers.set(1)
+    return marker
+  }
+  function cacheTexture(key,image) {
+    const map = new T.CanvasTexture(image)
+    map.colorSpace = T.SRGBColorSpace
+    map.minFilter = T.LinearFilter
+    map.generateMipmaps = false
+    textures.set(key,map)
+  }
+  function glyph(draw,x,y,z,size) {
+    if (!textures.has(draw)) {
+      const image = document.createElement('canvas')
+      image.width = image.height = 96
+      draw(image.getContext('2d'))
+      cacheTexture(draw,image)
+    }
+    return sprite(textures.get(draw),x,y,z,size)
+  }
+  function sprite(map,x,y,z,size) {
     const sprite=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false}))
-    sprite.layers.set(1)
     sprite.renderOrder=10
     sprite.position.set(x,y,z)
     sprite.scale.set(size*map.image.width/map.image.height,size,1)
@@ -82,7 +97,7 @@ export function diorama(stage, signal, { width = 12, angle = 20, centerY = 0, ba
     textures.clear()
   }
   // Static activities such as mixing colours need a frame only on input or resize.
-  const view={scene,camera,canvas,label,dispose,frame:null,invalidate}
+  const view={scene,camera,canvas,label,glyph,dispose,frame:null,invalidate}
   function invalidate(){
     if(!disposed && !request) request=requestAnimationFrame(render)
   }

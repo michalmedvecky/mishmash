@@ -1,7 +1,8 @@
 import { diorama } from './diorama.js'
 import { T, kit, mesh, pine, horizon, rockIsland, stream } from './air-scene.js'
+import { drawLens } from './home/icons.js'
 
-export function flightScene(stage, signal, route, x, dropSites, title, reduced) {
+export function flightScene(stage, signal, route, x, dropSites, title, reduced, storyLens) {
   const view = diorama(stage,signal,{ width:720, angle:7, centerY:0, background:0x84bfd3 })
   if (!view) return null
   const { scene, label } = view
@@ -94,6 +95,7 @@ export function flightScene(stage, signal, route, x, dropSites, title, reduced) 
   k.box(0xe18746,-38,9,0,13,14,3,0,0,.29)
   k.cyl(0x3f5360,40,0,0,5,5,8,9,0,0,Math.PI/2)
   plane.add(k.bake())
+  if (storyLens) plane.add(view.glyph(drawLens, 6, -8, 24, 30))
   const propeller=kit()
   propeller.box(0x613e37,0,0,0,2.4,39,5)
   propeller.box(0xe8c982,0,16,0,2.5,6,5)

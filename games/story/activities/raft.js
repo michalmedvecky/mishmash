@@ -95,7 +95,7 @@ export async function mountRaftLens({ stage, controls, request, onResult, signal
 
   try {
     mount({
-      stage, controls, level: PILOT_LEVEL, signal: guard, busy,
+      stage, controls, level: PILOT_LEVEL, signal: guard, busy, storyLens: true,
       change: () => {},
       finish: (success, why) => { if (!finished && !guard.aborted) text(why); finish(success) },
     })
@@ -115,6 +115,7 @@ export async function mountRaftLens({ stage, controls, request, onResult, signal
   const cancel = () => report('cancelled')
   const hint = () => { raise('hint'); message(HINT) }
   const together = () => {
+    if (finished) return
     raise('together')
     for (const [key, slot] of Object.entries(SOLUTION)) {
       const select = controls.querySelector(`select[name="${key}"]`)
@@ -122,7 +123,7 @@ export async function mountRaftLens({ stage, controls, request, onResult, signal
       select.value = String(slot)
       select.dispatchEvent(new Event('change', { bubbles: true }))
     }
-    message('Rozložili jsme náklad spolu. Teď pusť vor.')
+    message('Pip: Náklad je vyvážený. Až budeš chtít, pusť vor.')
   }
   const wire = { hint, together, leave: cancel }
   for (const button of bar.querySelectorAll('button')) {

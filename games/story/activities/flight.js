@@ -1,5 +1,5 @@
 // Adapter lens-1 for Létající dílna (docs/ACTIVITY_SDK.md). It wraps the existing flight game,
-// so the 2D drawing and the optional 3D scene stay as they are and decide success the same way.
+// so the 2D drawing and the optional 3D scene decide success by the same pilot rules.
 // It never writes pilot metrics or the series, only returns results of activity interface v1.
 import { acceptResult, validateRequest, validateResult } from './contract.js'
 import { mount, levelCount, levelRoute, flightRun } from '../../flight.js'
@@ -79,7 +79,7 @@ export function startFlight({ request, stage, controls, signal, onResult, applie
   }
 
   try {
-    handle = mountGame({ stage, controls, level: level - 1, signal,
+    handle = mountGame({ stage, controls, level: level - 1, signal, storyLens: true,
       change: (...a) => { if (alive()) change(...a) }, finish, busy })
   } catch {
     emit('unavailable')
@@ -98,15 +98,13 @@ export function startFlight({ request, stage, controls, signal, onResult, applie
       if (help === 'none') help = 'hint'
       return HINT
     },
-    /** Finishes together: the helper's settings are set and flown; unlocks the same story. */
+    /** Sets the helper's configuration. The player still launches the attempt. */
     together() {
       if (!alive()) return false
       const settings = solution(level)
       if (!settings || !handle) return false
       help = 'together'
-      busy(false)
       handle.preset(settings)
-      handle.launch()
       return true
     },
     /** Safe leave: a cancelled result, nothing is reset and nothing is recorded. */

@@ -1,3 +1,5 @@
+import { flightScene } from './flight-scene.js'
+
 // Fixed-speed glider in normalized horizontal distance. A steeper launch lifts
 // the first half of the arc, extra thrust prolongs the glide against the wind.
 const routes = [
@@ -110,6 +112,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
     : gust ? 'Proleť kruhy. Čím víc otevřeš klapky, tím výš tě zvedne stoupavý proud.'
     : cargo ? 'Proleť kruhy a tref zásilkou zlatou plošinu. Po shození letadlo odlehčí. Zásilka padá šikmo.'
     : 'Stejným letadlem proleť kruhy ve větru A i B. Silnější protivítr stáčí letadlo víc dolů.'
+  const title = isAdvanced ? statusText(wind, alternate) : ['Bezvětří', '← Protivítr', '← Silný vítr', '← Prudký vítr', '← Ostrý vítr', '← Vichr'][level]
   const trees = Array.from({ length: 58 }, (_, i) => {
     const h = 14 + ((i * 47) % 44)
     return `<path transform="translate(${i * 13} ${288 + 25 * Math.sin(i / 9)})" d="M-11 0L-5 -14H-9L0 -${h}L10 -12H6L12 0Z"/>`
@@ -135,7 +138,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
  <path d="M0 280L128 259V269L0 298" fill="#e08c3d" stroke="#182f42" stroke-width="4"/>
  <path d="M0 279L128 258" stroke="#fff6c1" stroke-width="6" stroke-dasharray="14 12"/>
  <g fill="#122d43"><rect width="180" height="36" rx="6" x="14" y="12"/></g>
- <text x="104" y="37" text-anchor="middle" fill="#fff4cb" font-size="20" font-weight="800">${isAdvanced ? statusText(wind, alternate) : ['Bezvětří', '← Protivítr', '← Silný vítr', '← Prudký vítr', '← Ostrý vítr', '← Vichr'][level]}</text>
+ <text x="104" y="37" text-anchor="middle" fill="#fff4cb" font-size="20" font-weight="800">${title}</text>
  ${isAdvanced ? flightIllustration(route, state) : ''}
  ${alternate ? '<path data-second-trace fill="none" stroke="#d4cbff" stroke-dasharray="3 9" stroke-linecap="round" stroke-width="4"/>' : ''}
  ${cargo ? '<path data-drop-trace fill="none" stroke="#ffe0a2" stroke-width="3" stroke-dasharray="4 5"/><g data-package><rect x="-7" y="-7" width="14" height="14" rx="2" fill="#ffd276" stroke="#693b24" stroke-width="3"/><path d="M-5-5L5 5M5-5L-5 5" stroke="#693b24" stroke-width="2"/></g>' : ''}
@@ -162,16 +165,20 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
   const secondTrace = stage.querySelector('[data-second-trace]')
   const packageIcon = stage.querySelector('[data-package]')
   const dropTrace = stage.querySelector('[data-drop-trace]')
+  const world = flightScene(stage, signal, route, x, dropSites, title, globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'))
   function place(u, y) {
     const angle = (Math.atan2(y(u + 0.001) - y(u), 0.605) * 180) / Math.PI
+    world?.plane(u, y(u), angle * .64)
     plane.setAttribute('transform', `translate(${x(u)},${y(u)}) rotate(${angle * 0.64}) scale(.78)`)
   }
   function placePackage(x, y) {
+    world?.parcel(x, y)
     packageIcon?.setAttribute('transform', `translate(${x},${y})`)
   }
   function reset() {
     place(0, flightPath(route, state, wind))
     placePackage(x(0), 256)
+    if (isAdvanced) world?.reset(state, true)
     if (!isAdvanced) return
     trace.removeAttribute('d')
     secondTrace?.removeAttribute('d')
@@ -207,6 +214,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
     busy(true)
     reset()
     rings.forEach(r => r.setAttribute('stroke', '#ffca51'))
+    world?.reset(state, false)
     const runs = winds.map(w => flightRun(route, state, w))
     const gateReached = gates.map(() => true)
     const duration = alternate ? 1000 : 1650
@@ -226,21 +234,33 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
           if (elapsed < release) placePackage(x(u), y(u) + 9)
           else {
             placePackage(x(release) + (dropX - x(release)) * f, dropY + (269 - dropY) * f ** 2)
+            world?.trace(2, Array.from({ length: 33 }, (_, i) => {
+              const t = i / 32
+              return [x(release) + (dropX - x(release)) * t, dropY + (269 - dropY) * t ** 2]
+            }))
             dropTrace.setAttribute('d', `M${x(release)} ${dropY}Q${(x(release) + dropX) / 2} ${dropY} ${dropX} 269`)
           }
+          if (f === 1) world?.target(delivered ? '#6fffbc' : '#ff805b')
           if (f === 1) stage.querySelector('[data-drop-target]').setAttribute('stroke', delivered ? '#6fffbc' : '#ff805b')
         }
         gates.forEach(([at], i) => {
           if (u >= at) {
             gateReached[i] &&= Math.abs(diffs[i]) <= radius
+            world?.gate(i, gateReached[i] ? '#6fffbc' : '#ff623f')
             rings[i].setAttribute('stroke', gateReached[i] ? '#6fffbc' : '#ff623f')
           }
         })
         if (elapsed < Math.max(1, cargo ? release + (dropX - x(release)) / 230 : 1)) return requestAnimationFrame(draw)
-        path.setAttribute('d', 'M' + Array.from({ length: 101 }, (_, i) => [x(i / 100), y(i / 100)].join(',')).join('L'))
+        const points = Array.from({ length: 101 }, (_, i) => [x(i / 100), y(i / 100)])
+        world?.trace(index, points)
+        world?.status(index, miss < 0 && delivered)
+        path.setAttribute('d', 'M' + points.join('L'))
         stage.querySelector(`[data-wind-report="${index}"]`)?.classList.add(miss < 0 && delivered ? 'air-hit' : 'air-miss')
         if (index + 1 < runs.length) {
-          if (cargo) dropTrace.removeAttribute('d')
+          if (cargo) {
+            dropTrace.removeAttribute('d')
+            world?.trace(2, [])
+          }
           return fly(index + 1)
         }
         const failed = runs.findIndex(run => run.miss >= 0 || !run.delivered)

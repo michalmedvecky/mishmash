@@ -1,3 +1,5 @@
+import { islandScene } from './island-scene.js'
+
 const parts = {
   body: [
     ['Prkno', 1, 0, 1, 1],
@@ -71,6 +73,7 @@ function mountVoyage({ stage, controls, level, change, finish, busy, signal }) {
   const { budget, first, second, via, swap, parcel } = voyages[level - 6]
   const values = { body: 0, top: 0, drive: 0, goal: 2 }
   // The station selection is a separate planned drive, including keeping the original drive.
+  const render = islandScene(stage, signal, destinations, true)
   let replacement = 0
   const mission = () => {
     const goal = values.goal
@@ -95,6 +98,7 @@ function mountVoyage({ stage, controls, level, change, finish, busy, signal }) {
     const y = 203 - Math.sin(Math.PI * (progress * 2 % 1)) * (legs[progress >= .5 ? 1 : 0].skill === 1 ? 34 : 9)
     const delivered = progress >= .5
     const state = { ...values, drive: delivered ? finalDrive : values.drive }
+    render?.({ values: state, progress, legs, cost, budget, penalty, parcel })
     stage.innerHTML = `<svg viewBox="0 0 720 330" preserveAspectRatio="xMidYMid meet" role="img"
       aria-label="Cena ${cost} z ${budget} mincí. ${legs.map(({ skill, need, have }, i) => `Úsek ${i + 1}, ${destinations[skill].skill}, stroj má ${have} a potřebuje ${need}.`).join(' ')} ${penalty ? 'Zásilka na druhém úseku ubere ' + penalty + ' bodů.' : ''}">
       <defs><linearGradient id="voyage-sky" x2="0%" y2="100%"><stop stop-color="#15304b"/><stop offset="1" stop-color="#31566b"/></linearGradient></defs>
@@ -222,7 +226,9 @@ export function mount(context) {
     const chosen = Object.entries(parts).map(([key, choices]) => choices[values[key]])
     return [1, 2, 3, 4].map((index) => chosen.reduce((sum, part) => sum + part[index], 0))
   }
+  const render = islandScene(stage, signal, destinations)
   const draw = (progress = 0) => {
+    render?.({ values, progress })
     const goal = destinations[values.goal]
     const x = 120 + (goal.x - 120) * progress
     const y = 266 + (goal.y - 266) * progress - Math.sin(Math.PI * progress) * 30

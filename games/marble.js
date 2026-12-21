@@ -1,3 +1,5 @@
+import { marbleScene } from './marble-scene.js'
+
 const targets = [271, 442, 498, 478, 433, 542]
 const tolerances = [6, 6, 6, 5, 4, 3]
 const surfaces = {
@@ -168,13 +170,16 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
   const surface = controls.querySelector('#marble-surface')
   const track = stage.querySelector('[data-track]')
   const ball = stage.querySelector('[data-ball]')
+  const world = marbleScene(stage, signal, route, target, tolerance, rampSites)
   let frame
   function place(x, y) {
+    world?.place(x, y)
     ball.setAttribute('cx', x)
     ball.setAttribute('cy', y - 16)
   }
   function draw() {
     const y = 244 - 17 * Number(height.value)
+    world?.draw(y, surfaces[surface.value].color, rampSites[ramp], pads[brake])
     track.setAttribute('d', `M58 ${y}Q110 258 190 258`)
     place(58, y)
     controls.querySelector('output').value = height.value
@@ -239,6 +244,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
       const put = (x, y) => {
         place(x, y)
         points.push([x, y - 16])
+        world?.trace(points)
         trace.setAttribute('d', 'M' + points.join('L'))
       }
       for (const [i, { from, to, lift, end }] of legs.entries()) {
@@ -253,6 +259,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
       const last = legs.at(-1)
       const landed = !last || last.end === 1
       put(stop, landed ? 258 : 258 - 4 * last.lift * last.end * (1 - last.end))
+      world?.end(stop, success, fault, bounced)
       const marker = stage.querySelector('[data-stop-pip]')
       marker.setAttribute('cx', stop)
       marker.setAttribute('visibility', 'visible')

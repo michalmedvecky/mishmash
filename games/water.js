@@ -1,3 +1,5 @@
+import { waterScene } from './water-scene.js'
+
 const levels = [
   { goal: [3, 7, 0], capacity: [6, 4] },
   { goal: [0, 8, 2], capacity: [6, 4] },
@@ -26,6 +28,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
   if (level >= levels.length) return mountWorkshop({ stage, controls, level, change, finish, busy, signal })
   const { goal, capacity } = levels[level]
   const open = gates.map(() => false)
+  const render = waterScene(stage, signal, names)
   let flow = null
   const hint = document.createElement('p')
   hint.className = 'water-hint'
@@ -90,6 +93,18 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
   }
 
   function draw() {
+    render?.({
+      branches: feed.flatMap((connected, source) => connected.map((bed, branch) => ({
+        source, bed, open: open[source] && open[bed + 2], active: flow?.active.includes(source * 2 + branch),
+      }))),
+      valves: gates.map((letter, i) => ({ letter, open: open[i], ...(i < 2 ? { source: i } : { bed: i - 2 }) })),
+      tanks: capacity.map((litres) => litresLabel(litres) + ' l'),
+      beds: goal.map((need, i) => [{
+        text: (flow ? litresLabel(flow.totals[i]) + ' / ' : '') + litresLabel(need) + ' l',
+        ink: '#ffe19b',
+      }]),
+      animate: Boolean(flow) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    })
     const valve = (i, px, py) =>
       `<g transform="translate(${px} ${py})"><circle r="19" fill="#142b40" stroke="${open[i] ? '#49e2c6' : '#829eb0'}" stroke-width="3"/><text text-anchor="middle" y="7" font-size="21" font-weight="800" fill="#fff">${gates[i]}</text></g>`
     stage.innerHTML = `<svg viewBox="0 0 720 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Nádrž A, ${capacity[0]} l, napájí mátu a tymián. Nádrž B, ${capacity[1]} l, napájí tymián a šalvěj. C vede do máty, D do tymiánu, E do šalvěje. Potřeba v litrech: ${goal.map(litresLabel).join(' / ')}.">
@@ -191,6 +206,7 @@ function mountWorkshop({ stage, controls, level, change, finish, busy, signal })
   const amounts = [1, 1]
   const open = [false, false, false]
   const double = goals.length > 1
+  const render = waterScene(stage, signal, names, true)
   const instruction = [
     swivels.length && 'Přesměruj potrubí na levou nebo pravou dvojici záhonů.',
     meters.length && 'Dávkovač pustí nejvýš nastavený počet litrů.',
@@ -249,6 +265,21 @@ function mountWorkshop({ stage, controls, level, change, finish, busy, signal })
     const tankHeading = (source) => double
       ? supply.map((_, phase) => phases[phase] + ' ' + tankAmount(source, phase)).join(' · ')
       : tankAmount(source, 0)
+    render?.({
+      branches: routes.flatMap((route, source) => feed[route].map((bed) => ({
+        source, bed, open: open[bed], active: active.includes(source + '-' + bed),
+      }))),
+      valves: names.map((_, bed) => ({ letter: open[bed] ? '↔' : '↕', bed, open: open[bed] })),
+      tanks: sources.map((label, source) => label + ' · ' + tankHeading(source)),
+      beds: names.map((_, bed) => goals.map((target, phase) => {
+        const value = results?.[phase].values[bed]
+        return {
+          text: (double ? phases[phase] + ' ' : '') + (value == null ? '' : litresLabel(value) + ' / ') + liters(target[bed]),
+          ink: value == null ? '#ffe19b' : value === target[bed] ? '#8ff4d7' : '#ffae98',
+        }
+      })),
+      animate: Boolean(results) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    })
     const streamDrawing = routes.flatMap((route, source) => feed[route].map((bed) => {
       const px = workshopBeds[bed] + (source === 0 ? -12 : 12)
       const inlet = workshopTanks[source]

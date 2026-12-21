@@ -97,6 +97,13 @@ async function checkWorld(browser, viewport, isMobile, reducedMotion, fallback =
     await page.waitForSelector(fallback ? '#stage svg' : '#stage canvas')
     await tap('#nav')
     await current('post').waitFor()
+    for (const id of games.filter(id => id !== 'post')) {
+      await page.evaluate(id => { location.hash = id }, id)
+      await page.waitForSelector('.game[data-game=' + id + '] #stage svg')
+      if (!fallback) await page.waitForSelector('.scene canvas.diorama')
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      assert.equal(await page.locator('.scene canvas.diorama').count(), fallback ? 0 : 1, id)
+    }
     assert.deepEqual(errors, [])
     console.log(`Rozcestník ${viewport.width}×${viewport.height} (${reducedMotion}) prošel.`)
   } finally {

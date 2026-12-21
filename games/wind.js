@@ -1,3 +1,5 @@
+import { windScene } from './wind-scene.js'
+
 const starter = [
   [2, 5, 6, 2],
   [3, 6, 7, 3],
@@ -109,7 +111,9 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
     ['load', 'Náklad', route?.bump ? ['Bez nákladu', '1 džbán', '2 džbány'] : ['Bez nákladu', '1 pytel', '2 pytle']],
     ['wheels', 'Kola', ['Drsná', 'Hladká (+2 m)']],
   ]
+  let world
   const draw = (distance = 0, report, complete = false) => {
+    world?.(distance, values, report, complete)
     const at = x(distance)
     const jar = (i) => {
       const px = 12 + i * 18
@@ -235,4 +239,6 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
     { signal },
   )
   draw()
+  world = windScene(stage, signal, { route, x, hillY, wind, min, max, trackEnd })
+  world?.(0, values)
 }

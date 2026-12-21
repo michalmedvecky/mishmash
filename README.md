@@ -8,7 +8,9 @@ V kořeni projektu spusť `python3 -m http.server 8197 --bind 127.0.0.1` a otev�
 
 Klepni na **název hry** na ostrově. Mimo k němu dopluje, vystoupí přes molo a rovnou otevře první nesplněnou úlohu. Klepnutím na samotný ostrov si ho můžeš nejprve prohlédnout. Pak spustíš hru tlačítkem **Hrát**. Při zapnutém omezení pohybu se cesta přeskočí. Šipkami můžeš vybrat sousední ostrov. Po návratu i obnovení stránky zůstane Mimo na posledním ostrově v dané kartě prohlížeče a sérii. Volba **Karty** otevře původní nabídku. Samotné přesuny po mapě se do měření zájmu o hry nezapočítávají.
 
-Tahem do stran otáčíš kamerou, tahem nahoru a dolů měníš sklon. Kolečkem nebo dvěma prsty měníš přiblížení. Dvěma prsty či pravým tlačítkem posuneš výhled. Tlačítko ⌖ obnoví celou mapu. Pošťák má pevnou kameru, aby směr šipek vždy odpovídal pohybu. Pro 3D je potřeba WebGL 2. Bez něj se načte ilustrovaná mapa a původní plán Pošťáka.
+Tahem do stran otáčíš kamerou, tahem nahoru a dolů měníš sklon. Kolečkem nebo dvěma prsty měníš přiblížení. Dvěma prsty či pravým tlačítkem posuneš výhled. Tlačítko ⌖ obnoví celou mapu. Všech deset her má vlastní 3D scénu s pevnou kamerou. Bez WebGL 2 se zobrazí ilustrovaná mapa a hry se přepnou na původní kreslené zobrazení. Pravidla, odemykání úloh a ukládání postupu jsou společné pro obě verze.
+
+V [Mostu pro brouka](http://127.0.0.1:8197/#bridge) se po zatížení nad jednotlivými úseky ukážou součty hmotností. Přetížený úsek zčervená a prohne se. V Míchačce barev mají nádoby prostorové okraje, zatímco porovnávané plochy zobrazují přesnou barvu směsi bez vlivu osvětlení.
 
 Ve všech hrách Mimo sleduje pokusy zleva. Při změně nastavení zpozorní, po chybě povzbudí mávnutím a výhru oslaví. Sám řešení neprozrazuje. Radu si dítě může otevřít tlačítkem **Nápověda**. Voda za herní plochou se pohybuje pomaleji než na mapě.
 

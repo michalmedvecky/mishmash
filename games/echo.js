@@ -1,3 +1,5 @@
+import { echoScene } from './echo-scene.js'
+
 const targets = [
   [4, 2],
   [2, 6],
@@ -43,8 +45,10 @@ export function mount({ stage, controls, level, change, finish, signal }) {
     <button type="button" class="primary">Porovnat</button><span data-audio-status role="status"></span>`
   const pitches = ids.map((id) => controls.querySelector(`#${id}`))
   const current = () => pitches.map((pitch) => Number(pitch.value))
-  const play = player(controls, signal)
+  const studio = echoScene(stage, signal, target.length)
+  const play = player(controls, signal, studio)
   function wave(which, values, y) {
+    studio?.draw(which, values)
     const paths = values.map((value, index) => {
       const points = Array.from(
         { length: 145 },
@@ -68,8 +72,8 @@ export function mount({ stage, controls, level, change, finish, signal }) {
       change(names[index], Number(pitch.value))
     }),
   )
-  controls.querySelector('[data-tone="sample"]').onclick = () => play(target)
-  controls.querySelector('[data-tone="mine"]').onclick = () => play(current())
+  controls.querySelector('[data-tone="sample"]').onclick = () => play(target, undefined, 'sample')
+  controls.querySelector('[data-tone="mine"]').onclick = () => play(current(), undefined, 'mine')
   controls.querySelector('.primary').onclick = () => {
     const values = current()
     const matches = values.filter((value, index) => value === target[index]).length
@@ -87,11 +91,11 @@ export function mount({ stage, controls, level, change, finish, signal }) {
   }
 }
 
-function player(controls, signal) {
+function player(controls, signal, studio) {
   let audio
   let playing = []
   signal.addEventListener('abort', () => audio?.close().catch(() => {}), { once: true })
-  return async (pitches, lengths) => {
+  return async (pitches, lengths, channel) => {
     try {
       const Context = window.AudioContext || window.webkitAudioContext
       audio ||= new Context()
@@ -99,8 +103,9 @@ function player(controls, signal) {
       if (signal.aborted) return
       playing.forEach((tone) => tone.stop())
       let start = audio.currentTime + 0.015
+      const durations = pitches.map((_, i) => lengths ? 0.38 * lengths[i] : 0.52)
       playing = pitches.map((step, index) => {
-        const duration = lengths ? 0.38 * lengths[index] : 0.52
+        const duration = durations[index]
         const tone = audio.createOscillator()
         const gain = audio.createGain()
         tone.type = 'triangle'
@@ -114,6 +119,7 @@ function player(controls, signal) {
         start += duration + 0.10
         return tone
       })
+      studio?.play(channel, durations)
     } catch {
       controls.querySelector('[data-audio-status]').textContent =
         'Zvuk není dostupný. Porovnej vlny.'
@@ -145,7 +151,8 @@ function mountWorkshop({ stage, controls, level, change, finish, signal }) {
   let amount = 1
   let beginning = 0
   let beat = 0
-  const play = player(controls, signal)
+  const studio = echoScene(stage, signal, base.length, { rhythm: Boolean(rhythms) })
+  const play = player(controls, signal, studio)
   const instruction = [
     step && 'Posuň všechny tóny výš nebo níž.',
     start && 'Tóny jsou v kruhu. Vyber, kterým začneš.',
@@ -184,8 +191,8 @@ function mountWorkshop({ stage, controls, level, change, finish, signal }) {
     change('Počet stupňů', amount)
     draw()
   }
-  controls.querySelector('[data-tone="sample"]').onclick = () => play(target, targetLength)
-  controls.querySelector('[data-tone="mine"]').onclick = () => play(current(), lengths())
+  controls.querySelector('[data-tone="sample"]').onclick = () => play(target, targetLength, 'sample')
+  controls.querySelector('[data-tone="mine"]').onclick = () => play(current(), lengths(), 'mine')
   controls.querySelector('.primary').onclick = () => {
     const pitches = current()
     const durations = lengths()
@@ -208,6 +215,9 @@ function mountWorkshop({ stage, controls, level, change, finish, signal }) {
   }
 
   function draw(mismatch = -1) {
+    studio?.draw('sample', target, targetLength, mismatch)
+    const circle = start ? `Kruh tónů ↻ ${base.map((n) => n + (step ? direction * amount : 0)).join(' · ')}` : undefined
+    studio?.draw('mine', current(), lengths(), mismatch, circle)
     const width = 620 / base.length
     const keys = (pitches, durations, y, colour) => pitches.map((pitch, i) => {
       const x = 50 + width * i

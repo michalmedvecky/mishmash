@@ -1,3 +1,5 @@
+import { raftScene } from './raft-scene.js'
+
 const cargo = [
   { key: 'crate', label: 'Bedna', mass: 3, color: '#f7bd4c', icon: '▦' },
   { key: 'stone', label: 'Kámen', mass: 2, color: '#95b8c5', icon: '◆' },
@@ -38,6 +40,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
     'Kotva vpravo přidává 3 body. Bedna patří vlevo, kámen vpravo. Vyvaž vor přesně.',
     'Kotva vlevo přidává 5 bodů. Kámen patří na levé místo 2 a košík vpravo. Vyvaž vor přesně.',
   ][level]
+  const render = raftScene(stage, signal, { cargo, slots, anchor, tank, shallow, limit })
   let timer
   signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
   const draw = (tilt = 0, travelled = false, phase = preview) => {
@@ -49,6 +52,11 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
       })
       .join('')
     const force = current[phase]
+    render?.({
+      positions: cargo.map(({ key }) => phase && key === 'basket' ? nextBasket : values[key]),
+      ballast, tilt, travelled,
+      current: section && force ? `${reach[phase]} · ${force < 0 ? '←' : '→'} +${Math.abs(force)}` : '',
+    })
     stage.innerHTML = `<svg viewBox="0 0 720 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Vor se třemi kusy nákladu${section ? `. ${reach[phase]}${force ? ', proud přidává body ' + push(force) : ''}${tank ? ', voda v nádrži ' + ballast : ''}${shallow ? ', mělčina ' + side(shallow) : ''}` : ''}">
       <defs><pattern id="raft-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#87cace" stroke-opacity=".16"/></pattern><linearGradient id="raft-sky" x2="0%" y2="100%"><stop stop-color="#132c46"/><stop offset="1" stop-color="#507a83"/></linearGradient><linearGradient id="raft-water" x2="0%" y2="100%"><stop stop-color="#1c7585"/><stop offset="1" stop-color="#142b40"/></linearGradient></defs>
       <rect width="720" height="330" fill="url(#raft-sky)"/><circle cx="602" cy="68" r="37" fill="#f7bd4c"/>

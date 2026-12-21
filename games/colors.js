@@ -1,3 +1,5 @@
+import { laboratory } from './colors-scene.js'
+
 const pigments = [
   { key: 'red', name: 'červená', rgb: [230, 48, 102] },
   { key: 'yellow', name: 'žlutá', rgb: [255, 213, 59] },
@@ -49,8 +51,8 @@ function dispenser({ key, name, rgb }) {
   </div>`
 }
 
-export function mount({ stage, controls, level, change, finish }) {
-  if (level >= recipes.length) return mountWorkshop({ stage, controls, level, change, finish })
+export function mount({ stage, controls, level, change, finish, signal }) {
+  if (level >= recipes.length) return mountWorkshop({ stage, controls, level, change, finish, signal })
   const recipe = recipes[level]
   const capacity = total(recipe)
   const drops = [0, 0, 0]
@@ -93,12 +95,14 @@ export function mount({ stage, controls, level, change, finish }) {
   const buttons = pigments.map((pigment) => controls.querySelector(`[data-color="${pigment.key}"]`))
   const removeButtons = pigments.map((pigment) => controls.querySelector(`[data-remove-color="${pigment.key}"]`))
   const counters = pigments.map((pigment) => controls.querySelector(`[data-pigment-count="${pigment.key}"]`))
-  function draw() {
-    verdict.textContent = '?'
+  const render = laboratory(stage, signal, [capacity])
+  function draw(sign = "?") {
+    verdict.textContent = sign
     mix.setAttribute('fill', mixed(drops))
     const swatches = pigments.flatMap((pigment, i) =>
       Array(drops[i]).fill(`rgb(${pigment.rgb.join(',')})`),
     )
+    render?.(0, mixed(recipe), mixed(drops), swatches, sign)
     row.innerHTML = swatches
       .map((color, i) => `<circle cx="${530 + (i - (swatches.length - 1) / 2) * 16}" cy="298" r="6" fill="${color}"/>`)
       .join('')
@@ -139,7 +143,7 @@ export function mount({ stage, controls, level, change, finish }) {
   controls.querySelector('.primary').onclick = () => {
     const success = isMatch(drops, recipe)
     const count = total(drops)
-    verdict.textContent = success ? '=' : count === capacity ? '≠' : '?'
+    draw(success ? '=' : count === capacity ? '≠' : '?')
     const feedback = success
       ? 'Obě směsi mají stejnou barvu!'
       : count < capacity
@@ -172,7 +176,7 @@ const workshop = [
 ]
 const jars = ['A', 'B']
 
-function mountWorkshop({ stage, controls, level, change, finish }) {
+function mountWorkshop({ stage, controls, level, change, finish, signal }) {
   const { goals, tint, stock } = workshop[level - recipes.length]
   const available = [...pigments, ...(tint ? [white] : []), ...(stock ? [purple] : [])]
   const portions = goals.map(() => Object.fromEntries(available.map(({ key }) => [key, 0])))
@@ -257,6 +261,7 @@ function mountWorkshop({ stage, controls, level, change, finish }) {
     )
   }
 
+  const render = laboratory(stage, signal, capacities)
   let verdicts
   function draw(checks) {
     verdicts = checks
@@ -286,6 +291,7 @@ function mountWorkshop({ stage, controls, level, change, finish }) {
         const space = double ? 78 : 170
         const drops = mixes[i]
         const dots = palette.flatMap((pigment, j) => Array(drops[j]).fill(`rgb(${pigment.rgb.join(',')})`))
+        render?.(i, mixed(goal, palette), mixed(drops, palette), dots, checks ? (checks[i] ? '=' : '≠') : '?', selected)
         return `${double ? `<text x="${center}" y="49" text-anchor="middle" font-size="27" font-weight="800" fill="#f7bd4c">${name} · ${capacities[i]} kapek</text>` : ''}
           <path d="M${center - (double ? 154 : 286)} 277h${double ? 308 : 572}" stroke="#7296ac" stroke-width="6" stroke-linecap="round"/>
           ${glass(center - space, mixed(goal, palette), outline, 'Vzor', name, false)}

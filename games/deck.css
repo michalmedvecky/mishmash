@@ -127,3 +127,10 @@ html:has(.playing,.choosing) {background:radial-gradient(ellipse at 60% 10%,#27c
 
 .choosing :is(.intro h1,.intro p,.fine) {color:#fff8df;text-shadow:0 2px 4px #062d3e;}
 .choosing .card {box-shadow:0 0 0 2px #f6cf81,0 6px 12px #0624328f;}
+
+.scene:has(.diorama) {position:relative;}
+.scene .diorama {
+  position:absolute; inset:0; margin:auto;
+  width:min(100%,218.18cqh); aspect-ratio:24/11; height:auto;
+  pointer-events:none; border-radius:16px;
+}

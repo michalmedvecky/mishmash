@@ -1,9 +1,11 @@
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 
-// Compare actual screenshot pixels, including any SVG shading on top of the fills.
+// Compare actual screenshot pixels, including the WebGL scene when available.
 async function sample(page) {
-  const png = await page.locator('#stage svg').screenshot()
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  const canvas = page.locator('.scene .diorama')
+  const png = await (await canvas.count() ? canvas : page.locator('#stage svg')).screenshot()
   return page.evaluate(async (data) => {
     const blob = await (await fetch('data:image/png;base64,' + data)).blob()
     const image = await createImageBitmap(blob)

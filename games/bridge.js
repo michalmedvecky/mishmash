@@ -1,3 +1,4 @@
+import { bridgeScene } from './bridge-scene.js'
 const levels = [
   { loads: [1, 3, 2, 1, 4, 1], limit: 5 },
   { loads: [3, 1, 1, 4, 2, 1], limit: 5 },
@@ -177,7 +178,9 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
           <text y="195" text-anchor="middle" fill="${i === crateSlot ? '#143a57' : '#e5f8ff'}" font-size="16" font-weight="750">${i + 1}</text></g>`
       }).join('')}`
   }
-  function draw(sections = [], activeCase = -1) {
+  const render = bridgeScene(stage,signal,levels[level])
+  function draw(sections = [], activeCase = -1, ms) {
+    render?.(positions,crateSlot,sections,activeCase,ms)
     const caption = [
       'Most.',
       ...loadCases.map((weights, i) => `${alternate ? 'Náklad ' + caseNames[i] + ' má' : 'Bedny zleva váží'} ${weights.join(', ')} kg.`),
@@ -243,14 +246,14 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
         max: Math.max(...sections.map(({ weight }) => weight)),
       }
     })
-    const reduceMotion = level >= 6 && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const duration = reduceMotion ? 480 : 840
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const duration = reduceMotion ? 480 : render ? 1480 : 840
     let timer
     const stop = () => clearTimeout(timer)
     signal.addEventListener('abort', stop, { once: true })
     function run(index) {
       const { sections, overloaded } = tests[index]
-      draw(sections, alternate ? index : -1)
+      draw(sections, alternate ? index : -1, duration)
       const distance = (overloaded ? (x(overloaded.left) + x(overloaded.right)) / 2 : 650) - (alternate ? 25 : 46)
       const bug = stage.querySelector('[data-bug]')
       if (reduceMotion) {

@@ -29,6 +29,7 @@ const leaveIntent = { sleeping: 'postpone' }
             await page.reload()
             await page.waitForSelector('.hm')
             const tag = `${name}/${motion}/${phase}/${route}`
+            await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished)))
             const view = await page.locator('.hm').getAttribute('data-phase')
             assert.equal(view, phase, tag)
             // goal and an icon are written, never colour or sound only

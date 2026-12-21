@@ -95,7 +95,7 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
           Math.hypot(clientX - phaseClick.clientX, clientY - phaseClick.clientY) < 18) return
       const phase = current.phase
       onClick()
-      if (current.phase !== phase) phaseClick = pointer ? { clientX, clientY, timeStamp } : undefined
+      phaseClick = pointer && current.phase !== phase ? { clientX, clientY, timeStamp } : undefined
     }, { signal: events.signal })
     return node
   }

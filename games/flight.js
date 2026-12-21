@@ -64,6 +64,10 @@ function flightRun(route, state, wind) {
   const delivered = dropX === null || Math.abs(dropX - route.cargo[0]) <= route.cargo[1]
   return { y, diffs, miss, release, dropX, delivered }
 }
+// Pure model shared with the story adapter (games/story/activities/flight.js).
+export const levelCount = routes.length + advanced.length
+export const levelRoute = level => level >= routes.length ? advanced[level - routes.length] : routes[level]
+export { flightRun, dropSites }
 const flightOptions = {
   flaps: ['Klapky', ['Zavřené', 'Napůl', 'Otevřené']],
   drop: ['Shodit u', ['Maják 1', 'Maják 2', 'Maják 3']],
@@ -210,7 +214,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
       }
     })
   }
-  controls.querySelector('.primary').onclick = () => {
+  const launch = controls.querySelector('.primary').onclick = () => {
     busy(true)
     reset()
     rings.forEach(r => r.setAttribute('stroke', '#ffca51'))
@@ -284,5 +288,18 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
       requestAnimationFrame(draw)
     }
     fly(0)
+  }
+  // Handle for the story adapter: sets the controls like a player would, or launches the flight.
+  return {
+    launch,
+    preset(values) {
+      for (const input of controls.querySelectorAll('input')) {
+        if (!(input.name in values)) continue
+        input.value = values[input.name]
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+      for (const key of Object.keys(flightOptions))
+        if (key in values) controls.querySelectorAll(`[data-air-${key}]`)[values[key]]?.click()
+    },
   }
 }

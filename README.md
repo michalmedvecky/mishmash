@@ -44,7 +44,7 @@ Při běžícím serveru spusť `node check-games.cjs`. Vyžaduje Playwright a j
 
 Test `node check-colors.cjs` ve stejném prostředí kontroluje všech patnáct úrovní Míchačky. Po úspěchu porovnává přímo pixely vzoru a směsi, v posledních třech úlohách u obou dvojic. V prvních šesti prověřuje i záměnu jedné kapky.
 
-Test `node check-bridge.cjs` prověří oba způsoby řešení finále včetně záměny podpěr. Výpočet ukazatelů zájmu ověříš příkazem `node check-engagement.mjs`. Kontrakt příběhových aktivit prověří `node check-activity-contract.mjs`. Při běžícím serveru `node check-returns.cjs` prověří i chování v prohlížeči a export. Význam metrik najdeš v [pravidlech měření](pilot/README.md).
+Test `node check-bridge.cjs` prověří oba způsoby řešení finále včetně záměny podpěr. Výpočet ukazatelů zájmu ověříš příkazem `node check-engagement.mjs`. Kontrakt příběhových aktivit prověří `node check-activity-contract.mjs`. Při běžícím serveru `node check-raft-lens.cjs` prověří adaptér lens-1 pro vor (řešení, nevyvážený náklad, pomoc, odchod, nedostupnost a odpojení posluchačů). Při běžícím serveru `node check-returns.cjs` prověří i chování v prohlížeči a export. Význam metrik najdeš v [pravidlech měření](pilot/README.md).
 
 ## Hosting
 

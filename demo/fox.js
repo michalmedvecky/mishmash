@@ -1,17 +1,17 @@
 // Local coordinates use +X for the nose and +Y for up.
-export function buildFox(T, root) {
+export function buildFox(T, root, miniature = false) {
   const V = (...xyz) => new T.Vector3(...xyz)
   const mat = (color, roughness = 0.7, metalness = 0) =>
     new T.MeshStandardMaterial({ color, roughness, metalness })
-  const teal = mat(0x087e82),
+  const fur = mat(miniature ? 0xf07424 : 0x087e82),
     cream = mat(0xffe6bc),
     chin = mat(0xfdeac6),
     dark = mat(0x10232b),
     skin = mat(0xe58c69)
   const brass = mat(0xd58a35, 0.29, 0.72),
     leather = mat(0x48251b),
-    red = mat(0xb7190e),
-    orange = mat(0xe03413)
+    red = mat(miniature ? 0x00646c : 0xb7190e),
+    orange = mat(miniature ? 0x05bcb7 : 0xe03413)
   const glass = mat(0x153950, 0.12, 0.48),
     pupil = mat(0x0d1218, 0.16),
     amber = mat(0xb9691a, 0.27)
@@ -80,6 +80,8 @@ export function buildFox(T, root) {
   // Each lock has a wide root and a fine tip. Normals follow the underlying skin.
   const hairMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: T.DoubleSide })
   function coat(parent, skinMesh, count, len, comb, color) {
+    // Individual strands would be subpixel noise on the map.
+    if (miniature) return
     skinMesh.updateMatrix()
     const mesh = skinMesh.geometry,
       pos = mesh.attributes.position,
@@ -134,7 +136,7 @@ export function buildFox(T, root) {
     const o = put(parent, geo, hairMat)
     o.userData.hair = true
   }
-  const body = oval(root, teal, 0, 0.98, 0, 0.36, 0.53, 0.348)
+  const body = oval(root, fur, 0, 0.98, 0, 0.36, 0.53, 0.348)
   coat(
     root,
     body,
@@ -145,7 +147,7 @@ export function buildFox(T, root) {
   )
   oval(root, cream, 0.274, 1.02, 0, 0.153, 0.395, 0.266)
   const head = group(root, 0.18, 1.825, 0)
-  const skull = oval(head, teal, 0, 0, 0, 0.48, 0.455, 0.543)
+  const skull = oval(head, fur, 0, 0, 0, 0.48, 0.455, 0.543)
   coat(
     head,
     skull,
@@ -155,7 +157,7 @@ export function buildFox(T, root) {
     (p) => (p.x > 0.23 || (p.y < -0.21 && p.x > -0.14) ? null : 0x0a8f93),
   )
   const tail = group(root, -0.21, 0.61, 0)
-  const plume = sweep(tail, teal, [
+  const plume = sweep(tail, fur, [
     [0, 0, 0, 0.09],
     [-0.27, -0.17, 0.03, 0.13],
     [-0.57, -0.25, 0.12, 0.19],
@@ -168,7 +170,7 @@ export function buildFox(T, root) {
     tailColors = []
   for (let i = 0; i < tailGeo.attributes.position.count; i++)
     tailColors.push(
-      ...new T.Color(tailGeo.attributes.position.getX(i) < -1.11 ? 0xf9dfaa : 0x07797c).toArray(),
+      ...new T.Color(tailGeo.attributes.position.getX(i) < -1.11 ? 0xf9dfaa : miniature ? 0xe96b1a : 0x07797c).toArray(),
     )
   tailGeo.setAttribute('color', new T.Float32BufferAttribute(tailColors, 3))
   plume.material = new T.MeshStandardMaterial({ vertexColors: true })
@@ -184,7 +186,7 @@ export function buildFox(T, root) {
   for (const s of [-1, 1]) {
     const leg = group(root, -0.03, 0.69, s * 0.175)
     legs.push(leg)
-    const shank = sweep(leg, teal, [
+    const shank = sweep(leg, fur, [
       [0, 0.11, 0, 0.05],
       [0.015, -0.04, 0, 0.164],
       [0.07, -0.21, 0, 0.131],
@@ -199,10 +201,10 @@ export function buildFox(T, root) {
       () => V(-0.1, -1, 0),
       () => 0x087678,
     )
-    oval(leg, teal, 0.052, -0.584, 0, 0.177, 0.104, 0.119)
+    oval(leg, fur, 0.052, -0.584, 0, 0.177, 0.104, 0.119)
     for (let j = -1; j <= 1; j++)
       oval(leg, cream, 0.166 - 0.016 * Math.abs(j), -0.609, j * 0.063, 0.081, 0.072, 0.052)
-    const arm = sweep(root, teal, [
+    const arm = sweep(root, fur, [
       [0.045, 1.27, s * 0.26, 0.08],
       [0.084, 1.15, s * 0.35, 0.129],
       [0.05, 0.94, s * 0.407, 0.093],
@@ -232,7 +234,7 @@ export function buildFox(T, root) {
     const ear = group(head, -0.095, 0.229, s * 0.32)
     ear.rotation.x = s * 0.51
     ear.rotation.z = 0.28
-    const outer = sweep(ear, teal, [
+    const outer = sweep(ear, fur, [
       [0, 0, 0, 0.155],
       [0, 0.14, 0, 0.19],
       [0, 0.32, 0, 0.133],

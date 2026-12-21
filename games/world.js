@@ -1,3 +1,4 @@
+import { voyage } from './voyage.js'
 // The path and foreground mask use the illustration's native coordinates.
 const width = 1672, height = 941
 const stops = [
@@ -57,7 +58,18 @@ export function world(root, games, levels, solved, batch, signal) {
   }, {signal})
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let frame, target = current, position = point(sites[current])
+  let sail
+  try {
+    if (window.WebGL2RenderingContext) {
+      sail = voyage(sea,sites,buttons,current,signal)
+    }
+  } catch (error) {
+    console.warn('Používám ilustrovanou mapu',error)
+    sea.classList.remove('sailing')
+    sea.querySelectorAll('canvas,.bearings').forEach(el => el.remove())
+  }
   function draw([x, y], lift = 0) {
+    if (sail) return
     position = [x, y]
     pawn.style.left = 100*x/width + '%'
     pawn.style.top = 100*y/height + '%'
@@ -83,6 +95,16 @@ export function world(root, games, levels, solved, batch, signal) {
   // Hop once per crossing. The longer eastern trail winds behind the garden.
   function move(index) {
     if (index < 0 || index >= sites.length) return
+    if (sail) {
+      target = index
+      depart.removeAttribute('href')
+      depart.removeAttribute('aria-label')
+      depart.querySelector('span').textContent = 'Na cestě…'
+      buttons[current].setAttribute('aria-current', false)
+      get('.prev').disabled = get('.next').disabled = true
+      sail(index, () => select(index))
+      return
+    }
     if (index === current || reduced.matches) {
       cancelAnimationFrame(frame)
       select(index)

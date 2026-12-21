@@ -4,7 +4,15 @@ Na Macu můžeš dvakrát kliknout na `Spustit-MishMash.command`. Spouštěč ot
 
 V kořeni projektu spusť `python3 -m http.server 8197 --bind 127.0.0.1` a otevři [rozcestník](http://127.0.0.1:8197/). Moduly potřebují HTTP. Hry fungují bez externích služeb a instalace balíčků. Vydání pro věk 9–10 let nabízí 150 výzev, volitelný odhad a nápovědu na vyžádání. Rozcestník ukazuje splněné výzvy v aktuální sérii. Starší série se zachovají odděleně. První zpětná vazba od dítěte vedla k opravě zobrazení barev a rozšíření Mostu.
 
-Na mapě klepni na libovolný ostrov nebo posuň Mima šipkami. Na telefonu můžeš mapu posouvat prstem. Tlačítko **Hrát** spustí vybranou hru. Po návratu i obnovení stránky zůstane Mimo na posledním ostrově v dané kartě prohlížeče a sérii. Volba **Karty** otevře původní nabídku. Samotné přesuny po mapě se do měření zájmu o hry nezapočítávají.
+## Plavba mezi ostrovy
+
+Klepnutím na ostrov pošleš Mima na voru k jeho molu. Tlačítko **Hrát** otevře první nesplněnou úlohu. Šipkami můžeš vybrat sousední ostrov. Po návratu i obnovení stránky zůstane Mimo na posledním ostrově v dané kartě prohlížeče a sérii. Volba **Karty** otevře původní nabídku. Samotné přesuny po mapě se do měření zájmu o hry nezapočítávají.
+
+Tahem do stran otáčíš kamerou, tahem nahoru a dolů měníš sklon. Kolečkem nebo dvěma prsty měníš přiblížení. Dvěma prsty či pravým tlačítkem posuneš výhled. Tlačítko ⌖ obnoví celou mapu. Pošťák má pevnou kameru, aby směr šipek vždy odpovídal pohybu. Pro 3D je potřeba WebGL 2. Bez něj se načte ilustrovaná mapa a původní plán Pošťáka.
+
+Zvukové efekty a šum moře se spouštějí po první interakci. Vypneš je reproduktorem nahoře. Volba zůstává uložená v prohlížeči. Tóny v Ozvěně se i potom dají přehrát na vyžádání.
+
+## Postup a výsledky
 
 Záložka [Pro rodiče](http://127.0.0.1:8197/#stats) umožňuje začít novou sérii, porovnat výsledky, stáhnout JSON a smazat všechny série hřiště. Záznamy jsou místní v localStorage pod klíčem `mishmash.play.v1`, bez účtu či jména. Při blokovaném úložišti zůstanou v paměti do obnovení stránky. Mezi prohlížeči se nesynchronizují.
 

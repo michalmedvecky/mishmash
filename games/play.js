@@ -1,3 +1,4 @@
+import { initSound, ambience, sound } from './sound.js'
 import { world, rememberIsland } from './world.js'
 import { challenge } from './challenges.js'
 import { fitGame } from './screen.js'
@@ -57,6 +58,7 @@ function firstUnsolved(id, solved) {
 const lockIcon = '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V5a3 3 0 0 1 6 0v2"/><rect x="3.5" y="7" width="9" height="7" rx="1.5"/><path d="M8 10v1"/></svg>'
 const $ = (s) => document.querySelector(s)
 const app = $('#app')
+initSound($('#sound'))
 let controller
 let refreshLevels
 const modules = Object.fromEntries(
@@ -218,6 +220,7 @@ function play(game, level, signal, entered, entry) {
       afterWin: previous?.success === true,
     }
     record(attempt)
+    sound(success ? 'win' : 'miss')
     previous = attempt
     changes = []
     feedback.textContent =
@@ -378,6 +381,7 @@ function route(event) {
   const [id, n] = location.hash.slice(1).split('/')
   const game = games.find((g) => g[0] === id)
   const atHome = !game && id !== 'stats'
+  ambience((atHome && !cards) || id === 'post')
   $('#view-mode').hidden = !atHome
   document.body.classList.toggle('exploring', atHome && !cards)
   if (game) rememberIsland(batch, id)

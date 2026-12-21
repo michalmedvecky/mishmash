@@ -1,3 +1,5 @@
+import { sound } from './sound.js'
+
 const maps = [
   {
     start: [0, 3],
@@ -140,6 +142,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
   let visited = []
   let trails = []
   let jump
+  let scene
   const enabled = new Set()
   const collected = new Set()
   const hint = document.createElement('p')
@@ -226,7 +229,12 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
   function draw() {
     const px = (i) => 90 + i * 77
     const py = (i) => 55 + i * 73
-    stage.innerHTML = `<svg viewBox="0 0 720 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mapa 8 sloupců a 4 řad. Pošťák je na políčku ${x + 1}, ${y + 1}. Schránka je na políčku ${goal[0] + 1}, ${goal[1] + 1}. Klíče jsou na políčkách ${keys.map(([a, b]) => a + 1 + ", " + (b + 1)).join("; ")}. Překážky: ${rocks.map(([a, b]) => a + 1 + ', ' + (b + 1)).join('; ')}. ${tiles.map(({ tile, x, y }) => `${features[tile]} na políčku ${x + 1}, ${y + 1}`).join('. ')}">
+    const description = `Mapa 8 sloupců a 4 řad. Pošťák je na políčku ${x + 1}, ${y + 1}. Schránka je na políčku ${goal[0] + 1}, ${goal[1] + 1}. Klíče jsou na políčkách ${keys.map(([a, b]) => a + 1 + ", " + (b + 1)).join("; ")}. Překážky: ${rocks.map(([a, b]) => a + 1 + ', ' + (b + 1)).join('; ')}. ${tiles.map(({ tile, x, y }) => `${features[tile]} na políčku ${x + 1}, ${y + 1}`).join('. ')}`
+    if (scene) {
+      scene.draw({ x, y, visited, trails, jump, enabled, collected, description })
+      return
+    }
+    stage.innerHTML = `<svg viewBox="0 0 720 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${description}">
       <defs><linearGradient id="post-paving" x2="0%" y2="100%"><stop stop-color="#294b5c"/><stop offset="1" stop-color="#1b374a"/></linearGradient><pattern id="post-grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 18V0H18" stroke="#1b374e" fill="none"/></pattern>
       <pattern id="post-stripe" width="15" height="15" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><path d="M0 0v15" stroke="#f7bd4c" stroke-width="7" opacity=".8"/></pattern></defs>
       <rect width="720" height="330" rx="22" fill="#142b40"/><rect width="720" height="330" rx="22" fill="url(#post-grid)"/>
@@ -317,7 +325,11 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
         trails.push([[x, y]])
       }
       visited.push([x, y])
+      const before = collected.size
       for (const key of keys) if (equal(key, x, y)) collected.add(key)
+      if (jump) sound('portal')
+      if (collected.size > before) sound('key')
+      else if (!jump) sound('step')
       draw()
       timer = setTimeout(step, 185)
     }
@@ -326,4 +338,18 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
   }
   updateRoute()
   draw()
+  import('./post-scene.js').then(({ mountPostScene }) => {
+    if (signal.aborted) return
+    scene = mountPostScene(stage, { start, goal, keys, rocks, tiles }, signal, () => {
+      scene = undefined
+      if (!signal.aborted) draw()
+    })
+    draw()
+  }).catch(() => {
+    if (!signal.aborted) {
+      scene?.dispose()
+      scene = undefined
+      draw()
+    }
+  })
 }

@@ -153,3 +153,11 @@
   background: #ff9a79;
   outline: 2px dashed #fff;
 }
+
+#stage > .post-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 24 / 11;
+  height: auto;
+  touch-action: manipulation;
+}

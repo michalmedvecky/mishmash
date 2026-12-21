@@ -141,3 +141,49 @@ body.exploring {
     79% {opacity:.95;transform:scale(1);}
   }
 }
+
+#sound {
+  background:#1b3d54; color:white; padding:4px; min-width:38px; border-color:#85a8bb78;
+  display:grid;place-items:center;
+}
+#sound[aria-pressed=true] .quiet,#sound[aria-pressed=false] .loud {display:none;}
+@media(max-width:740px), (max-height:740px) {
+  #sound {min-height:36px;min-width:34px;}
+}
+@media(max-width:490px) {
+  .playing #parents span {display:none;}
+  .playing #parents svg {display:block;}
+  .playing #parents {padding:4px;}
+  .playing #game-title:not(:empty) {font-size:13px;}
+  header:has(#view-mode:not([hidden])) nav {gap:3px;}
+  header:has(#view-mode:not([hidden])) #view-mode button {padding-inline:6px;}
+}
+@media(max-width:362px) {
+  header:has(#view-mode:not([hidden])) .brand {font-size:0;}
+  header:has(#view-mode:not([hidden])) .brand svg {display:block;margin:0;width:28px;}
+}
+.sea.sailing {display:block; position:relative; overflow:hidden; touch-action:none; cursor:grab;}
+.sailing:active {cursor:grabbing;}
+.sailing canvas {position:absolute;inset:0;width:100%;height:100%;}
+.sailing .islands {display:contents;}
+.sailing .islands > :not(.stop) {display:none;}
+.sailing .islands .stop {transform:translate(-50%,-50%); touch-action:none;}
+.sailing .stop .tile {display:none;}
+.sailing .stop .sign {top:calc(50% + var(--drop));font-size:clamp(11px,1.08cqw,17px);max-width:none;white-space:nowrap;}
+.sailing .stop.pin .sign {display:none;}
+.sailing .stop.pin .tile {
+  display:flex; opacity:1; top:calc(50% + var(--drop)); width:24px; height:24px;
+  font-size:12px; border:1px solid #fff9; box-shadow:0 2px 6px #062e40a8;
+}
+.sailing .stop.pin[aria-current=true] .tile {color:#052842;background:#ffd36b;}
+.bearings {position:absolute;bottom:10px;right:10px;display:flex;gap:4px;z-index:6;}
+.bearings button {
+  background:#0b283be6;color:#fffbef;border:1px solid #b1e6e5a1;
+  box-shadow:0 2px 6px #01233555;font:700 23px/1 system-ui;
+  min-height:40px;width:40px;padding:0;border-radius:12px;
+}
+.bearings button:hover {background:#164f60;}
+@media (max-width:660px),(max-height:530px) {
+  .bearings {bottom:3px;right:4px;gap:2px;}
+  .bearings button {min-height:32px;width:33px;font-size:19px;}
+}

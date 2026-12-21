@@ -44,7 +44,7 @@ Při běžícím serveru spusť `node check-games.cjs`. Vyžaduje Playwright a j
 
 Test `node check-colors.cjs` ve stejném prostředí kontroluje všech patnáct úrovní Míchačky. Po úspěchu porovnává přímo pixely vzoru a směsi, v posledních třech úlohách u obou dvojic. V prvních šesti prověřuje i záměnu jedné kapky.
 
-Test `node check-bridge.cjs` prověří oba způsoby řešení finále včetně záměny podpěr. Výpočet ukazatelů zájmu ověříš příkazem `node check-engagement.mjs`. Kontrakt příběhových aktivit prověří `node check-activity-contract.mjs`. Při běžícím serveru `node check-returns.cjs` prověří i chování v prohlížeči a export. Význam metrik najdeš v [pravidlech měření](pilot/README.md).
+Test `node check-bridge.cjs` prověří oba způsoby řešení finále včetně záměny podpěr. Výpočet ukazatelů zájmu ověříš příkazem `node check-engagement.mjs`. Kontrakt příběhových aktivit prověří `node check-activity-contract.mjs`. Detail domova u mola (maják, dílna, Pipův přístřešek) prověří při běžícím serveru `node check-home.cjs`; stavy lze prohlédnout v `games/home/preview.html`. Při běžícím serveru `node check-returns.cjs` prověří i chování v prohlížeči a export. Význam metrik najdeš v [pravidlech měření](pilot/README.md).
 
 ## Hosting
 
@@ -81,3 +81,5 @@ Test `node check-screen.cjs` používá stejný Playwright a místní server jak
 Test `node check-story-state.mjs` prověří čistý reducer stavu majáku (obě trasy, změnu volby, dvojí odeslání, staré ID, zrušení a asistované dokončení) bez DOM.
 
 `node check-skills.mjs` simuluje model šesti dovedností (stejná historie u různých věků, nerovnoměrný profil, přestřelení, dvojí doručení, náhodné pokusy, pomoc a jiný kontext) bez DOM.
+
+Adaptér lens-1 Létající dílny ověří `node check-flight-story.mjs` (logika bez DOM) a `node check-flight-story.cjs` (Playwright, 3D i bez WebGL 2, vlastní server). Viz [rozhraní aktivit](docs/ACTIVITY_SDK.md).

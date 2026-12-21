@@ -14,9 +14,9 @@ Maják, dílna a přístřešek tvoří tři místa domova. Při neúspěchu je 
 
 ## Obsah kapitoly
 
-Texty a volby jsou v [games/content/beacon.json](../games/content/beacon.json), češtině a angličtině. Soubor nese jen data: pět fází, dvě trasy, pomoc, výsledky aktivit a text pro návrat do každé fáze. Volba uvádí záměr a další fázi. Co se skutečně stane, rozhoduje stavový automat. Odklad u mola nic nespotřebuje, odejít lze z každé fáze.
+Texty a volby jsou v [games/content/beacon.json](../games/content/beacon.json), češtině a angličtině. Soubor nese jen data: pět fází, dvě trasy, pomoc, výsledky aktivit a text pro návrat do každé fáze. Volba uvádí záměr a další fázi. Co se skutečně stane, rozhoduje stavový automat. Integrace záměry výslovně převede na jeho události, například choose-route na chooseRoute, switch-route na switchRoute, start-activity na startRun a place-lens na insertLens. Odklad u mola nic nespotřebuje, odejít lze z každé fáze.
 
-Cíl fáze stojí na ikoně a jedné krátké větě, aby ho hráč pochopil bez zvuku. Postavy mluví o světě, ne o úrovních či dovednostech. [games/story/content.js](../games/story/content.js) odmítne neznámou aktivitu či variantu, chybějící překlad, neznámou fázi, postavu nebo trasu a fázi bez odchodu. Rozhodnutí: aktivity zná validátor, ne obsah, aby obsah nemohl spustit nic mimo kontrakt. Ověření `node check-content.mjs`.
+Cíl fáze stojí na ikoně a jedné krátké větě, aby ho hráč pochopil bez zvuku. Postavy mluví o světě, ne o úrovních či dovednostech. [games/story/content.js](../games/story/content.js) odmítne neznámou aktivitu či variantu, chybějící překlad, neznámou fázi, postavu nebo trasu fázi bez odchodu a neprůchozí kapitolu, tedy chybějící nebo špatně vedenou povinnou volbu (přijetí signálu, výběr a změna trasy, pomoc, zasazení čočky) či nedosažitelnou fázi. Rozhodnutí: aktivity zná validátor, ne obsah, aby obsah nemohl spustit nic mimo kontrakt. Ověření `node check-content.mjs`.
 
 ## První expedice ve v0.3
 

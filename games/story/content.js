@@ -5,6 +5,14 @@ export const PHASES = ['sleeping', 'signal', 'route', 'lens', 'home']
 export const ACTIVITIES = { flight: ['lens-1'], raft: ['lens-1'] }
 export const INTENTS = ['accept', 'postpone', 'choose-route', 'start-activity', 'switch-route', 'ask-help', 'place-lens', 'view-map', 'leave']
 export const RESULTS = ['solved', 'retry', 'cancelled', 'unavailable']
+// Each phase must offer these intents, leading to these phases, so the chapter can be finished.
+export const REQUIRED = {
+  sleeping: { accept: 'signal', postpone: 'sleeping' },
+  signal: { 'choose-route': 'route' },
+  route: { 'start-activity': 'route', 'switch-route': 'signal', 'ask-help': 'route' },
+  lens: { 'place-lens': 'home' },
+  home: {},
+}
 export const LIMITS = { goal: 70, line: 90, label: 32 }
 
 // Characters talk about the world, never about tests or skills (docs/WORLD_BIBLE.md).
@@ -71,7 +79,6 @@ export function validateChapter(chapter, { activities = ACTIVITIES } = {}) {
   const phases = Array.isArray(chapter.phases) ? chapter.phases : []
   const phaseIds = phases.map((phase) => phase?.id)
   if (phaseIds.join() !== PHASES.join()) fail('phases', `fáze musí být ${PHASES.join(', ')}, jsou ${phaseIds.join(', ')}`)
-  const intents = new Set()
   const chosenRoutes = new Set()
 
   phases.forEach((phase, index) => {
@@ -99,7 +106,6 @@ export function validateChapter(chapter, { activities = ACTIVITIES } = {}) {
       if (typeof choice?.id !== 'string' || choiceIds.has(choice.id)) fail(`${at}.id`, 'chybí nebo se opakuje ID volby')
       choiceIds.add(choice?.id)
       if (!INTENTS.includes(choice?.intent)) fail(`${at}.intent`, `neznámý záměr ${choice?.intent}`)
-      intents.add(choice?.intent)
       if (!PHASES.includes(choice?.next)) fail(`${at}.next`, `odkaz na neznámou fázi ${choice?.next}`)
       if (choice?.intent === 'choose-route') {
         if (!routeIds.has(choice.route)) fail(`${at}.route`, `neznámá trasa ${choice.route}`)
@@ -112,9 +118,24 @@ export function validateChapter(chapter, { activities = ACTIVITIES } = {}) {
   })
 
   for (const id of routeIds) if (!chosenRoutes.has(id)) fail('phases', `trasu ${id} nelze vybrat`)
-  for (const required of ['postpone', 'switch-route', 'ask-help', 'place-lens']) {
-    if (!intents.has(required)) fail('phases', `chybí volba ${required}`)
+  for (const [id, required] of Object.entries(REQUIRED)) {
+    const phase = phases.find((item) => item?.id === id)
+    const choices = Array.isArray(phase?.choices) ? phase.choices : []
+    for (const [intent, next] of Object.entries(required)) {
+      const matching = choices.filter((choice) => choice?.intent === intent)
+      if (!matching.length) fail(`phases.${id}`, `chybí volba ${intent}`)
+      for (const choice of matching) if (choice.next !== next) fail(`phases.${id}.${choice.id}`, `${intent} musí vést do ${next}, vede do ${choice.next}`)
+    }
   }
+  // Every phase must be reachable from the first one through the choices.
+  // Only a solved activity moves route on to lens; that step comes from the result, not a choice.
+  const reached = new Set(phases.length ? [phases[0]?.id] : [])
+  for (const id of reached) {
+    if (id === 'route') reached.add('lens')
+    const phase = phases.find((item) => item?.id === id)
+    for (const choice of Array.isArray(phase?.choices) ? phase.choices : []) if (PHASES.includes(choice?.next)) reached.add(choice.next)
+  }
+  for (const id of PHASES) if (!reached.has(id)) fail(`phases.${id}`, 'fáze je nedosažitelná')
 
   const help = chapter.help
   if (!isObject(help)) fail('help', 'chybí pomoc')

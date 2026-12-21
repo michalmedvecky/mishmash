@@ -126,7 +126,7 @@
       "variant": "lens-1",
       "icon": "raft",
       "decoration": "mooring",
-      "goal": { "cs": "Rozlož náklad, aby vor s čočkou nepřevrátil.", "en": "Spread the cargo so the raft carries the lens safely." },
+      "goal": { "cs": "Rozlož náklad, aby se vor s čočkou nepřevrátil.", "en": "Spread the cargo so the raft carries the lens safely." },
       "retry": { "cs": "Vor se naklonil. Zkus náklad přeskládat.", "en": "The raft tipped. Try moving the cargo." },
       "hint": { "cs": "Na kterou stranu se vor naklání? Co je tam těžší?", "en": "Which side does the raft lean to? What is heavier there?" },
       "keepsake": { "cs": "U mola zůstal pevný úvaz pro vor.", "en": "A sturdy mooring for the raft stays by the pier." }

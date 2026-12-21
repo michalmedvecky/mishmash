@@ -32,6 +32,10 @@ Kontrakt implementuje [games/story/activities/contract.js](../games/story/activi
 
 Zprávy nesmějí mít jiné klíče než v příkladu. Tím se do výsledku nedostanou osobní údaje. Identifikátory mají 1–64 znaků z písmen, číslic, - a _. Obtížnost je plochý objekt s čísly, řetězci nebo pravdivostními hodnotami. Validátor nezapisuje do pilotních metrik. Ověření spustíš příkazem `node check-activity-contract.mjs`.
 
+## Adaptér raft lens-1
+
+[games/story/activities/raft.js](../games/story/activities/raft.js) obaluje pilotní hru games/raft.js beze změny pilotních úrovní a metrik. Varianta lens-1 odpovídá úloze „kámen nalevo, vyvaž přesně“ (pilotní úroveň s indexem 1). `mountRaftLens({stage, controls, request, onResult, signal})` vrací Promise s `{dispose, cancel, hint, together}`. Stage musí ležet uvnitř prvku `.game[data-game="raft"]`, protože 3D scéna z něj čte kameru. Neúspěšný pokus pošle `retry` a úloha zůstane otevřená. Správné rozložení pošle `solved`. Tlačítko Odejít pošle `cancelled`. Nepodporovaná hra či varianta, neplatné zadání nebo chyba při spuštění pošle `unavailable` a nabídne alternativu. Nápověda nastaví help na hint, Udělejme to spolu na together, a stále se počítá jako solved. Po konci běhu i po `signal.abort()` adaptér uklidí právě jednou, odpojí všechny posluchače včetně toho na vnějším signálu a smaže scénu bez dalšího výsledku. Po předání výsledku už do stage a controls nezapisuje, takže obsah vykreslený hostitelem v `onResult` přežije pozdní abort i opakované `dispose`. Při `unavailable` se alternativa zobrazí před předáním řízení a hostitel ji může nahradit. Test: `node check-raft-lens.cjs`.
+
 ## Adaptér Létající dílny (lens-1)
 
 Adaptér je v [games/story/activities/flight.js](../games/story/activities/flight.js) a obaluje stávající hru. Vykreslení 2D i volitelné 3D zůstává beze změny a o úspěchu rozhoduje stejné pravidlo průletu kruhy. Adaptér nezapisuje pilotní metriky ani sérii.

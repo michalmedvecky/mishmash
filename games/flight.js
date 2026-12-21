@@ -196,25 +196,26 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
   }
   reset()
   for (const input of controls.querySelectorAll('input'))
-    input.oninput = () => {
+    input.addEventListener('input', () => {
       state[input.name] = input.valueAsNumber
       input.nextElementSibling.textContent = input.value
       change(input.name, input.valueAsNumber)
       reset()
-    }
+    }, { signal })
   for (const key of Object.keys(flightOptions)) {
     const buttons = controls.querySelectorAll(`[data-air-${key}]`)
     buttons.forEach((button, index) => {
-      button.onclick = () => {
+      button.addEventListener('click', () => {
         if (state[key] === index) return
         state[key] = index
         change(flightOptions[key][0], flightOptions[key][1][index])
         buttons.forEach((el, i) => el.setAttribute('aria-pressed', String(i === index)))
         reset()
-      }
+      }, { signal })
     })
   }
-  const launch = controls.querySelector('.primary').onclick = () => {
+  const launch = () => {
+    if (signal.aborted) return
     busy(true)
     reset()
     rings.forEach(r => r.setAttribute('stroke', '#ffca51'))
@@ -289,6 +290,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
     }
     fly(0)
   }
+  controls.querySelector('.primary').addEventListener('click', launch, { signal })
   // Handle for the story adapter: sets the controls like a player would, or launches the flight.
   return {
     launch,

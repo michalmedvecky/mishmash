@@ -32,14 +32,15 @@ function el(tag, className, text) {
  * view.update(state, { result, interrupted })    result: one of solved|retry|cancelled|unavailable from the last activity
  * view.destroy()
  */
-export function homeView(root, { chapter, state, locale = 'cs', onIntent = () => {} }) {
+export function homeView(root, { chapter, state, locale = 'cs', onIntent = () => {}, context = {} }) {
   ensureStyle()
   const t = (value) => (value && (value[locale] ?? value.cs ?? value.en)) || ''
   const phases = new Map(chapter.phases.map((phase) => [phase.id, phase]))
   const routes = new Map(chapter.routes.map((route) => [route.id, route]))
 
+  const events = new AbortController()
   let current = state
-  let extra = {}
+  let extra = context
   let reaction = ''
   let helpOpen = false
   let helpText = ''
@@ -71,7 +72,13 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
     reaction = choice.reaction ? t(choice.reaction) : ''
     onIntent({ intent: choice.intent, choice: choice.id, ...(choice.route ? { route: choice.route } : {}), ...extraFields })
     // The reaction stays visible until the next choice, also when the phase does not change.
-    if (reaction) status.textContent = reaction
+    if (reaction) {
+      if (choice.intent === 'view-map') {
+        render()
+        panel.querySelector('button')?.focus()
+      }
+      say(reaction)
+    }
   }
 
   function button(className, iconId, label, onClick) {
@@ -79,7 +86,7 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
     node.type = 'button'
     node.innerHTML = icon(iconId, 22)
     node.append(el('span', '', label))
-    node.addEventListener('click', onClick)
+    node.addEventListener('click', onClick, { signal: events.signal })
     return node
   }
 
@@ -114,6 +121,8 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
       row.append(words)
       talk.append(row)
     }
+    if (phase.id === 'home' && route) talk.append(el('p', '', t(route.keepsake)))
+    if (reaction) talk.append(el('p', 'hm-note', reaction))
     if (phase.id === 'route' && extra.interrupted) talk.append(el('p', 'hm-note', t(phase.interrupted)))
     const result = extra.result && chapter.results[extra.result]
     if (result) {
@@ -123,6 +132,7 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
       row.append(document.createTextNode(t(result.text)))
       talk.append(row)
       if (extra.result === 'retry' && route) talk.append(el('p', 'hm-note', t(route.retry)))
+      if (extra.result === 'solved' && current.assisted) talk.append(el('p', '', t(chapter.help.together.done)))
     }
     if (helpText) talk.append(el('p', 'hm-note', helpText))
 
@@ -162,7 +172,7 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
     const leave = phase && phase.choices.find((choice) => choice.intent === 'leave' || choice.intent === 'postpone')
     if (leave) emit(leave)
   }
-  view.addEventListener('keydown', onKey)
+  view.addEventListener('keydown', onKey, { signal: events.signal })
 
   render()
   return {
@@ -171,6 +181,6 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
       extra = options
       render()
     },
-    destroy() { view.removeEventListener('keydown', onKey); root.replaceChildren() },
+    destroy() { events.abort(); root.replaceChildren() },
   }
 }

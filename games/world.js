@@ -1,4 +1,5 @@
 import { voyage } from './voyage.js'
+import { icon } from './home/icons.js'
 // The path and foreground mask use the illustration's native coordinates.
 const width = 1672, height = 941
 const stops = [
@@ -13,6 +14,10 @@ export function rememberIsland(batch, id) {
     if (id) sessionStorage.setItem(key, batch + '/' + id)
     else sessionStorage.removeItem(key)
   } catch { /* The map also works without storage. */ }
+}
+
+export function beaconLink() {
+  return `<a class="beacon-link" href="#beacon">${icon('lighthouse')}<span>Domov · Tři záblesky</span></a>`
 }
 
 export function world(root, games, levels, solved, batch, signal, launch) {
@@ -39,6 +44,7 @@ export function world(root, games, levels, solved, batch, signal, launch) {
         <span class="sign">${title}<small>${wins}/${levels.length}</small></span></button>`).join('')}
       <div class="pawn"><img src="games/mimo.webp" alt="Mimo" draggable="false"></div>
     </div></div>
+    ${beaconLink()}
     <div class="harbour">
       <button class="prev" aria-label="Předchozí ostrov">${arrow}</button>
       <div class="destination" aria-live="polite"><strong></strong><span></span></div>

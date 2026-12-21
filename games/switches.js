@@ -46,7 +46,7 @@ function icon(shape) {
   return `<svg viewBox="0 0 32 28" aria-hidden="true" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`
 }
 
-export function upgradeSwitches(controls) {
+export function upgradeSwitches(controls, signal) {
   for (const select of controls.querySelectorAll('label > select')) {
     const key = select.name || select.id
     const cargo = cargoIcons[key]
@@ -99,7 +99,7 @@ export function upgradeSwitches(controls) {
         select.selectedIndex = index
         select.dispatchEvent(new Event('input', { bubbles: true }))
         select.dispatchEvent(new Event('change', { bubbles: true }))
-      })
+      }, { signal })
       choices.append(button)
       return button
     })
@@ -109,7 +109,7 @@ export function upgradeSwitches(controls) {
       button.setAttribute('aria-checked', String(active))
       button.tabIndex = active ? 0 : -1
     })
-    select.addEventListener('change', sync)
+    select.addEventListener('change', sync, { signal })
     choices.addEventListener('keydown', (event) => {
       const directions = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }
       const step = directions[event.key]
@@ -118,7 +118,7 @@ export function upgradeSwitches(controls) {
       const index = (buttons.indexOf(event.target) + step + buttons.length) % buttons.length
       buttons[index].focus()
       buttons[index].click()
-    })
+    }, { signal })
     if (cargo) {
       const sides = doc.createElement('div')
       sides.className = 'switch-sides'

@@ -66,6 +66,25 @@ const assert = require('node:assert/strict')
       assert.deepEqual(r.results.map((x) => x.status), ['unavailable'])
       assert.ok(r.text.includes('Zkus druhou cestu'))
     }
+    // Host content written in onResult survives unavailable, late abort and repeated dispose.
+    for (const mode of ['unavailable', 'solved']) {
+      r = await run('lifecycle', `const ac = new AbortController(); const rendered = []
+        const onResult = (x) => { rendered.push(x.status); c.controls.innerHTML = '<p id=host>host</p>'; c.stage.innerHTML = '<i id=hs></i>' }
+        const extra = { signal: ac.signal, onResult: undefined }
+        const h = await c.mountRaftLens({ stage: c.stage, controls: c.controls, signal: ac.signal, onResult,
+          request: c.request, ${mode === 'unavailable' ? "game: () => { throw new Error('x') }" : ''} })
+        ${mode === 'solved' ? "c.pick('crate', 1); c.pick('stone', -3); c.pick('basket', 3); c.go(); await c.wait(700)" : ''}
+        ac.abort(); h.dispose(); h.dispose(); h.cancel(); await c.wait(100)
+        return { rendered, host: !!c.controls.querySelector('#host') && !!c.stage.querySelector('#hs') }`)
+      assert.deepEqual(r.rendered, [mode])
+      assert.ok(r.host, mode)
+    }
+    // Aborting while the game module is still loading ends silently, even when the abort comes late.
+    r = await run('loading', `const ac = new AbortController(); const pending = c.start({}, { signal: ac.signal }); ac.abort()
+      const h = await pending; h.dispose(); await c.wait(100)
+      return { results: c.results, empty: c.controls.children.length === 0 && !document.querySelector('canvas.diorama') }`)
+    assert.deepEqual(r.results, [])
+    assert.ok(r.empty)
     // Invalid runId: no result can be built, alternative is still offered.
     r = await run('badid', `await c.start({ runId: '' }); return { results: c.results, text: c.controls.textContent }`)
     assert.deepEqual(r.results, [])

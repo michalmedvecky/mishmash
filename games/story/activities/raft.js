@@ -33,31 +33,40 @@ export async function mountRaftLens({ stage, controls, request, onResult, signal
   let help = 'none'
   let status
 
-  const message = (text) => { if (status) status.textContent = text }
-  const dispose = () => {
+  const noop = { dispose() {}, cancel() {}, hint() {}, together() {} }
+  const message = (text) => { if (!finished && status) status.textContent = text }
+  // Ends the run exactly once: removes every listener, including the one on the outer signal.
+  // After this the adapter never writes to stage or controls again, so whatever the host
+  // renders from onResult (or the alternative shown by unavailable) stays.
+  const end = (clear) => {
+    if (finished) return false
     finished = true
+    signal?.removeEventListener('abort', dispose)
     own.abort()
-    stage.replaceChildren()
-    controls.replaceChildren()
+    if (clear) { stage.replaceChildren(); controls.replaceChildren() }
+    return true
   }
-  const report = (state, end) => {
+  function dispose() { end(true) }
+  const report = (state) => {
     if (finished || runId === null) return
-    if (end) { finished = true }
     const result = { version: VERSION, runId, game: GAME, status: state, attempts, help }
-    if (end) dispose()
+    end(true)
     onResult?.(result)
   }
   const unavailable = () => {
+    if (finished) return noop
+    // The alternative is drawn before control passes to the host; the host may replace it.
     stage.replaceChildren()
     controls.innerHTML = `<p role="status">${ALTERNATIVE}</p>`
-    report('unavailable', true)
-    stage.replaceChildren()
-    controls.innerHTML = `<p role="status">${ALTERNATIVE}</p>`
-    return { dispose, cancel: () => {}, hint: () => {}, together: () => {} }
+    const result = runId === null ? null
+      : { version: VERSION, runId, game: GAME, status: 'unavailable', attempts, help }
+    end(false)
+    if (result) onResult?.(result)
+    return noop
   }
 
   if (!checked.ok || request.game !== GAME || request.variant !== VARIANT) return unavailable()
-  if (signal?.aborted) { dispose(); return { dispose, cancel: dispose, hint() {}, together() {} } }
+  if (signal?.aborted) { dispose(); return noop }
   signal?.addEventListener('abort', dispose, { once: true })
 
   let mount = game
@@ -66,7 +75,7 @@ export async function mountRaftLens({ stage, controls, request, onResult, signal
   } catch {
     return unavailable()
   }
-  if (finished || guard.aborted) return { dispose, cancel: dispose, hint() {}, together() {} }
+  if (finished || guard.aborted) return noop
 
   const raise = (level) => { if (HELP_RANK[level] > HELP_RANK[help]) help = level }
   const locked = []
@@ -79,7 +88,8 @@ export async function mountRaftLens({ stage, controls, request, onResult, signal
     if (finished || guard.aborted) return
     busy(false)
     attempts += 1
-    report(success ? 'solved' : 'retry', success)
+    if (success) report('solved')
+    else { const result = { version: VERSION, runId, game: GAME, status: 'retry', attempts, help }; if (runId !== null) onResult?.(result) }
   }
   const text = (message_) => message(message_)
 
@@ -102,7 +112,7 @@ export async function mountRaftLens({ stage, controls, request, onResult, signal
   controls.append(bar)
   status = bar.querySelector('[data-story=status]')
 
-  const cancel = () => report('cancelled', true)
+  const cancel = () => report('cancelled')
   const hint = () => { raise('hint'); message(HINT) }
   const together = () => {
     raise('together')

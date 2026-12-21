@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const { chromium } = require('playwright')
-const url = process.argv[2] || 'http://127.0.0.1:8197/'
+const url = process.argv.slice(2).find(arg => !arg.startsWith('--')) || 'http://127.0.0.1:8197/'
 
 const read = page => page.evaluate(() => JSON.parse(localStorage.getItem('mishmash.story.v1.1')))
 const phase = (page, id) => page.locator(`.hm[data-phase="${id}"]`).waitFor()
@@ -199,7 +199,9 @@ async function checkReview(browser) {
   } finally { await desktop.close() }
 }
 
-;(async () => {
+// check-story.cjs reuses these helpers and checks; run on its own, this file runs its checks.
+module.exports = { url, read, phase, tap, openStory, checkRaft, checkFlight, checkReview }
+if (require.main === module) (async () => {
   const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL, args: ['--enable-unsafe-swiftshader'] })
   try {
     await checkRaft(browser)

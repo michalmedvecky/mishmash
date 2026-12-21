@@ -1,3 +1,4 @@
+import { world, rememberIsland } from './world.js'
 import { challenge } from './challenges.js'
 import { fitGame } from './screen.js'
 import { markAction } from './actions.js'
@@ -61,7 +62,17 @@ let refreshLevels
 const modules = Object.fromEntries(
   await Promise.all(games.map(async ([id]) => [id, (await import('./' + id + '.js')).mount])),
 )
+let cards = false
+for (const mode of ['cards', 'map']) {
+  $('#' + mode).onclick = () => {
+    cards = mode === 'cards'
+    route()
+  }
+}
 function home() {
+  $('#map').setAttribute('aria-pressed', !cards)
+  $('#cards').setAttribute('aria-pressed', cards)
+  if (!cards) return world(app, games, levels, completed(), activeBatch, controller.signal)
   const solved = completed()
   app.innerHTML = `<div class="intro"><h1>Vyber si výpravu</h1><p>${games.length} her · ${games.length * levels.length} výzev · V každé hře odemykáš úlohy postupně.</p></div><div class="grid"></div>`
   games.forEach(([id, title, sub], i) => {
@@ -323,6 +334,7 @@ function stats() {
   $('#erase').onclick = () => {
     if (confirm('Opravdu smazat všechny série a pokusy na tomto zařízení?')) {
       erase()
+      rememberIsland(null, null)
       stats()
     }
   }
@@ -344,13 +356,13 @@ function stats() {
 }
 let lastGame
 let activeBatch
-// A card tap is a deliberate return. Reloading or using browser history is not.
+// Starting from either home view is a deliberate return. Reloading or using browser history is not.
 let navigation
 document.addEventListener('click', event => {
   const link = event.target.closest('a[href]')
   if (!link || link.hash === location.hash || event.defaultPrevented ||
       event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-  const entry = link.matches('.card') ? 'home' : link.closest('#feedback') ? 'next' : 'level'
+  const entry = link.matches('.card, #depart') ? 'home' : link.closest('#feedback') ? 'next' : 'level'
   navigation = { hash: link.hash, entry }
 })
 function route(event) {
@@ -365,6 +377,10 @@ function route(event) {
   activeBatch = batch
   const [id, n] = location.hash.slice(1).split('/')
   const game = games.find((g) => g[0] === id)
+  const atHome = !game && id !== 'stats'
+  $('#view-mode').hidden = !atHome
+  document.body.classList.toggle('exploring', atHome && !cards)
+  if (game) rememberIsland(batch, id)
   document.body.classList.toggle('playing', !!game)
   $('#game-title').textContent = game?.[1] ?? ''
   $('#parents').hidden = !game
@@ -395,6 +411,6 @@ addEventListener('storage', (event) => {
   if (event.key !== 'mishmash.play.v1' && event.key !== null) return
   if (historyData().batch !== activeBatch || event.newValue === null) route()
   else if (refreshLevels) refreshLevels()
-  else if (location.hash !== '#stats') home()
+  else if (location.hash !== '#stats') route()
 })
 route()

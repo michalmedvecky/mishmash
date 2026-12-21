@@ -7,7 +7,7 @@ const assert = require('node:assert/strict')
     p.setDefaultTimeout(5000)
     const tap = selector => p.locator(selector).tap()
     await p.goto(process.argv[2] || 'http://127.0.0.1:8197/')
-    await p.waitForSelector('.card')
+    await p.waitForSelector('.stop')
     await p.evaluate(() => {
       const events = Array.from({length: 14}, (_, i) => ({
         batch: 1, game: 'bridge', level: i+1, edition: 2, type: 'attempt', success: true, state: {},
@@ -15,6 +15,7 @@ const assert = require('node:assert/strict')
       localStorage.setItem('mishmash.play.v1', JSON.stringify({batch: 1, events}))
     })
     await p.reload()
+    await tap('#cards')
     await tap('[href="#bridge"]')
     await p.waitForSelector('.levels a[href="#bridge/15"][aria-current]')
     await tap('.levels button:first-child')

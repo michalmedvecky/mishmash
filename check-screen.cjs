@@ -9,13 +9,13 @@ const games = ['flight','marble','echo','raft','wind','island','colors','bridge'
     const errors = []
     p.on('pageerror', e => errors.push(e.message))
     await p.goto(process.argv[2] || 'http://127.0.0.1:8197/')
-    await p.waitForSelector('.card')
+    await p.waitForSelector('.stop')
     await p.evaluate(ids => localStorage.setItem('mishmash.play.v1', JSON.stringify({
       batch: 1, events: ids.flatMap(game => Array.from({length: 14}, (_, i) => i+1).map(level =>
         ({ game, level, batch: 1, type: 'attempt', edition: 2, success: true, state: {} })))
     })), games)
     await p.reload()
-    await p.waitForSelector('.card')
+    await p.waitForSelector('.stop')
     await p.locator('#fullscreen').tap()
     await p.waitForFunction(() => !!document.fullscreenElement)
     await p.locator('#fullscreen').tap()

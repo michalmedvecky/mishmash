@@ -187,3 +187,18 @@ body.exploring {
   .bearings {bottom:3px;right:4px;gap:2px;}
   .bearings button {min-height:32px;width:33px;font-size:19px;}
 }
+.sail-hint {
+  position:absolute; bottom:12px; left:12px; pointer-events:none; padding:7px 12px;
+  background:#093449d9; color:#fff9de; border:1px solid #98d7d4; border-radius:20px;
+  font-size:14px; font-weight:750;
+}
+#depart[role=button] {opacity:1;cursor:pointer;padding-inline:12px;}
+.cruising + .harbour #depart svg {background:currentColor;border-radius:3px;width:13px;height:13px;}
+.cruising + .harbour #depart path {display:none;}
+@media (max-width:660px),(max-height:530px) {
+  .sail-hint {font-size:11px;bottom:4px;left:4px;padding:4px 7px;max-width:calc(100% - 222px);line-height:1.1;text-align:center;}
+}
+
+.sailing .stop.short-name .sign {width:max-content;}
+.bearings button[data-camera=raft] {color:#ffdc81;}
+.bearings svg {display:block;margin:auto;}

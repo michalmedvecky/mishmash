@@ -2,8 +2,8 @@ import * as T from '../demo/vendor/three.module.min.js'
 
 // Each island owns a bearing for the pier. The layout stays familiar between visits.
 export const ports = [
-  [-9.3,-3.3], [-3.8,-5.45], [-5.3,-.25], [.75,-4.25], [7.05,-5.05],
-  [9.5,.45], [3.95,.35], [6.9,5.25], [-.65,4.55], [-8.6,4.5],
+  [-15.6,-5.1], [-6.1,-8.7], [-8.8,-.4], [1.65,-7.2], [11.4,-8.25],
+  [15.7,.9], [6.3,1.05], [11.7,8.55], [-1.4,7.8], [-14.45,7.2],
 ]
 export const angles = [-.12,.62,.75,-.38,.13,.88,.29,-.62,.74,-.08]
 export const side = i => i < 5 ? 1 : -1
@@ -17,10 +17,48 @@ export function dock(i, r=2.86) {
 const hazards = ports.flatMap(([x,z],i) => [
   [new T.Vector3(x,0,z),2.53], [dock(i,1.98),.86],
 ])
+const waterMargin=.001
+const targetHazards=hazards.map(([center,radius])=>[center,radius+waterMargin])
+const waterCorners=[]
+for(const [i,[a,r]] of targetHazards.entries()) {
+  for(const [b,s] of targetHazards.slice(i+1)) {
+    const distance=a.distanceTo(b)
+    if(distance>=r+s || distance<=Math.abs(r-s)) continue
+    const offset=(r*r-s*s+distance*distance)/(2*distance)
+    const height=Math.sqrt(r*r-offset*offset)
+    const direction=b.clone().sub(a).divideScalar(distance)
+    const mid=a.clone().addScaledVector(direction,offset)
+    const perpendicular=new T.Vector3(-direction.z,0,direction.x)
+    waterCorners.push(mid.clone().addScaledVector(perpendicular,height),
+      mid.addScaledVector(perpendicular,-height))
+  }
+}
+
+export function waterTarget(point) {
+  const target=new T.Vector3(T.MathUtils.clamp(point.x,-19,19),0,T.MathUtils.clamp(point.z,-12,12))
+  const inWater=p=>targetHazards.every(([center,radius])=>p.distanceTo(center)>=radius-1e-9)
+  if(inWater(target)) return target
+
+  // The closest point on the edge of overlapping circles can be at an intersection.
+  const candidates=targetHazards.map(([center,radius])=>{
+    const offset=target.clone().sub(center)
+    if(offset.lengthSq()===0) offset.x=1
+    return center.clone().add(offset.setLength(radius))
+  })
+  let closest, distance=Infinity
+  for(const candidate of [...candidates,...waterCorners]) {
+    const next=candidate.distanceToSquared(target)
+    if(next>=distance || !inWater(candidate)) continue
+    distance=next
+    closest=candidate
+  }
+  return closest.clone()
+}
+
 const line=new T.Line3(), near=new T.Vector3()
 function clear(a,b) {
   line.set(a,b)
-  return hazards.every(([p,r])=>line.closestPointToPoint(p,true,near).distanceToSquared(p)>=r*r)
+  return hazards.every(([p,r])=>line.closestPointToPoint(p,true,near).distanceToSquared(p)>=r*r-1e-9)
 }
 const buoys=[]
 for(const [p,r] of hazards) {

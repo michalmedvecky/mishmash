@@ -38,8 +38,12 @@ export function ocean(centres = []) {
         float d=100.;
         for(int i=0;i<10;i++) d=min(d,length(p-coast[i]));
         float n=noise(p*1.5+vec2(.13*t,-.21*t));
+        // Filter fine ripples at map scale so the raft stands out on phones.
+        float detail=1.-smoothstep(.022,.11,max(length(dFdx(p)),length(dFdy(p))));
         float a=noise(p*vec2(3.,7.)+n-vec2(t*.3,t*.7));
         float b=noise(p*vec2(5.,12.)+a+vec2(-.32*t,.65*t));
+        a=mix(.5,a,.5+.5*detail);
+        b=mix(.5,b,.25+.75*detail);
         float r=d+.18*n+.09*b;
         float coral=noise(p*.73)+.21*noise(p*6.);
         float shallow=1.-smoothstep(1.45,3.8,r-.65*coral);

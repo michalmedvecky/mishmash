@@ -6,7 +6,7 @@ const url = process.argv[2] || 'http://127.0.0.1:8197/'
 
 async function checkWorld(browser, viewport, isMobile, reducedMotion, fallback = false) {
   const page = await browser.newPage({ viewport, hasTouch: true, isMobile, reducedMotion })
-  page.setDefaultTimeout(6000)
+  page.setDefaultTimeout(11000)
   if (fallback) await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function(type, ...options) {
@@ -25,7 +25,7 @@ async function checkWorld(browser, viewport, isMobile, reducedMotion, fallback =
   const goTo = async game => {
     const hash = new URL(page.url()).hash
     await stop(game).tap()
-    await current(game).waitFor({ timeout: 3000 })
+    await current(game).waitFor({ timeout: 9000 })
     assert.equal(await page.locator('.stop[aria-current="true"]').count(), 1)
     assert.equal(new URL(page.url()).hash, hash, 'Výběr zastávky nesmí otevřít hru')
     const depart = page.locator('#depart')

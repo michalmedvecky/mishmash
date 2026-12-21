@@ -54,19 +54,20 @@ export function world(root, games, levels, solved, batch, signal, launch) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
-    move(target + (event.key === 'ArrowLeft' ? -1 : 1))
+    if(atSea) stepIsland(event.key==='ArrowLeft' ? -1 : 1)
+    else move(target + (event.key === 'ArrowLeft' ? -1 : 1))
   }, {signal})
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let frame, target = current, position = point(sites[current])
   let sail
   try {
     if (window.WebGL2RenderingContext) {
-      sail = voyage(sea,sites,buttons,current,signal)
+      sail = voyage(sea,sites,buttons,current,signal,openSea)
     }
   } catch (error) {
     console.warn('Používám ilustrovanou mapu',error)
     sea.classList.remove('sailing')
-    sea.querySelectorAll('canvas,.bearings').forEach(el => el.remove())
+    sea.querySelectorAll('canvas,.bearings,.sail-hint').forEach(el => el.remove())
   }
   function draw([x, y], lift = 0) {
     if (sail) return
@@ -77,7 +78,22 @@ export function world(root, games, levels, solved, batch, signal, launch) {
     pawn.classList.toggle('behind', y > 490 && y < 686 && x > 1460)
     sea.scrollLeft = board.offsetWidth * x/width - sea.clientWidth/2
   }
-  let entering = false
+  let entering = false, cruising=false, atSea=false
+  function openSea(moving, nearest) {
+    entering=false
+    atSea=true
+    cruising=moving
+    if(!moving) target=nearest
+    buttons.forEach(b=>b.setAttribute('aria-current',false))
+    get('.destination strong').textContent='Volná plavba'
+    get('.destination span').textContent=moving ? 'Klepni na vodu a změň směr' : 'Nejblíž je '+sites[target].title
+    get('.prev').disabled=get('.next').disabled=false
+    depart.removeAttribute('href')
+    depart.removeAttribute('aria-label')
+    depart.setAttribute('role','button')
+    depart.tabIndex=0
+    depart.querySelector('span').textContent=moving ? 'Zastavit' : 'K nejbližšímu molu'
+  }
   function select(index) {
     current = target = index
     const site = sites[index]
@@ -97,8 +113,13 @@ export function world(root, games, levels, solved, batch, signal, launch) {
   // Hop once per crossing. The longer eastern trail winds behind the garden.
   function move(index, enter = false) {
     if (entering || index < 0 || index >= sites.length) return
+    if(atSea){
+      atSea=cruising=false
+      depart.removeAttribute('role')
+      depart.removeAttribute('tabindex')
+    }
     entering = enter
-    if (enter) {
+    if (enter || sail) {
       get('.destination strong').textContent = sites[index].title
       get('.destination span').textContent = 'Mimo míří na ostrov'
     }
@@ -109,7 +130,7 @@ export function world(root, games, levels, solved, batch, signal, launch) {
       depart.querySelector('span').textContent = 'Na cestě…'
       buttons[current].setAttribute('aria-current', false)
       get('.prev').disabled = get('.next').disabled = true
-      sail(index, () => select(index),enter)
+      sail.travel(index, () => select(index),enter)
       return
     }
     if (index === current || reduced.matches) {
@@ -149,13 +170,25 @@ export function world(root, games, levels, solved, batch, signal, launch) {
     step()
   }
   buttons.forEach((b, i) => { b.onclick = e => move(i, !!e.target.closest('.sign,.tile') || e.detail === 0) })
+  depart.onkeydown = e => {
+    if(atSea && (e.key==='Enter'||e.key===' ')) { e.preventDefault(); depart.click() }
+  }
   depart.onclick = e => {
+    if(atSea){
+      e.preventDefault()
+      if(cruising) sail.stop()
+      else move(target)
+      return
+    }
     if (!depart.hasAttribute('href') || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
     move(current,true)
   }
-  get('.prev').onclick = () => move(current-1)
-  get('.next').onclick = () => move(current+1)
+  function stepIsland(delta) {
+    move(atSea ? (target+delta+sites.length)%sites.length : current+delta)
+  }
+  get('.prev').onclick = () => stepIsland(-1)
+  get('.next').onclick = () => stepIsland(1)
   const resize = new ResizeObserver(() => draw(position))
   resize.observe(sea)
   resize.observe(board)

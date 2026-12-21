@@ -6,6 +6,8 @@ V kořeni projektu spusť `python3 -m http.server 8197 --bind 127.0.0.1` a otev�
 
 ## Plavba mezi ostrovy
 
+Na 3D mapě klepni kamkoliv na vodu. Mimo vypluje k bójce a sám objede břehy a mola. Dalším klepnutím změníš kurz, tlačítkem **Zastavit** necháš vor na místě. Ikona loďky přiblíží Mima, takže ho můžeš sledovat zblízka. Po zastavení můžeš pokračovat v plavbě nebo zvolit **K nejbližšímu molu**. Volná plavba neotevírá úlohu a nepočítá se jako pokus. Při obnovení stránky se vor vrátí k poslednímu navštívenému molu.
+
 Klepni na **název hry** na ostrově. Mimo k němu dopluje, vystoupí přes molo a rovnou otevře první nesplněnou úlohu. Klepnutím na samotný ostrov si ho můžeš nejprve prohlédnout. Pak spustíš hru tlačítkem **Hrát**. Při zapnutém omezení pohybu se cesta přeskočí. Šipkami můžeš vybrat sousední ostrov. Po návratu i obnovení stránky zůstane Mimo na posledním ostrově v dané kartě prohlížeče a sérii. Volba **Karty** otevře původní nabídku. Samotné přesuny po mapě se do měření zájmu o hry nezapočítávají.
 
 Tahem do stran otáčíš kamerou, tahem nahoru a dolů měníš sklon. Kolečkem nebo dvěma prsty měníš přiblížení. Dvěma prsty či pravým tlačítkem posuneš výhled. Tlačítko ⌖ obnoví celou mapu.

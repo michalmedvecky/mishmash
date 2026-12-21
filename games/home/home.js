@@ -45,6 +45,7 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
   let helpOpen = false
   let helpText = ''
   let lastPhase = null
+  let phaseClick
 
   const view = el('section', 'hm')
   view.setAttribute('aria-label', t(chapter.title))
@@ -86,7 +87,16 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
     node.type = 'button'
     node.innerHTML = icon(iconId, 22)
     node.append(el('span', '', label))
-    node.addEventListener('click', onClick, { signal: events.signal })
+    node.addEventListener('click', (event) => {
+      const pointer = event.detail > 0 || event.pointerType === 'touch'
+      const { clientX, clientY, timeStamp } = event
+      // A repeated tap can land on a different choice when the phase changes under it.
+      if (pointer && phaseClick && timeStamp - phaseClick.timeStamp < 350 &&
+          Math.hypot(clientX - phaseClick.clientX, clientY - phaseClick.clientY) < 18) return
+      const phase = current.phase
+      onClick()
+      if (current.phase !== phase) phaseClick = pointer ? { clientX, clientY, timeStamp } : undefined
+    }, { signal: events.signal })
     return node
   }
 

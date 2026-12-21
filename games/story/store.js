@@ -5,7 +5,7 @@ import { VERSION, ROUTES, PHASES, initialState } from './state.js'
 export const PREFIX = 'mishmash.story.v1.'
 const SERIES_KEY = 'mishmash.play.v1'
 
-const validBatch = (batch) => Number.isSafeInteger(batch) && batch > 0
+export const validBatch = (batch) => Number.isSafeInteger(batch) && batch > 0
 const text = (v) => v === null || (typeof v === 'string' && v.length > 0)
 
 // Úplný a vnitřně konzistentní stav verze 1.

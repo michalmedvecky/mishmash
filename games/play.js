@@ -1,5 +1,5 @@
 import { forgetTreasures } from './sea-life.js'
-import { clearAll as forgetStory, load as loadStory, watch as watchStory } from './story/store.js'
+import { clearAll as forgetStory, load as loadStory, watch as watchStory, validBatch } from './story/store.js'
 import { mountBeacon } from './story/view.js'
 import { fan } from './fan.js'
 import { tide } from './tide.js'
@@ -80,6 +80,7 @@ function home() {
   const batch = activeBatch
   const { signal } = controller
   const labelStory = () => {
+    if (!validBatch(batch)) return
     const label = app.querySelector('.beacon-link span')
     label.textContent = loadStory(batch).state.phase === 'home' ? 'Domov · Maják svítí' : 'Domov · Tři záblesky'
   }
@@ -433,7 +434,8 @@ function route(event) {
   $('#game-title').textContent = game?.[1] ?? ''
   $('#parents').hidden = !game
   $('#nav').href = atHome ? '#stats' : '#home'
-  $('#nav').textContent = atHome ? 'Pro rodiče' : '← Všechny hry'
+  const storyReturn = cards ? 'Karty' : 'Mapa'
+  $('#nav').textContent = atHome ? 'Pro rodiče' : story ? `← ${storyReturn}` : '← Všechny hry'
   document.title = 'MishMash · ' + (game?.[1] || (id === 'stats' ? 'Pro rodiče' : story ? 'Tři záblesky' : 'Hřiště'))
   let level
   if (game) {
@@ -450,10 +452,10 @@ function route(event) {
   currentVisit = undefined
   if (game) play(game, level, controller.signal, lastGame !== id || changedBatch, entry)
   else if (id === 'stats') stats()
-  else if (story) closeBeacon = mountBeacon(app, { batch, signal: controller.signal, onLeave: () => {
-    cards = false
-    location.hash = 'home'
-  } })
+  else if (story) closeBeacon = mountBeacon(app, { batch, signal: controller.signal,
+    returnLabel: cards ? 'Vrátit se ke kartám' : 'Vrátit se na mapu',
+    onLeave: () => { location.hash = 'home' },
+  })
   else home()
   lastGame = game?.[0]
   window.scrollTo(0, 0)

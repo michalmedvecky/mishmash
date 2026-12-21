@@ -19,7 +19,7 @@ function loadChapter() {
   })
 }
 
-export function mountBeacon(root, { batch, signal, onLeave }) {
+export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
   root.innerHTML = '<p class="notice" role="status">Načítáme Tři záblesky…</p>'
   let beacon, chapter, home, run, pendingHelp
   const content = document.createElement('div')
@@ -199,12 +199,14 @@ export function mountBeacon(root, { batch, signal, onLeave }) {
   }
 
   const ready = async () => {
-    try { chapter = await loadChapter() } catch {
-      if (!signal.aborted) root.innerHTML = '<p class="notice" role="status">Tři záblesky se nepodařilo načíst. <a href="#home">Vrátit se na mapu</a></p>'
+    try {
+      chapter = await loadChapter()
+      if (signal.aborted) return
+      beacon = createBeacon({ chapter, batch, store })
+    } catch {
+      if (!signal.aborted) root.innerHTML = `<p class="notice" role="status">Tři záblesky se nepodařilo načíst. <a href="#home">${returnLabel}</a></p>`
       return
     }
-    if (signal.aborted) return
-    beacon = createBeacon({ chapter, batch, store })
     root.replaceChildren(notice, content)
     showHome(undefined, true)
     const unwatch = store.watch(change => {

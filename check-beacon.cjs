@@ -72,7 +72,10 @@ async function checkRaft(browser) {
     assert.equal(await page.locator('.card').count(), 10)
     await openStory(page)
     await phase(page, 'home')
+    assert.equal(await page.locator('#nav').innerText(), '← Karty')
     await tap(page, 'Odplout')
+    await page.locator('.card').first().waitFor()
+    assert.equal(await page.locator('.card').count(), 10)
     await page.locator('#nav[href="#stats"]').tap()
     const download = page.waitForEvent('download')
     await page.locator('#export').tap()
@@ -126,11 +129,82 @@ async function checkFlight(browser) {
   } finally { await page.close() }
 }
 
+async function checkReview(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true,
+    isMobile: true, reducedMotion: 'reduce' })
+  try {
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.addInitScript(() => { window.WebGL2RenderingContext = undefined })
+    await page.goto(new URL('#beacon', url).href)
+    const button = name => page.getByRole('button', { name, exact: true })
+    const chooseFlight = button('Pošli čočku vzduchem')
+    const changeRoute = button('Zkusit jinou cestu')
+    await button('Přijmout signál').press('Enter')
+    await chooseFlight.scrollIntoViewIfNeeded()
+    const target = await chooseFlight.boundingBox()
+    const x = target.x + target.width / 2, y = target.y + target.height / 2
+    await page.touchscreen.tap(x, y)
+    await page.waitForTimeout(120)
+    await page.touchscreen.tap(x, y)
+    await phase(page, 'route')
+    assert.equal((await read(page)).route, 'flight')
+    assert.equal(await page.locator('.hm-offer').count(), 0)
+
+    // Within the same time window, a choice at another position and a keyboard choice both work.
+    await changeRoute.tap({ position: { x: 12, y: 20 } })
+    await phase(page, 'signal')
+    await chooseFlight.dblclick({ position: { x: 75, y: 20 } })
+    await phase(page, 'route')
+    assert.equal((await read(page)).route, 'flight')
+    assert.equal(await page.locator('.hm-offer').count(), 0)
+    await changeRoute.press('Enter')
+    await phase(page, 'signal')
+
+    const invalid = '{"batch":0,"events":[]}'
+    await page.evaluate(value => localStorage.setItem('mishmash.play.v1', value), invalid)
+    await page.reload()
+    await page.getByRole('link', { name: 'Vrátit se na mapu' }).tap()
+    await tap(page, 'Karty')
+    assert.equal(await page.locator('.card').count(), 10)
+    await openStory(page)
+    await page.getByRole('link', { name: 'Vrátit se ke kartám' }).tap()
+    await page.locator('.card').first().waitFor()
+    assert.equal(await page.locator('.card').count(), 10)
+    assert.equal(await page.evaluate(() => localStorage.getItem('mishmash.play.v1')), invalid)
+    assert.deepEqual(errors, [])
+  } finally { await page.close() }
+
+  const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+  try {
+    await desktop.goto(new URL('#beacon', url).href)
+    const press = name => desktop.getByRole('button', { name, exact: true }).press('Enter')
+    await press('Přijmout signál')
+    await press('Převez ji na voru')
+    await press('Vyrazit')
+    await desktop.locator('.beacon-activity #controls .primary').click()
+    const status = desktop.locator('.beacon-activity [data-story="status"]')
+    await desktop.getByText(/^Vlevo 8 bodů, vpravo 1/).waitFor()
+    const title = await desktop.locator('.beacon-activity h1').evaluate(node => getComputedStyle(node).color)
+    assert.equal(title, 'rgb(24, 47, 66)')
+    const controls = await desktop.locator('.beacon-activity #controls').boundingBox()
+    const bottom = await status.evaluate(node => {
+      const selection = document.createRange()
+      selection.selectNodeContents(node)
+      return selection.getBoundingClientRect().bottom
+    })
+    assert.ok(bottom + 8 <= controls.y + controls.height, 'výsledek má odstup od spodního okraje desky')
+    const switchBox = await desktop.getByRole('button', { name: 'Zkusit jinou cestu' }).boundingBox()
+    assert.ok(switchBox.y + switchBox.height <= 900, 'změna trasy je dostupná bez posunu stránky')
+  } finally { await desktop.close() }
+}
+
 ;(async () => {
   const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL, args: ['--enable-unsafe-swiftshader'] })
   try {
     await checkRaft(browser)
     await checkFlight(browser)
-    console.log('První kapitola, 2D mobil a 3D tablet, Karty, plavba, poklad, export a výmaz OK')
+    await checkReview(browser)
+    console.log('První kapitola, 2D mobil a 3D tablet, Karty, plavba, poklad, export, výmaz a regrese rozhraní OK')
   } finally { await browser.close() }
 })().catch(error => { console.error(error); process.exitCode = 1 })

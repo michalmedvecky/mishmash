@@ -80,4 +80,6 @@ Test `node check-screen.cjs` používá stejný Playwright a místní server jak
 
 Test `node check-story-state.mjs` prověří čistý reducer stavu majáku (obě trasy, změnu volby, dvojí odeslání, staré ID, zrušení a asistované dokončení) bez DOM.
 
+`node check-skills.mjs` simuluje model šesti dovedností (stejná historie u různých věků, nerovnoměrný profil, přestřelení, dvojí doručení, náhodné pokusy, pomoc a jiný kontext) bez DOM.
+
 Adaptér lens-1 Létající dílny ověří `node check-flight-story.mjs` (logika bez DOM) a `node check-flight-story.cjs` (Playwright, 3D i bez WebGL 2, vlastní server). Viz [rozhraní aktivit](docs/ACTIVITY_SDK.md).

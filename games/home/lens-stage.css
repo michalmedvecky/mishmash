@@ -1,0 +1,108 @@
+/* #58: the lens phase on the same painted pier as the arrival. Only .hm[data-stage=lens] is touched. */
+body:has(#app .hm[data-stage=lens]) {
+  height: 100vh; height: 100dvh; min-height: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#app:has(.hm[data-stage=lens]) > div:has(> .hm) { min-height: 0; }
+.hm[data-stage=lens] {
+  --art-width: max(100cqw, 177.68cqh);
+  --art-height: max(100cqh, 56.28cqw);
+  --art-x: calc((100cqw - var(--art-width)) * .68);
+  --art-y: calc((100cqh - var(--art-height)) * .12);
+  /* Lamp room of the painted lighthouse. */
+  --lamp-x: calc(var(--art-x) + var(--art-width) * .712);
+  --lamp-y: calc(var(--art-y) + var(--art-height) * .178);
+  --socket: clamp(76px, 13cqmin, 132px);
+  --lens: clamp(76px, 17cqmin, 140px);
+  display: block; position: relative; isolation: isolate; overflow: hidden; container-type: size;
+  width: 100%; max-width: none; height: 100%; min-height: 300px; margin: 0; padding: 0; background: #123647;
+}
+#app .hm[data-stage=lens] { flex: 1; max-width: 1440px; min-height: 0; margin-inline: auto; }
+.hm[data-stage=lens] .hm-scene, .hm[data-stage=lens] .hm-arrival, .hm[data-stage=lens] .hm-places { display: none; }
+.hm[data-stage=lens] .hm-panel, .hm[data-stage=lens] .hm-choices { display: contents; }
+.hm[data-stage=lens] :is(.hm-goal, .hm-return, .hm-note, .hm-choice > span), .ls-sr {
+  position: absolute !important; width: 1px !important; height: 1px !important;
+  overflow: hidden !important; clip-path: inset(50%); white-space: nowrap;
+}
+
+.ls { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ls-art {
+  position: absolute; left: var(--art-x); top: var(--art-y); width: var(--art-width); height: var(--art-height);
+  background: url('./pier-twilight.webp') center / 100% 100% no-repeat;
+}
+.ls-tower { display: none; }
+.hm[data-stage=lens]:not([data-painted]) .ls-tower {
+  display: block; position: absolute; left: var(--lamp-x); top: var(--lamp-y); bottom: 30%;
+  width: calc(var(--socket) * .8); transform: translateX(-50%);
+  background: repeating-linear-gradient(160deg, #d8d2c6 0 28px, #a8473a 28px 56px);
+  clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
+}
+.ls-mimo {
+  position: absolute; left: 20%; bottom: 24%; width: clamp(78px, 24cqmin, 210px); height: auto;
+  transform: translateX(-50%); filter: drop-shadow(0 10px 6px #101e26a6);
+}
+/* What brought the lens here. */
+.ls-vehicle {
+  position: absolute; left: 82%; bottom: 25%; width: clamp(90px, 27cqmin, 230px); aspect-ratio: 6 / 5;
+  transform: translateX(-50%); background: url('./transport-sprites.webp') left center / 200% 100% no-repeat;
+}
+.hm[data-route=raft] .ls-vehicle { background-position: right center; }
+
+.ls-lens {
+  position: absolute; z-index: 3; left: calc(50% - var(--lens) / 2); bottom: 29%;
+  width: var(--lens); height: var(--lens); pointer-events: auto; touch-action: none; cursor: grab;
+  transition: transform .35s ease;
+}
+.ls-lens[data-dragging] { cursor: grabbing; transition: none; }
+.ls-lens-glow {
+  display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(circle, #fff6c9 0 22%, #ffd36bb3 45%, #ffd36b00 70%);
+  animation: ls-win .7s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.ls-lens-glow svg { width: 72%; height: 72%; filter: drop-shadow(0 4px 8px #04122399); }
+
+/* The empty place: a dark opening with the dashed outline of the same lens. */
+.hm[data-stage=lens] .hm-choice[data-intent=place-lens] {
+  position: absolute; z-index: 2; left: var(--lamp-x); top: var(--lamp-y); translate: -50% -50%; /* not transform: button:active in play.css overrides it */
+  width: var(--socket); height: var(--socket); min-height: 0; padding: 0; justify-content: center;
+  border: 3px solid #ffd36b; border-radius: 50%; background: #06182ab8;
+  box-shadow: 0 0 0 6px #ffd36b33, 0 0 28px 8px #ffd36b88; animation: ls-call 1.8s ease-in-out infinite;
+}
+.hm[data-stage=lens] .hm-choice[data-intent=place-lens] svg { width: 72%; height: 72%; fill: none; stroke: #ffe9a8; stroke-width: 1.3; stroke-dasharray: 2.4 2; }
+.hm[data-stage=lens][data-over] .hm-choice[data-intent=place-lens] { background: #6a5a24e6; box-shadow: 0 0 0 10px #fff1b166, 0 0 40px 16px #ffd36bcc; }
+.hm[data-stage=lens][data-hint] .hm-choice[data-intent=place-lens] { animation: ls-hint .5s ease-in-out 3; }
+
+.ls-trail { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; overflow: visible; }
+.ls-trail circle { fill: #ffe9a8; stroke: #5c3d0d; stroke-width: 1; animation: ls-spark 1.8s ease-in-out infinite; }
+
+.hm[data-stage=lens] .hm-choice.hm-leave {
+  position: absolute; z-index: 4; left: 12px; top: 10px; width: 48px; height: 48px; padding: 0; justify-content: center;
+  border-radius: 50%; border: 1px solid #bbd5dc8c; background: #0a2335b8; color: #fff0ba;
+}
+.hm[data-stage=lens] .hm-choice.hm-leave svg { width: 27px; height: 27px; }
+.hm[data-stage=lens] .hm-choice:focus-visible { outline: 4px solid #fff; outline-offset: 6px; }
+.hm[data-stage=lens] .voice-bar { position: absolute; top: 8px; right: 8px; margin: 0; z-index: 4; }
+.hm[data-stage=lens] .voice-bar button { min-width: 46px; min-height: 46px; }
+.hm[data-stage=lens] .hm-lines {
+  position: absolute; z-index: 2; left: 50%; bottom: 8px; transform: translateX(-50%);
+  width: min(94%, 660px); max-height: 21%; overflow: auto; gap: 5px; font-size: clamp(14px, 2.8cqmin, 19px); line-height: 1.3;
+}
+.hm[data-stage=lens] .hm-lines > :not(.voiced, .hm-note, .hm-return) {
+  background: #071d2de8; border: 1px solid #a1c9d35c; border-radius: 12px; padding: 7px 12px; margin: 0;
+}
+
+@keyframes ls-win { from { transform: scale(.3); opacity: 0; } }
+@keyframes ls-call { 50% { box-shadow: 0 0 0 12px #ffd36b1f, 0 0 42px 14px #ffd36baa; } }
+@keyframes ls-hint { 50% { scale: 1.3; } }
+@keyframes ls-spark { 0%, 100% { opacity: .45; } 30% { opacity: 1; } }
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .ls-mimo { bottom: 27%; left: 14%; }
+  .ls-vehicle { left: 88%; bottom: 27%; }
+  .ls-lens { left: calc(40% - var(--lens) / 2); bottom: 31%; }
+  .hm[data-stage=lens] .hm-lines { max-height: 27%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm[data-stage=lens] *, .hm[data-stage=lens] .hm-choice { animation: none !important; transition: none !important; }
+  .ls-trail circle { opacity: 1; }
+}

@@ -222,6 +222,12 @@ body.exploring {
   background:#0b3149; color:#ffe093; font-size:14px; font-weight:850;
 }
 .archipelago .beacon-link {position:absolute; z-index:6; top:8px; left:8px;}
+.expedition-link {
+  display:inline-flex; align-items:center; gap:7px; min-height:44px;
+  padding:7px 12px; border:1px solid #4a9cb0; border-radius:14px;
+  background:#0a2335; color:#a0d4e0; font-size:14px; font-weight:850;
+}
+.archipelago .expedition-link {position:absolute; z-index:6; top:8px; left:8px; top:60px;}
 @media (max-width:740px) {
   .archipelago .sea-discovery {top:58px;}
 }

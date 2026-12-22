@@ -1,0 +1,286 @@
+// Hratelná expedice (issue #14): balení voru, plavba, odměny.
+// Vzor: view.js (mountBeacon). Nečte pilot, neukládá mimo expedition-store.
+import { createExpedition } from './expedition.js'
+import * as expeditionStore from './expedition-store.js'
+
+const CSS = new URL('./expedition.css', import.meta.url).href
+let styled = false
+function ensureStyle() {
+  if (styled || typeof document === 'undefined') return
+  styled = true
+  if (document.querySelector(`link[href="${CSS}"]`)) return
+  const link = document.createElement('link')
+  link.rel = 'stylesheet'
+  link.href = CSS
+  document.head.append(link)
+}
+
+let chapterRequest
+function loadChapter() {
+  return chapterRequest ??= fetch(new URL('../content/expedition.json', import.meta.url))
+    .then(async r => { if (!r.ok) throw new Error('expedition.json'); return r.json() })
+    .catch(e => { chapterRequest = undefined; throw e })
+}
+
+export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
+  ensureStyle()
+  root.innerHTML = '<p class="notice" role="status">Načítáme expedici…</p>'
+  let expedition, chapter, run
+
+  const content = document.createElement('div')
+  content.className = 'exped'
+  const notice = document.createElement('div')
+  notice.className = 'beacon-notice'
+  notice.setAttribute('role', 'status')
+
+  function stopActivity() {
+    const prev = run
+    run = null
+    prev?.abort()
+  }
+
+  function storageNotice() {
+    const status = expedition.status
+    const messages = {
+      memory: 'Postup expedice je v této kartě. Úložiště teď není dostupné.',
+      corrupt: 'Uložená expedice nejde přečíst. Nový postup zůstane v této kartě.',
+      newer: 'Uložená expedice je z novější verze. Nový postup zůstane v této kartě.',
+      protected: 'Postup expedice zůstane v této kartě. Původní záznam je chráněný.',
+      conflict: 'Postup expedice se změnil v jiné kartě.',
+    }
+    notice.textContent = messages[status] ?? ''
+    if (status === 'conflict') {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.textContent = 'Načíst uložený postup'
+      btn.onclick = () => { stopActivity(); expedition.restore(); showPacking() }
+      notice.append(btn)
+    }
+    notice.hidden = !notice.textContent
+  }
+
+  // ── Fáze balení ────────────────────────────────────────────────────────────
+
+  function showPacking(result) {
+    stopActivity()
+    const state = expedition.state
+    const { cargo, rewards } = state
+    const available = expedition.availableRoutes()
+    const allRoutes = chapter.routes
+
+    // Výsledková zpráva po plavbě
+    let resultMsg = ''
+    if (result === 'solved') {
+      const lastReward = rewards.at(-1)
+      const reward = allRoutes.flatMap(r => r.reward ? [r.reward] : []).find(r => r.id === lastReward)
+      resultMsg = reward ? `✓ Odměna: ${reward.name.cs}. ${reward.next?.cs ?? ''}` : '✓ Trasa dokončena!'
+    } else if (result === 'retry' || result === 'cancelled') {
+      resultMsg = 'Expedice se nepovedla. Zkus to znovu.'
+    }
+
+    // Obě odměny
+    const allDone = allRoutes.every(r => rewards.includes(r.reward?.id))
+
+    content.innerHTML = `<section class="exped-packing">
+      ${allDone ? `<div class="exped-ending"><p>${chapter.ending.cs}</p></div>` : ''}
+      ${resultMsg ? `<div class="exped-result" role="status">${resultMsg}</div>` : ''}
+      <h2 class="exped-title">${chapter.title.cs}</h2>
+      <p class="exped-goal">${chapter.goal.cs}</p>
+
+      <div class="exped-cargo-area">
+        <h3>Náklad voru <span class="exped-cap">(${cargo.length} / ${chapter.capacity})</span></h3>
+        <ul class="exped-items">
+          ${Object.entries(chapter.items).map(([id, item]) => {
+            const loaded = cargo.includes(id)
+            return `<li>
+              <button type="button" class="exped-item ${loaded ? 'loaded' : ''}" data-item="${id}"
+                aria-pressed="${loaded}" title="${item.alone.cs}">
+                <span class="exped-item-name">${item.name.cs}</span>
+                <span class="exped-item-status">${loaded ? '✓ Na voru' : '+ Přidat'}</span>
+              </button>
+            </li>`
+          }).join('')}
+        </ul>
+      </div>
+
+      <div class="exped-routes">
+        <h3>Trasy</h3>
+        ${allRoutes.map(route => {
+          const done = rewards.includes(route.reward?.id)
+          const canDepart = available.some(r => r.id === route.id)
+          const reward = route.reward
+          return `<div class="exped-route ${done ? 'done' : canDepart ? 'ready' : ''}">
+            <div class="exped-route-head">
+              <strong>${route.name.cs}</strong>
+              ${done ? `<span class="exped-badge">✓ ${reward?.name?.cs ?? 'Splněno'}</span>` : ''}
+            </div>
+            <p class="exped-forecast">${route.forecast.cs}</p>
+            ${canDepart && !done ? `
+              <p class="exped-trial">${route.trial.cs}</p>
+              <button type="button" class="exped-btn primary exped-depart" data-route="${route.id}">
+                ${chapter.actions.depart.cs} →
+              </button>` : ''}
+            ${!canDepart && !done ? `<p class="exped-hint">${route.hint.cs}</p>` : ''}
+            ${done && reward?.home ? `<p class="exped-reward-note">${reward.home.cs}</p>` : ''}
+          </div>`
+        }).join('')}
+      </div>
+
+      <div class="exped-footer">
+        <button type="button" class="exped-btn exped-leave">${returnLabel}</button>
+      </div>
+    </section>`
+
+    content.querySelector('.exped-leave').addEventListener('click', onLeave)
+
+    content.querySelectorAll('[data-item]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.item
+        const loaded = expedition.state.cargo.includes(id)
+        if (loaded) expedition.unloadItem(id)
+        else expedition.loadItem(id)
+        showPacking()
+      })
+    })
+
+    content.querySelectorAll('[data-route]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (expedition.depart(btn.dataset.route)) showSailing()
+      })
+    })
+
+    storageNotice()
+  }
+
+  // ── Fáze plavby ────────────────────────────────────────────────────────────
+
+  function showSailing() {
+    stopActivity()
+    if (expedition.state.phase !== 'sailing') { showPacking(); return }
+    const state = expedition.state
+    const route = chapter.routes.find(r => r.id === state.route)
+    const leg = route?.legs[state.leg]
+    if (!route || !leg) { showPacking(); return }
+
+    content.innerHTML = `<section class="exped-sailing">
+      <div class="exped-sailing-head">
+        <h2>${route.name.cs}</h2>
+        <p class="exped-leg-goal">${leg.goal.cs}</p>
+        ${route.legs.length > 1 ? `<p class="exped-leg-num">Úsek ${state.leg + 1} z ${route.legs.length}</p>` : ''}
+      </div>
+      <div class="beacon-feedback" role="status">
+        <p class="beacon-reaction" id="sailing-msg">Připravujeme cestu…</p>
+      </div>
+      <article class="game beacon-activity" data-game="expedition">
+        <div class="scene"><div id="stage"></div></div>
+        <div class="desk"><div id="controls"></div></div>
+      </article>
+      <div class="exped-sailing-foot">
+        <button type="button" class="exped-btn" id="btn-hint">Nápověda</button>
+        <button type="button" class="exped-btn exped-return" id="btn-return">${chapter.actions.return.cs}</button>
+      </div>
+    </section>`
+
+    const get = id => content.querySelector(id)
+    const stage = get('#stage'), controls = get('#controls')
+    const msgEl = get('#sailing-msg')
+
+    function say(text) { msgEl.textContent = text }
+
+    const ctrl = new AbortController()
+    run = ctrl
+    const opts = { signal: ctrl.signal }
+
+    get('#btn-return').addEventListener('click', () => {
+      expedition.returnHome()
+      showPacking()
+    }, opts)
+
+    let activity = null
+
+    function onResult(res) {
+      if (run !== ctrl || signal.aborted) return
+      const accepted = expedition.receive(res)
+      if (!accepted) return
+      if (accepted.status === 'retry') {
+        say('Zkus to znovu.')
+      } else if (accepted.status === 'solved') {
+        if (expedition.state.phase === 'sailing') {
+          // Další úsek
+          showSailing()
+        } else {
+          // Trasa dokončena, zpět na balení
+          showPacking('solved')
+        }
+      } else {
+        showPacking(accepted.status)
+      }
+    }
+
+    const request = expedition.start()
+    if (!request) {
+      showPacking()
+      return
+    }
+
+    say('')
+
+    import('./activities/expedition-legs.js').then(({ mountExpeditionLeg }) => {
+      if (ctrl.signal.aborted) return
+      activity = mountExpeditionLeg({
+        variant: request.variant,
+        stage, controls, request, onResult,
+        signal: ctrl.signal,
+      })
+      if (!activity.ok) {
+        onResult({ version: request.version, runId: request.runId, game: 'expedition',
+          status: 'unavailable', attempts: 0, help: 'none' })
+        return
+      }
+      get('#btn-hint').addEventListener('click', () => {
+        const hint = activity.hint?.()
+        if (hint) say(hint)
+      }, opts)
+    }).catch(() => {
+      if (!ctrl.signal.aborted) {
+        onResult({ version: request.version, runId: request.runId, game: 'expedition',
+          status: 'unavailable', attempts: 0, help: 'none' })
+      }
+    })
+  }
+
+  // ── Inicializace ───────────────────────────────────────────────────────────
+
+  const ready = async () => {
+    try {
+      chapter = await loadChapter()
+      if (signal.aborted) return
+      expedition = createExpedition({ chapter, batch, store: expeditionStore })
+    } catch {
+      if (!signal.aborted)
+        root.innerHTML = `<p class="notice" role="status">Expedice se nepodařila načíst. <a href="#home">${returnLabel}</a></p>`
+      return
+    }
+
+    root.replaceChildren(notice, content)
+
+    if (expedition.state.phase === 'sailing') {
+      showSailing()
+    } else {
+      showPacking()
+    }
+
+    const unwatch = expeditionStore.watch(change => {
+      if (change.batch !== batch && change.type !== 'cleared') return
+      stopActivity()
+      expedition.reload()
+      if (expedition.state.phase === 'sailing') showSailing()
+      else showPacking()
+    })
+    signal.addEventListener('abort', unwatch, { once: true })
+  }
+
+  ready()
+  signal.addEventListener('abort', () => stopActivity(), { once: true })
+  return () => expedition?.cancel()
+}

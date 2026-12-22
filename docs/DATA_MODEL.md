@@ -36,3 +36,40 @@ Trvalost řeší games/story/store.js (issue #5): `load(batch)` vrací `{state, 
 Rodič při importu výslovně přiřadí místní sérii k profilu. Nepřenášej automaticky historii z prohlížeče. Klient pošle ID operace a očekávanou revizi. Opakování vrátí stejný výsledek. Při konfliktu uchovej obě varianty a nabídni rozhodnutí bez tichého přepsání. Po výmazu profilu odmítni starou offline frontu.
 
 Před ostrým sběrem schval v issue dobu uchování včetně záloh, obsah exportu, postup výmazu a obnovy i srozumitelné vysvětlení pro rodinu. Testuj jen se syntetickými profily.
+
+### Role a hranice přístupu (issue #13)
+
+**Rodič** spravuje profily, párování, zařízení, export a výmaz ve své rodině. Příslušnost objektu a oprávnění ověřuje server při každé operaci. Cizí a neexistující objekt vrací stejnou chybovou odpověď, aby nešlo zjistit existenci cizích dat.
+
+**Dětské zařízení** má po spárování přístup pouze k přiřazenému profilu a herním operacím. Nemůže procházet jiné profily rodiny, spravovat nastavení rodiny ani získat export. Profil má náhodné ID, přezdívku a avatar. Dítě nepotřebuje e-mail ani datum narození.
+
+**Místní režim** funguje bez účtu. Číslo série neurčuje totožnost. Po spárování se nic ze starého zařízení automaticky neodešle — rodič později výslovně vybere sérii a cílový profil.
+
+### Smlouva API (issue #13)
+
+| Operace | Kdo | Výsledek |
+|---|---|---|
+| `POST /families` | nový rodič | založí rodinu a rodičovský účet |
+| `POST /profiles` | rodič | založí profil ve své rodině (nickname, avatar; bez e-mailu dítěte) |
+| `POST /profiles/{id}/pairings` | rodič | vrátí jednorázový kód a čas expirace (5 min) |
+| `POST /pairings/redeem` | nové zařízení | atomicky spotřebuje kód a vrátí odvolatelnou relaci pro předem určený profil |
+| `GET /me` | spárované zařízení | pouze vlastní přezdívka, avatar a ID profilu |
+| `DELETE /devices/{id}` | rodič | odvolá relaci daného zařízení; profil zůstává |
+| `GET /profiles/{id}/export` | rodič | verze formátu, profil, svět, pozorování a preference; bez přihlašovacích údajů, kódů a relací |
+| `DELETE /profiles/{id}` | rodič | zneplatní párování i relace, zablokuje zápisy a zahájí výmaz; opakování je idempotentní |
+
+**Bezpečnostní pravidla párování:** kód platí 5 minut; server odmítne kód od expiresAt (hranice včetně) a omezí počet pokusů (frekvence per kód — budoucí požadavek na produkční server, v syntetickém testu neověřeno). Kódy a relace se nevkládají do URL, logů ani exportu. Při ztrátě zařízení rodič odebere jen dané zařízení. Offline frontu odvolané nebo vymazané relace server odmítne při prvním připojení.
+
+**Atomičnost:** ze dvou souběžných uplatnění stejného kódu vznikne nejvýše jedna relace. Server uplatní kód v jedné atomické operaci; další požadavek vrátí chybu 410. Skutečný souběh ve víc-vláknové databázi vyžaduje transakci nebo optimistické zamykání — syntetický mock je jednovláknový a souběžnost neověřuje.
+
+**Jednotná odpověď pro nedostupný kód:** `POST /pairings/redeem` vždy vrátí HTTP 410 pro kód, který nelze uplatnit (použitý, expirovaný, zrušený po výmazu profilu, nebo neznámý). Klient nedokáže rozlišit stav kódu, čímž se brání sondování.
+
+### Uchování a výmaz (issue #13)
+
+Testovací úložiště zaniká po testu bez záloh. Před ostrým provozem je nutné v issue schválit:
+- Retenční lhůty pro svět, pozorování, provozní logy i zálohy.
+- Obsah exportu a postup jeho vydání rodině.
+- Termín dokončení výmazu a postup obnovy bez návratu smazaných profilů.
+- Srozumitelný popis pro rodiče i dítě.
+
+Test: `node check-identity.mjs`. Omezení: klientské úložiště (localStorage) zůstává po spárování neověřeno do #15 — bez klientského adaptéru ověřujeme jen serverový export.

@@ -470,7 +470,7 @@ async function main() {
     }
   })
 
-  await test('MAJOR-2: Zavření záložky – tab 2 může bezpečně převzít a vyplout', async (page) => {
+  await test('MAJOR-2: Zavření záložky – tab 2 převezme plavbu, odměna přesně jednou', async (page) => {
     const ctx = page.context()
     await skipIntro(page)
 
@@ -484,7 +484,7 @@ async function main() {
 
     // Otevřít tab 2 při plavbě
     const page2 = await ctx.newPage()
-    page2.setDefaultTimeout(10000)
+    page2.setDefaultTimeout(14000)
     const errors2 = []
     page2.on('pageerror', e => errors2.push(e.message))
     try {
@@ -497,14 +497,31 @@ async function main() {
       await page.close()
       await page2.waitForTimeout(500)
 
-      // Tab 2: kliknout „Vrátit se do přístavu"
-      await page2.locator('#btn-take-over').tap()
-      await page2.waitForSelector('.exped-packing', { timeout: 6000 })
-
-      // Náklad (lamp+cell) je zachován → trasa je dostupná
-      await page2.waitForSelector('.exped-route.ready', { timeout: 6000 })
-      await page2.locator('.exped-route.ready .exped-btn').tap()
+      // Tab 2: „Převzít plavbu" – pokračuje od aktuálního úseku (mlha: 1 úsek)
+      await page2.locator('#btn-take-over-sail').tap()
       await page2.waitForSelector('.exped-sailing', { timeout: 6000 })
+
+      // Dokončit aktivitu paprsku (beam: 3 pokusy max)
+      await page2.waitForSelector('.exped-actions button', { timeout: 8000 })
+      const btns = await page2.$$('.exped-actions button')
+      for (let i = 0; i < 3; i++) {
+        if (await page2.$('.exped-packing')) break
+        await btns[i % btns.length].tap().catch(() => {})
+        await page2.waitForTimeout(400)
+      }
+      await page2.waitForSelector('.exped-packing', { timeout: 8000 })
+
+      // Odměna přesně jednou
+      const rewards = await page2.evaluate(() => {
+        for (const k of Object.keys(localStorage)) {
+          if (k.startsWith('mishmash.expedition.v1.')) {
+            try { return JSON.parse(localStorage.getItem(k)).rewards } catch { return null }
+          }
+        }
+        return null
+      })
+      if (!rewards) throw new Error('Rewards nenalezeny v localStorage')
+      if (rewards.length !== 1) throw new Error(`Očekávána 1 odměna, nalezeno ${rewards.length}: ${JSON.stringify(rewards)}`)
 
       if (errors2.length) throw new Error(`JS chyby: ${errors2.join('; ')}`)
     } finally {

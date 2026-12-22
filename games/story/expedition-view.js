@@ -167,13 +167,21 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
       <p class="exped-other-tab">Expedice probíhá v jiné záložce${route ? `: ${route.name.cs}` : ''}.</p>
       <div class="exped-footer">
         <button type="button" class="exped-btn exped-leave">${returnLabel}</button>
-        <button type="button" class="exped-btn" id="btn-take-over">Vrátit se do přístavu</button>
+        <button type="button" class="exped-btn" id="btn-return-home">Vrátit se do přístavu</button>
+        <button type="button" class="exped-btn primary" id="btn-take-over-sail">Převzít plavbu</button>
       </div>
     </section>`
     content.querySelector('.exped-leave').addEventListener('click', onLeave)
-    content.querySelector('#btn-take-over').addEventListener('click', () => {
+    content.querySelector('#btn-return-home').addEventListener('click', () => {
       expedition.returnHome()
       showPacking()
+    })
+    content.querySelector('#btn-take-over-sail').addEventListener('click', () => {
+      // Nastavíme claim na aktuální activeRun – start() to pozná jako přerušený run
+      if (typeof sessionStorage !== 'undefined' && expedition.state.activeRun) {
+        sessionStorage.setItem(CLAIM_KEY, expedition.state.activeRun)
+      }
+      showSailing()
     })
     storageNotice()
   }
@@ -331,6 +339,7 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
 
     const unwatch = expeditionStore.watch(change => {
       if (change.batch !== batch && change.type !== 'cleared') return
+      const prevActiveRunId = expedition.activeRunId  // zachytit před reload
       expedition.reload()  // zachová active pokud stav stále odkazuje na náš run
       const newState = expedition.state
       if (newState.phase === 'sailing') {
@@ -343,8 +352,9 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
             sailingKey = newKey
             return
           }
-          // Run patří jiné záložce
-          const changed = newKey !== sailingKey
+          // Run patří jiné záložce; také reagovat když jsme právě ztratili vlastní run
+          const justLostOurRun = prevActiveRunId !== null && myRunId === null
+          const changed = newKey !== sailingKey || justLostOurRun
           sailingKey = newKey
           if (changed) { stopActivity(); showObserver() }
           return

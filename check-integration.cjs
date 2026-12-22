@@ -678,8 +678,8 @@ async function main() {
     }
   })
 
-  await test('MAJOR-2b: Navigace pryč během queryOwnership – žádný crash', async (page) => {
-    // Ověří, že signal.aborted check po await zabrání zpracování výsledku po odchodu.
+  await test('MAJOR-2b: Opožděná odpověď 150 ms – zobrazí volbu, nezahájí sailing', async (page) => {
+    // Odpověď vlastníka přijde za 150 ms → po 80ms timeoutu responded=false → showChoice.
     const ctx = page.context()
     await skipIntro(page)
     await page.goto(BASE + '#expedition')
@@ -694,6 +694,67 @@ async function main() {
     if (!claim) throw new Error('Claim nenalezen')
 
     const page2 = await ctx.newPage()
+    page2.setDefaultTimeout(10000)
+    const errors2 = []
+    page2.on('pageerror', e => errors2.push(e.message))
+    await page2.addInitScript(({ key, val }) => {
+      try { sessionStorage.setItem(key, val) } catch {}
+      // Zpomalit odeslání BroadcastChannel zprávy o 150 ms (> 80 ms timeout)
+      // → odpověď sice přijde, ale až po vypršení timeoutu → responded=false → showChoice
+      try {
+        const OrigBC = BroadcastChannel
+        window.BroadcastChannel = class extends OrigBC {
+          postMessage(msg) {
+            const me = this
+            setTimeout(() => { try { super.postMessage.call(me, msg) } catch {} }, 150)
+          }
+        }
+      } catch {}
+    }, { key: 'mishmash.expedition.v1.run', val: claim })
+    try {
+      await page2.goto(BASE + '#expedition')
+      await page2.waitForTimeout(1200)
+      if (await page2.$('.exped-sailing')) throw new Error('Opožděná odpověď (150 ms) povolila auto-sailing')
+      await page2.waitForSelector('#btn-continue-sail', { timeout: 6000 })
+      if (errors2.length) throw new Error(`JS chyby: ${errors2.join('; ')}`)
+    } finally {
+      await page2.close()
+    }
+  })
+
+  await test('MAJOR-2b: Navigace pryč během queryOwnership – žádný crash a activeRun beze změny', async (page) => {
+    // signal.aborted check po await zabrání přepisu activeRun po opuštění expedition.
+    const ctx = page.context()
+    await skipIntro(page)
+    await page.goto(BASE + '#expedition')
+    await page.waitForSelector('.exped-packing')
+    await page.locator('[data-item="lamp"]').tap()
+    await page.locator('[data-item="cell"]').tap()
+    await page.locator('[data-route="fog"]').tap()
+    await page.waitForSelector('.exped-sailing', { timeout: 6000 })
+    const claim = await page.evaluate(() => {
+      try { return sessionStorage.getItem('mishmash.expedition.v1.run') } catch { return null }
+    })
+    if (!claim) throw new Error('Claim nenalezen')
+
+    // Přečíst activeRun z localStorage před testem (tab 1 ho nastavil)
+    const activeRunBefore = await page.evaluate(() => {
+      try {
+        const prefix = 'mishmash.expedition.v1.'
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i)
+          if (k && k.startsWith(prefix) && !k.endsWith('.run')) {
+            const raw = localStorage.getItem(k)
+            const ar = raw ? JSON.parse(raw)?.activeRun : null
+            if (ar) return ar
+          }
+        }
+        return null
+      } catch { return null }
+    })
+    if (!activeRunBefore) throw new Error('activeRun nenalezen v localStorage')
+
+    const page2 = await ctx.newPage()
     const errors2 = []
     page2.on('pageerror', e => errors2.push(e.message))
     await page2.addInitScript(({ key, val }) => {
@@ -705,6 +766,22 @@ async function main() {
       await page2.goto(BASE + '#home')
       await page2.waitForTimeout(400)
       if (errors2.length) throw new Error(`JS chyby po navigaci pryč: ${errors2.join('; ')}`)
+      // activeRun nesmí být přepsán po odchodu (signal.aborted → start() se nezavolal)
+      const activeRunAfter = await page2.evaluate(() => {
+        try {
+          const prefix = 'mishmash.expedition.v1.'
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i)
+            if (k && k.startsWith(prefix) && !k.endsWith('.run')) {
+              return JSON.parse(localStorage.getItem(k) || 'null')?.activeRun ?? null
+            }
+          }
+          return null
+        } catch { return null }
+      })
+      if (activeRunAfter !== activeRunBefore) {
+        throw new Error(`activeRun byl přepsán po odchodu: ${activeRunBefore} → ${activeRunAfter}`)
+      }
     } finally {
       await page2.close()
     }

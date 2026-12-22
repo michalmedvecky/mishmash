@@ -18,6 +18,7 @@ let _ownerCh = null
 let _ownedId = null
 
 function _claimCh(id) {
+  if (typeof window === 'undefined') return  // není prohlížeč (Node.js testy)
   let BC; try { BC = BroadcastChannel } catch {}
   if (!BC) return
   _ownedId = id
@@ -41,6 +42,7 @@ function _releaseCh() {
 // responded=true: jiná záložka potvrdila vlastnictví.
 // available=false: BroadcastChannel není dostupný (starší prohlížeč / sandbox).
 export async function queryOwnership(runId, timeoutMs = 80) {
+  if (typeof window === 'undefined') return { responded: false, available: false }
   let BC
   try { BC = BroadcastChannel } catch {}
   if (!BC) return { responded: false, available: false }

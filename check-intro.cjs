@@ -12,6 +12,19 @@ async function checkStage(page, size, phaseName) {
   assert.ok(box.y >= 0 && box.y + box.height <= size.height + 2, 'příběh se vejde pod záhlaví')
   assert.ok(box.height >= size.height * .70, 'scéna má většinu skutečné plochy')
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  if (await page.locator('.hm[data-painted]').count()) {
+    // At rest the roof and the near edge of the pier have to survive the landscape crop.
+    const art = await page.locator('.hm-arrival-art').evaluate(node => ({
+      top: node.offsetTop, height: node.offsetHeight, left: node.offsetLeft, width: node.offsetWidth,
+    }))
+    assert.ok(art.top + .096 * art.height >= -1, 'střecha majáku v obraze')
+    assert.ok(art.top + .75 * art.height < box.height, 'přední okraj mola v obraze')
+    if (phaseName === 'sleeping') {
+      const tower = await page.locator('.hm-tower-target').boundingBox()
+      const lightX = box.x + art.left + .713 * art.width
+      assert.ok(Math.abs(tower.x + tower.width / 2 - lightX) < 3, 'dotykový cíl sedí na majáku')
+    }
+  }
   const targets = await page.locator('.hm-choice, .hm-tower-target').evaluateAll(nodes =>
     nodes.map(node => {
       const r = node.getBoundingClientRect()
@@ -35,7 +48,8 @@ async function checkStage(page, size, phaseName) {
     for (const [size, motion, target, route, broken] of [
       [{ width: 375, height: 667 }, 'reduce', 'Přijmout signál', 'raft', false],
       [{ width: 820, height: 1180 }, 'no-preference', 'Prohlédnout maják', 'flight', false],
-      [{ width: 844, height: 390 }, 'reduce', 'Prohlédnout maják', 'raft', true],
+      [{ width: 844, height: 390 }, 'reduce', 'Prohlédnout maják', 'raft', false],
+      [{ width: 812, height: 375 }, 'reduce', 'Prohlédnout maják', 'raft', true],
       [{ width: 1440, height: 900 }, 'no-preference', 'Přijmout signál', 'flight', false],
     ]) {
       const context = await browser.newContext({ viewport: size, hasTouch: true, reducedMotion: motion })

@@ -56,6 +56,28 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
   view.lang = locale
   view.innerHTML = sceneSVG(t(chapter.title))
   view.querySelector('.hm-mimo-img').setAttribute('href', MIMO)
+  // Keep the original SVG as the later, stateful home view. The arrival uses a separate
+  // painted stage; its interactive objects report the very same chapter intents.
+  const arrival = el('div', 'hm-arrival')
+  arrival.setAttribute('aria-hidden', 'true')
+  const art = el('img', 'hm-arrival-art')
+  art.alt = ''
+  art.addEventListener('load', () => view.setAttribute('data-painted', ''), { signal: events.signal })
+  art.src = new URL('./pier-twilight.webp', import.meta.url).href
+  const vehicles = el('img')
+  vehicles.addEventListener('load', () => view.setAttribute('data-transports', ''), { signal: events.signal })
+  vehicles.src = new URL('./transport-sprites.webp', import.meta.url).href
+  const mist = el('div', 'hm-arrival-mist')
+  const mimo = el('img', 'hm-arrival-mimo')
+  mimo.src = MIMO
+  mimo.alt = ''
+  const pip = el('div', 'hm-arrival-pip')
+  const bird = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  bird.setAttribute('viewBox', '-30 -30 60 60')
+  bird.append(view.querySelector('.hm-pip-body').cloneNode(true))
+  pip.append(bird)
+  arrival.append(art, mist, mimo, pip)
+  view.append(arrival)
   const places = view.querySelector('.hm-places') || el('ul', 'hm-places')
   places.setAttribute('aria-label', Object.values(chapter.places).map((place) => t(place.name)).join(', '))
   for (const id of ['lighthouse', 'workshop', 'shelter']) {
@@ -119,6 +141,9 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
   function render() {
     const phase = phases.get(current.phase) || phases.get('sleeping')
     const route = routes.get(current.route)
+    const intro = phase.id === 'sleeping' || phase.id === 'signal'
+    view.toggleAttribute('data-intro', intro)
+    arrival.hidden = !intro
     view.dataset.phase = phase.id
     view.dataset.route = route ? route.id : 'none'
     view.dataset.ornament = ornament(current) || 'none'
@@ -200,10 +225,33 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
     } else {
       for (const choice of phase.choices) {
         const leaving = choice.intent === 'leave' || choice.intent === 'postpone'
-        choices.append(button(`hm-choice${leaving ? ' hm-leave' : ''}`, choice.icon, t(choice.label), () => {
+        const action = button(`hm-choice${leaving ? ' hm-leave' : ''}`, choice.icon, t(choice.label), () => {
           if (choice.intent === 'ask-help') { helpOpen = true; render(); return }
           emit(choice)
-        }))
+        })
+        action.dataset.intent = choice.intent
+        if (choice.route) action.dataset.route = choice.route
+        action.title = t(choice.label)
+        if (intro && choice.intent === 'accept') {
+          const jewel = el('span', 'hm-jewel')
+          jewel.setAttribute('aria-hidden', 'true')
+          jewel.append(bird.cloneNode(true))
+          action.prepend(jewel)
+        }
+        if (intro && choice.intent === 'choose-route') {
+          const vehicle = el('span', 'hm-vehicle')
+          vehicle.setAttribute('aria-hidden', 'true')
+          action.prepend(vehicle)
+        }
+        choices.append(action)
+        if (intro && choice.intent === 'accept') {
+          // A child who follows the signal toward the lighthouse can answer there too.
+          // Both discoveries are the same reducer event, not an extra persistent phase.
+          const label = locale === 'en' ? 'Look at the lighthouse' : 'Prohlédnout maják'
+          const tower = button('hm-tower-target', 'lighthouse', label, () => emit(choice))
+          tower.title = label
+          choices.append(tower)
+        }
       }
     }
     panel.replaceChildren(head, talk, choices)

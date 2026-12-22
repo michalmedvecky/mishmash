@@ -72,3 +72,20 @@ Pro #14 rozlišit odchod ze hry a vědomý návrat k molu. Po přerušení obnov
 ## Ověření
 
 Projdi obě větve od prázdného i rozehraného profilu. Obnov stránku po každém kroku. Opakované předání výsledku nesmí vytvořit druhou čočku. Ověř změnu trasy po chybě, společné dokončení, návrat z Karet a konec bez další výzvy. V pilotu sleduj, zda hráč popíše, komu pomohl a co se změnilo.
+
+### Úvod jako prožitá scéna (#55)
+
+Ve fázích `sleeping` a `signal` vyplní kapitola plochu pod záhlavím. Přístav je malovaná scéna
+se skutečně zřetelným Mimovým amuletem, zhasnutým majákem a vrstvou mlhy. Nové původní ilustrace
+jsou lokální WebP (pozadí přístavu a dvojice dopravních prostředků). Při výpadku obrázků zůstane
+původní SVG a velké piktogramy. Klepnutí na amulet nebo maják odešle stejný záměr `accept`;
+odhalí se Pipův obrys, mlha zeslábne a na molu se objeví letadlo a vor s čočkou. Klepnutí na
+dopravní prostředek vybere dosavadní trasu, bez nového stavu nebo změny odměn. Pohyb je čistě
+vizuální, při omezeném pohybu je scéna statická. Všechna rozhodnutí zůstávají dostupná klávesnicí.
+
+Rozhodnutí: ve dvou úvodních fázích nepoužíváme panel se zadáním, připomínkou a seznamem míst.
+Pipovy repliky jsou slyšet; volitelné titulky a automatická náhrada chybějící či vypnuté nahrávky
+zůstávají. Přístupná jména ovladačů jsou zachována. Další fáze příběhu a zkoušky letu/voru zatím
+používají své stávající obrazovky. Hratelné ověření: `node check-intro.cjs` s běžícím serverem.
+Při pilotu neříkat hráči, kam klepnout; sledujeme, zda objeví signál, pochopí problém a sám
+vybere prostředek. Plynulé pokračování po zisku čočky a přílet Pipa jsou samostatná další iterace.

@@ -39,7 +39,7 @@
       "goal": { "cs": "Dopravit čočku ke zhasnutému majáku.", "en": "Bring a lens to the dark lighthouse." },
       "lines": [
         { "id": "dark", "speaker": "pip", "text": { "cs": "Mimo! Maják zhasl a já nevidím na cestu.", "en": "Mimo! The lighthouse went dark and I can't find my way." } },
-        { "id": "lens", "speaker": "pip", "text": { "cs": "Stačí jedna čočka. Jak ji sem dostaneš?", "en": "One lens is enough. How will you get it here?" } }
+        { "id": "lens", "speaker": "pip", "text": { "cs": "Stačí jedna čočka. Jak ji dostaneš až ke mně?", "en": "One lens is enough. How will you get it here?" } }
       ],
       "choices": [
         { "id": "route-flight", "intent": "choose-route", "route": "flight", "icon": "flight", "next": "route",

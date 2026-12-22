@@ -72,6 +72,7 @@ export function validateChapter(chapter, { activities = ACTIVITIES } = {}) {
     text(`${path}.goal`, route.goal, LIMITS.goal)
     text(`${path}.retry`, route.retry, LIMITS.line)
     text(`${path}.hint`, route.hint, LIMITS.line)
+    text(`${path}.ready`, route.ready, LIMITS.line)
     text(`${path}.keepsake`, route.keepsake, LIMITS.line)
   })
   if (new Set(routes.map((route) => route?.activity)).size !== routes.length) fail('routes', 'obě trasy musí vést přes jinou aktivitu')
@@ -92,7 +93,11 @@ export function validateChapter(chapter, { activities = ACTIVITIES } = {}) {
 
     const lines = Array.isArray(phase?.lines) ? phase.lines : []
     if (!lines.length) fail(`${path}.lines`, 'fáze nemá repliku')
+    // Recordings are stored under this ID, so it must stay unique and stable.
+    const lineIds = new Set()
     lines.forEach((line, n) => {
+      if (typeof line?.id !== 'string' || !ICON.test(line.id) || lineIds.has(line.id)) fail(`${path}.lines[${n}].id`, 'chybí nebo se opakuje ID repliky')
+      lineIds.add(line?.id)
       if (!Object.hasOwn(characters, line?.speaker)) fail(`${path}.lines[${n}].speaker`, `neznámá postava ${line?.speaker}`)
       text(`${path}.lines[${n}].text`, line?.text, LIMITS.line)
     })

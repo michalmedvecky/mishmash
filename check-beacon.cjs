@@ -5,7 +5,9 @@ const url = process.argv.slice(2).find(arg => !arg.startsWith('--')) || 'http://
 
 const read = page => page.evaluate(() => JSON.parse(localStorage.getItem('mishmash.story.v1.1')))
 const phase = (page, id) => page.locator(`.hm[data-phase="${id}"]`).waitFor()
-const tap = (page, name) => page.getByRole('button', { name, exact: true }).tap()
+const tap = (page, name, options) => page.getByRole('button', { name, exact: true }).tap(options)
+// Two choices under each other within 350 ms count as a repeated tap, so the next one aims elsewhere on the button.
+const aside = { position: { x: 75, y: 20 } }
 const openStory = page => page.locator('a[href="#beacon"]').tap()
 
 async function checkRaft(browser) {
@@ -28,7 +30,7 @@ async function checkRaft(browser) {
     await openStory(page)
     await tap(page, 'Přijmout signál')
     assert.equal(await page.locator(':focus').innerText(), 'Pošli čočku vzduchem')
-    await tap(page, 'Pošli čočku vzduchem')
+    await tap(page, 'Pošli čočku vzduchem', aside)
     await tap(page, 'Vyrazit')
     await page.locator('.beacon-activity #controls .primary').waitFor()
     await page.reload()
@@ -115,7 +117,7 @@ async function checkFlight(browser) {
     await page.locator('#depart[href]').waitFor()
     await openStory(page)
     await tap(page, 'Přijmout signál')
-    await tap(page, 'Pošli čočku vzduchem')
+    await tap(page, 'Pošli čočku vzduchem', aside)
     await tap(page, 'Zeptat se Pipa')
     await tap(page, 'Spolu')
     await page.getByText('Pip: Letadlo je připravené. Až budeš chtít, vzlétni.').waitFor()
@@ -234,7 +236,7 @@ async function checkReview(browser) {
 }
 
 // check-story.cjs reuses these helpers and checks; run on its own, this file runs its checks.
-module.exports = { url, read, phase, tap, openStory, checkRaft, checkFlight, checkReview }
+module.exports = { url, read, phase, tap, aside, openStory, checkRaft, checkFlight, checkReview }
 if (require.main === module) (async () => {
   const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL, args: ['--enable-unsafe-swiftshader'] })
   try {

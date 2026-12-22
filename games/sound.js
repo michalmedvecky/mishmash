@@ -8,6 +8,7 @@ try {
 
 let audio
 let output
+let bed
 let noiseBuffer
 let sea
 let seaRequested = false
@@ -33,6 +34,9 @@ function startAudio() {
       output = audio.createGain()
       output.gain.value = muted ? 0 : .65
       output.connect(audio.destination)
+      // Sea and effects share one level that drops while somebody speaks.
+      bed = audio.createGain()
+      bed.connect(output)
     }
     if (audio.state !== 'running') audio.resume().then(refreshSea, () => {})
   } catch {
@@ -70,7 +74,7 @@ function refreshSea() {
     const mix = audio.createGain()
     mix.gain.value = 0
     source.loop = true
-    source.connect(filter).connect(level).connect(mix).connect(output)
+    source.connect(filter).connect(level).connect(mix).connect(bed)
     wave.connect(depth).connect(level.gain)
     source.start()
     wave.start()
@@ -89,7 +93,7 @@ function splash(at) {
   level.gain.setValueAtTime(.001, at)
   level.gain.linearRampToValueAtTime(.28, at + .026)
   level.gain.exponentialRampToValueAtTime(.001, at + .55)
-  source.connect(filter).connect(level).connect(output)
+  source.connect(filter).connect(level).connect(bed)
   source.start(at)
   source.stop(at + .56)
 }
@@ -111,10 +115,48 @@ export function sound(name) {
     envelope.gain.setValueAtTime(.001, at)
     envelope.gain.linearRampToValueAtTime(volume, at + .014)
     envelope.gain.exponentialRampToValueAtTime(.001, at + duration)
-    oscillator.connect(envelope).connect(output)
+    oscillator.connect(envelope).connect(bed)
     oscillator.start(at)
     oscillator.stop(at + duration + .01)
   }
+}
+
+const speechWatchers = new Set()
+let voices = 0
+function changed() {
+  for (const watcher of speechWatchers) watcher()
+}
+
+// Recorded speech goes through the same audio context, so the first touch and the mute button cover it too.
+export const speechOutput = {
+  get muted() { return muted },
+  get allowed() { return unlocked && !muted && !document.hidden },
+  /** Resolves to true once sound can really be heard. The browser may still refuse after a touch. */
+  async ready() {
+    if (!this.allowed) return false
+    startAudio()
+    if (audio && audio.state !== 'running') {
+      await Promise.race([audio.resume().catch(() => {}), new Promise(done => setTimeout(done, 600))])
+    }
+    return this.allowed && audio?.state === 'running'
+  },
+  decode(bytes) { return audio.decodeAudioData(bytes) },
+  /** Plays one clip and calls done at its end, also after the returned stop(). */
+  play(buffer, done) {
+    const source = audio.createBufferSource()
+    source.buffer = buffer
+    source.connect(output)
+    voices++
+    bed.gain.setTargetAtTime(.25, audio.currentTime, .06)
+    source.onended = () => {
+      // A replaced clip ends after the next one has started; the sea stays low until the last one.
+      if (!--voices) bed.gain.setTargetAtTime(1, audio.currentTime, .25)
+      done()
+    }
+    source.start()
+    return () => source.stop()
+  },
+  watch(watcher) { speechWatchers.add(watcher) },
 }
 
 export function ambience(on) {
@@ -123,7 +165,7 @@ export function ambience(on) {
 }
 
 function updateButton() {
-  const label = muted ? 'Zapnout zvukové efekty' : 'Vypnout zvukové efekty'
+  const label = muted ? 'Zapnout zvuk' : 'Vypnout zvuk'
   button.setAttribute('aria-pressed', String(!muted))
   button.setAttribute('aria-label', label)
   button.title = label
@@ -143,7 +185,10 @@ export function initSound(control) {
   document.addEventListener('pointerdown', unlock, { capture: true, passive: true })
   document.addEventListener('pointerup', unlock, { capture: true, passive: true })
   document.addEventListener('keydown', unlock, { capture: true })
-  document.addEventListener('visibilitychange', refreshSea)
+  document.addEventListener('visibilitychange', () => {
+    refreshSea()
+    changed()
+  })
   button.addEventListener('click', () => {
     muted = !muted
     try {
@@ -157,6 +202,7 @@ export function initSound(control) {
     }
     updateButton()
     refreshSea()
+    changed()
     sound('tap')
   })
 }

@@ -29,10 +29,12 @@ function el(tag, className, text) {
 /**
  * homeView(root, { chapter, state, locale, onIntent })
  *   onIntent({ intent, choice, route?, help? })  intent comes from lighthouse.json (accept, choose-route, ..., leave)
+ *   onLines(ids)  after every render: IDs of Pip's lines that are new on screen (docs/ARCHITECTURE.md), often none.
+ *                 Written lines carry the same ID in data-line.
  * view.update(state, { result, interrupted })    result: one of solved|retry|cancelled|unavailable from the last activity
  * view.destroy()
  */
-export function homeView(root, { chapter, state, locale = 'cs', onIntent = () => {}, context = {} }) {
+export function homeView(root, { chapter, state, locale = 'cs', onIntent = () => {}, onLines = () => {}, context = {} }) {
   ensureStyle()
   const t = (value) => (value && (value[locale] ?? value.cs ?? value.en)) || ''
   const phases = new Map(chapter.phases.map((phase) => [phase.id, phase]))
@@ -44,8 +46,10 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
   let reaction = ''
   let helpOpen = false
   let helpText = ''
+  let hintLine = ''
   let lastPhase = null
   let phaseClick
+  let spoken = {}
 
   const view = el('section', 'hm')
   view.setAttribute('aria-label', t(chapter.title))
@@ -100,6 +104,18 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
     return node
   }
 
+  // What Pip should say now: the most recent change on screen, nothing when it was only redrawn.
+  function newLines(phase, lineIds, resultIds) {
+    const before = spoken
+    spoken = { phase, extra, help: helpOpen ? 'help.offer' : hintLine }
+    if (spoken.help && spoken.help !== before.help) return [spoken.help]
+    const entered = phase !== before.phase
+    const ended = extra !== before.extra ? resultIds : []
+    // After an unfinished trip the outcome is enough; the phase lines stay written.
+    if (ended.length && extra.result !== 'solved') return ended
+    return entered ? [...ended, ...lineIds] : ended
+  }
+
   function render() {
     const phase = phases.get(current.phase) || phases.get('sleeping')
     const route = routes.get(current.route)
@@ -110,7 +126,7 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
     view.querySelector('.hm-scene').setAttribute('aria-label', `${t(chapter.title)}: ${t(chapter.places[phase.place].name)}`)
     for (const item of places.children) item.toggleAttribute('data-active', item.dataset.place === phase.place)
 
-    if (lastPhase !== phase.id) { helpOpen = false; helpText = ''; if (lastPhase !== null && !reaction) say('') }
+    if (lastPhase !== phase.id) { helpOpen = false; helpText = hintLine = ''; if (lastPhase !== null && !reaction) say('') }
     const returning = lastPhase === null
     lastPhase = phase.id
 
@@ -122,9 +138,11 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
     const talk = el('div', 'hm-lines')
     // On return the phase's short reminder replaces the whole scene dialogue; the player can still read the lines.
     if (returning) talk.append(el('p', 'hm-return', t(phase.return)))
+    const lineIds = []
     for (const line of phase.lines) {
       const who = chapter.characters[line.speaker]
       const row = el('p', 'hm-line')
+      if (line.speaker === 'pip') lineIds.push(row.dataset.line = `${phase.id}.${line.id}`)
       row.innerHTML = icon(who.icon, 20)
       const words = el('span')
       words.append(el('b', '', t(who.name) + ': '), document.createTextNode(t(line.text)))
@@ -135,9 +153,11 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
     if (reaction) talk.append(el('p', 'hm-note', reaction))
     if (phase.id === 'route' && extra.interrupted) talk.append(el('p', 'hm-note', t(phase.interrupted)))
     const result = extra.result && chapter.results[extra.result]
+    const resultIds = result ? [`result.${extra.result}`] : []
     if (result) {
       const row = el('p', 'hm-result')
       row.dataset.result = extra.result
+      row.dataset.line = resultIds[0]
       row.innerHTML = icon(result.icon, 20)
       const speaker = t(chapter.characters.pip.name) + ': '
       const words = el('span')
@@ -146,17 +166,28 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
       talk.append(row)
       say(speaker + t(result.text))
       if (extra.result === 'retry' && route) talk.append(el('p', 'hm-note', t(route.retry)))
-      if (extra.result === 'solved' && current.assisted) talk.append(el('p', '', t(chapter.help.together.done)))
+      if (extra.result === 'solved' && current.assisted) {
+        const done = el('p', '', t(chapter.help.together.done))
+        resultIds.push(done.dataset.line = 'help.done')
+        talk.append(done)
+      }
     }
-    if (helpText) talk.append(el('p', 'hm-note', helpText))
+    if (helpText) {
+      const note = el('p', 'hm-note', helpText)
+      if (hintLine) note.dataset.line = hintLine
+      talk.append(note)
+    }
 
     const choices = el('div', 'hm-choices')
     if (helpOpen && route) {
-      choices.append(el('p', 'hm-offer', t(chapter.help.offer)))
+      const offer = el('p', 'hm-offer', t(chapter.help.offer))
+      offer.dataset.line = 'help.offer'
+      choices.append(offer)
       for (const kind of ['hint', 'together', 'decline']) {
         const spec = chapter.help[kind]
         choices.append(button(`hm-choice hm-help-${kind}`, spec.icon, t(spec.label), () => {
           helpOpen = false
+          hintLine = kind === 'hint' ? `${route.id}.hint` : ''
           if (kind === 'hint') helpText = t(route.hint)
           if (kind === 'together') helpText = t(chapter.help.together.line)
           if (kind === 'decline') helpText = ''
@@ -177,6 +208,7 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
     }
     panel.replaceChildren(head, talk, choices)
     if (helpOpen) choices.querySelector('button')?.focus()
+    onLines(newLines(phase.id, lineIds, resultIds))
   }
 
   // Escape is a shortcut for the phase's own leave choice, never a hidden extra action.

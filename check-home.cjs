@@ -87,7 +87,7 @@ const leaveIntent = { sleeping: 'postpone' }
     assert.ok(await page.locator('.hm-help-together').count())
     await page.locator('.hm-help-hint').tap()
     assert.deepEqual(await last(), { intent: 'ask-help', choice: 'help', help: 'hint' })
-    assert.match(await page.locator('.hm-panel').innerText(), /naklání/)
+    assert.match(await page.locator('.hm-panel').innerText(), /Zkus dát kámen nalevo/)
     await page.locator('.hm-choice', { hasText: 'Zkusit jinou cestu' }).tap()
     assert.equal((await last()).intent, 'switch-route')
     await page.goto(`${base}#phase=lens&route=flight`); await page.reload()

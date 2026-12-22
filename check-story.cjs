@@ -6,7 +6,7 @@ const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const { chromium } = require('playwright')
 const beacon = require('./check-beacon.cjs')
-const { url, read, phase, tap, openStory } = beacon
+const { url, read, phase, tap, aside, openStory } = beacon
 const chapter = JSON.parse(readFileSync(`${__dirname}/games/content/lighthouse.json`, 'utf8'))
 const text = id => chapter.phases.find(item => item.id === id)
 const PLAY = 'mishmash.play.v1'
@@ -131,7 +131,7 @@ async function checkFlightSolo(browser) {
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(new URL('#beacon', url).href)
     await tap(page, 'Přijmout signál')
-    await tap(page, 'Pošli čočku vzduchem')
+    await tap(page, 'Pošli čočku vzduchem', aside)
     await phase(page, 'route')
     await tap(page, 'Vyrazit')
     const launch = page.locator('.beacon-activity #controls .primary')
@@ -254,7 +254,7 @@ async function checkPip(browser, { viewport, isMobile, webgl, route }) {
     const leave = activity.getByRole('button', { name: 'Odejít', exact: true })
     const snapshot = state => [state.phase, state.route, state.assisted, state.lens, state.lastApplied]
 
-    await tap(page, choose)
+    await tap(page, choose, aside)
     await page.getByRole('button', { name: 'Zeptat se Pipa', exact: true })
       .tap({ position: { x: 12, y: 12 } })
     await tap(page, 'Spolu')
@@ -277,7 +277,7 @@ async function checkPip(browser, { viewport, isMobile, webgl, route }) {
     await phase(page, flight ? 'route' : 'signal')
     const cancelled = await read(page)
     assert.deepEqual([cancelled.activeRun, cancelled.lens, cancelled.lastApplied], [null, 0, null])
-    if (!flight) await tap(page, choose)
+    if (!flight) await tap(page, choose, aside)
 
     await tap(page, 'Vyrazit')
     await activity.getByRole('button', { name: 'Udělejme to spolu', exact: true }).waitFor()

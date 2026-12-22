@@ -140,13 +140,13 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
     content.addEventListener('keydown', event => { if (event.key === 'Escape') exitActivity() }, options)
     storageNotice()
 
-    let flightFeedback = ''
+    let attemptFeedback = ''
     function onResult(result) {
       if (run !== current || signal.aborted) return
       const accepted = beacon.receive(result)
       if (!accepted) return
       if (accepted.status === 'retry') {
-        say(route.retry.cs, flightFeedback)
+        say(route.retry.cs, attemptFeedback)
       } else showHome(accepted.status, true)
     }
 
@@ -173,7 +173,7 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
           }
         }
         activity = startFlight({ ...args, applied: beacon.state.lastApplied, busy,
-          feedback: message => { flightFeedback = message },
+          feedback: message => { attemptFeedback = message },
           change: () => { say() },
         })
         if (!activity.ok) { unavailable(); return }
@@ -182,7 +182,10 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
       } else {
         const { mountRaftLens } = await import('./activities/raft.js')
         if (current.signal.aborted) return
-        activity = await mountRaftLens(args)
+        activity = await mountRaftLens({ ...args, feedback: (message, attempt) => {
+          if (attempt) attemptFeedback = message
+          else say('', message)
+        } })
         if (current.signal.aborted) return
         leave.hidden = true
       }
@@ -197,8 +200,10 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
     upgradeDials(controls, current.signal)
     upgradeSwitches(controls, current.signal)
     markAction(controls.querySelector('.primary'), request.game)
-    if (help === 'hint') say(activity.hint())
-    else if (help === 'together') prepareTogether()
+    if (help === 'hint') {
+      if (request.game === 'flight') say(activity.hint())
+      else activity.hint()
+    } else if (help === 'together') prepareTogether()
 
     function prepareTogether() {
       if (activity.together() && request.game === 'flight') {

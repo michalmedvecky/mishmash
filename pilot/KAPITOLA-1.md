@@ -32,6 +32,8 @@ Dospělý sedí vedle dítěte, do zařízení nesahá a odpovídá jen na otáz
 | 5. Maják | žádná | Zda samo zasadí čočku. Reakce na rozsvícení. |
 | 6. Po kapitole | „Můžeš hrát dál, nebo skončit.“ | Co udělá během dvou minut: Pipova mapa, jiná hra, volná plavba, konec. |
 
+**Signál.** Mapa i Karty ukazují „Pip volá! Signál počká.“ už před prvním otevřením Domova i po volbě „Odplout“. Dítě tak hned ví, že se k Pipovi může vrátit vlastním tempem. Výzva nemá odpočet a odložení mění jen aktuální obrazovku. Všimni si, zda dítě cítí spěch, i když ještě signál neodložilo.
+
 **Přerušení.** U poloviny dětí (lichá čísla kódů) po volbě cesty řekni: „Teď na chvilku přestaneme.“ Pomoz zavřít kartu prohlížeče. Po minutě ji otevři a nech dítě pokračovat. Zapiš, zda samo našlo Domov a pochopilo připomínku „Minulá cesta nedoběhla“ či „Dílna je připravená“.
 
 ## Otázky po hraní

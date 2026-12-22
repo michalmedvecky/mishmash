@@ -22,8 +22,9 @@ const HELP_RANK = { none: 0, hint: 1, together: 2 }
  * Solved, cancelled and unavailable end the run: the adapter then removes all listeners.
  * Resolves to { dispose, cancel, hint, together }. dispose() ends silently (no result).
  * `signal` (optional) disposes the adapter too, as when the player switches route.
+ * `feedback` (optional) lets the host display messages. Its second argument marks attempt details.
  */
-export async function mountRaftLens({ stage, controls, request, onResult, signal, game }) {
+export async function mountRaftLens({ stage, controls, request, onResult, signal, game, feedback }) {
   const checked = validateRequest(request)
   const runId = checked.ok ? checked.value.runId : ID.test(request?.runId ?? '') ? request.runId : null
   const own = new AbortController()
@@ -34,7 +35,11 @@ export async function mountRaftLens({ stage, controls, request, onResult, signal
   let status
 
   const noop = { dispose() {}, cancel() {}, hint() {}, together() {} }
-  const message = (text) => { if (!finished && status) status.textContent = text }
+  const message = (text, attempt = false) => {
+    if (finished) return
+    if (feedback) feedback(text, attempt)
+    else if (status) status.textContent = text
+  }
   // Ends the run exactly once: removes every listener, including the one on the outer signal.
   // After this the adapter never writes to stage or controls again, so whatever the host
   // renders from onResult (or the alternative shown by unavailable) stays.
@@ -84,20 +89,19 @@ export async function mountRaftLens({ stage, controls, request, onResult, signal
       for (const el of controls.querySelectorAll('button:enabled:not([data-story=leave]),select:enabled')) { el.disabled = true; locked.push(el) }
     } else for (const el of locked.splice(0)) el.disabled = false
   }
-  const finish = (success) => {
+  const finish = (success, why) => {
     if (finished || guard.aborted) return
+    message(why, true)
     busy(false)
     attempts += 1
     if (success) report('solved')
     else { const result = { version: VERSION, runId, game: GAME, status: 'retry', attempts, help }; if (runId !== null) onResult?.(result) }
   }
-  const text = (message_) => message(message_)
 
   try {
     mount({
       stage, controls, level: PILOT_LEVEL, signal: guard, busy, storyLens: true,
-      change: () => {},
-      finish: (success, why) => { if (!finished && !guard.aborted) text(why); finish(success) },
+      change: () => {}, finish,
     })
   } catch {
     return unavailable()
@@ -107,10 +111,12 @@ export async function mountRaftLens({ stage, controls, request, onResult, signal
   bar.className = 'story-help'
   bar.innerHTML = '<button type="button" data-story="hint">Nápověda</button>' +
     '<button type="button" data-story="together">Udělejme to spolu</button>' +
-    '<button type="button" data-story="leave">Odejít</button>' +
-    '<p role="status" aria-live="polite" data-story="status"></p>'
+    '<button type="button" data-story="leave">Odejít</button>'
+  if (!feedback) {
+    bar.insertAdjacentHTML('beforeend', '<p role="status" data-story="status"></p>')
+    status = bar.querySelector('[data-story=status]')
+  }
   controls.append(bar)
-  status = bar.querySelector('[data-story=status]')
 
   const cancel = () => report('cancelled')
   const hint = () => { raise('hint'); message(HINT) }

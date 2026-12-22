@@ -216,17 +216,18 @@ async function checkReview(browser) {
     await press('Převez ji na voru')
     await press('Vyrazit')
     await desktop.locator('.beacon-activity #controls .primary').click()
-    const status = desktop.locator('.beacon-activity [data-story="status"]')
-    await desktop.getByText(/^Vlevo 8 bodů, vpravo 1/).waitFor()
+    const brief = desktop.locator('.beacon-activity #brief')
+    const status = brief.getByRole('status')
+    await status.getByText(/^Vlevo 8 bodů, vpravo 1/).waitFor()
     const title = await desktop.locator('.beacon-activity h1').evaluate(node => getComputedStyle(node).color)
     assert.equal(title, 'rgb(24, 47, 66)')
-    const controls = await desktop.locator('.beacon-activity #controls').boundingBox()
+    const briefBox = await brief.boundingBox()
     const bottom = await status.evaluate(node => {
       const selection = document.createRange()
       selection.selectNodeContents(node)
       return selection.getBoundingClientRect().bottom
     })
-    assert.ok(bottom + 8 <= controls.y + controls.height, 'výsledek má odstup od spodního okraje desky')
+    assert.ok(bottom < briefBox.y + briefBox.height, 'výsledek se vejde do zadání')
     const switchBox = await desktop.getByRole('button', { name: 'Zkusit jinou cestu' }).boundingBox()
     assert.ok(switchBox.y + switchBox.height <= 900, 'změna trasy je dostupná bez posunu stránky')
   } finally { await desktop.close() }

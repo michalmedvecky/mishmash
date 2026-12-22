@@ -1,3 +1,5 @@
+import { lensIcon } from './home/icons.js'
+
 const sail = (height, width) =>
   `<path d="M8 24V${24 - height}" stroke="#c8e9df"/><path d="M9 ${24 - height}Q${width} 9 ${width} 21H9Z" fill="#ffc65e"/><path d="M4 24h24" stroke="#62c8bc"/>`
 
@@ -62,7 +64,7 @@ export function upgradeSwitches(controls, signal) {
     title.id = `switch-title-${key}`
     title.className = 'switch-title'
     title.textContent = label.firstChild.textContent.trim()
-    if (cargo) title.insertAdjacentHTML('afterbegin', icon(cargo))
+    if (cargo) title.insertAdjacentHTML('afterbegin', select.dataset.cargoIcon === 'lens' ? lensIcon(20) : icon(cargo))
     group.className = 'illustrated-switch'
     if (cargo) group.classList.add('cargo-switch')
     if (material) group.classList.add('material-switch')

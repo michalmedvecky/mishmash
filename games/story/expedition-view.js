@@ -25,7 +25,7 @@ function loadChapter() {
 export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
   ensureStyle()
   root.innerHTML = '<p class="notice" role="status">Načítáme expedici…</p>'
-  let expedition, chapter, run
+  let expedition, chapter, run, sailingKey
 
   const content = document.createElement('div')
   content.className = 'exped'
@@ -62,6 +62,7 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
   // ── Fáze balení ────────────────────────────────────────────────────────────
 
   function showPacking(result) {
+    sailingKey = null
     stopActivity()
     const state = expedition.state
     const { cargo, rewards } = state
@@ -158,6 +159,7 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
     stopActivity()
     if (expedition.state.phase !== 'sailing') { showPacking(); return }
     const state = expedition.state
+    sailingKey = `${state.route}:${state.leg}`
     const route = chapter.routes.find(r => r.id === state.route)
     const leg = route?.legs[state.leg]
     if (!route || !leg) { showPacking(); return }
@@ -198,6 +200,28 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
 
     let activity = null
 
+    function showUnavailable() {
+      const stageEl = get('#stage'), controlsEl = get('#controls')
+      if (stageEl) stageEl.innerHTML = ''
+      if (controlsEl) {
+        controlsEl.innerHTML = ''
+        const p = document.createElement('p')
+        p.className = 'exped-unavail'
+        p.textContent = 'Aktivitu se nepodařilo načíst. Zkus ji zopakovat nebo se vrať k molu.'
+        const actions = document.createElement('div')
+        actions.className = 'exped-actions'
+        const retryBtn = document.createElement('button')
+        retryBtn.type = 'button'
+        retryBtn.className = 'exped-btn primary'
+        retryBtn.id = 'btn-retry-unavail'
+        retryBtn.textContent = 'Zkusit znovu'
+        retryBtn.addEventListener('click', () => { if (run === ctrl) showSailing() })
+        actions.append(retryBtn)
+        controlsEl.append(p, actions)
+      }
+      say('')
+    }
+
     function onResult(res) {
       if (run !== ctrl || signal.aborted) return
       const accepted = expedition.receive(res)
@@ -212,6 +236,9 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
           // Trasa dokončena, zpět na balení
           showPacking('solved')
         }
+      } else if (accepted.status === 'unavailable') {
+        // Fáze zůstává sailing – zobrazit možnost opakovat nebo odplout zpět
+        showUnavailable()
       } else {
         showPacking(accepted.status)
       }
@@ -272,9 +299,17 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
 
     const unwatch = expeditionStore.watch(change => {
       if (change.batch !== batch && change.type !== 'cleared') return
-      stopActivity()
       expedition.reload()
-      if (expedition.state.phase === 'sailing') showSailing()
+      const newState = expedition.state
+      if (newState.phase === 'sailing') {
+        const newKey = `${newState.route}:${newState.leg}`
+        // Guard: skip restart when the same route/leg is already showing.
+        // Prevents an infinite write loop where start() in one tab triggers
+        // a storage event in a second tab, which calls start() again, etc.
+        if (newKey === sailingKey) return
+      }
+      stopActivity()
+      if (newState.phase === 'sailing') showSailing()
       else showPacking()
     })
     signal.addEventListener('abort', unwatch, { once: true })

@@ -13,8 +13,10 @@ async function main() {
     page.on('pageerror', e => errors.push(e.message))
     try {
       await fn(page)
-      if (errors.length) console.log(`⚠ ${name}: JS chyby: ${errors.join('; ')}`)
-      else console.log(`✓ ${name}`)
+      if (errors.length) {
+        console.log(`✗ ${name}: JS chyby: ${errors.join('; ')}`)
+        process.exitCode = 1
+      } else console.log(`✓ ${name}`)
     } catch(e) {
       console.log(`✗ ${name}: ${e.message}`)
       process.exitCode = 1
@@ -249,6 +251,70 @@ async function main() {
     await expLink.waitFor({ timeout: 6000 })
     const href = await expLink.getAttribute('href')
     if (href !== '#expedition') throw new Error(`Expedition link href: ${href}`)
+  })
+
+  await test('MAJOR-1: Nedostupná aktivita zobrazí retry UI, nikoli packing', async (page) => {
+    // Block the expedition-legs module so the activity returns 'unavailable'
+    await page.route('**/expedition-legs.js', route => route.fulfill({ status: 500, body: 'error' }))
+    await skipIntro(page)
+    await page.goto(BASE + '#expedition')
+    await page.waitForSelector('.exped-packing', { timeout: 6000 })
+    // Load lamp + cell
+    await page.locator('[data-item="lamp"]').tap()
+    await page.locator('[data-item="cell"]').tap()
+    // Depart on fog route
+    await page.locator('[data-route="fog"]').tap()
+    await page.waitForSelector('.exped-sailing', { timeout: 6000 })
+    // The activity should fail (unavailable) → retry UI must appear, not packing
+    await page.waitForSelector('#btn-retry-unavail', { state: 'attached', timeout: 8000 })
+    if (await page.$('.exped-packing')) throw new Error('Packing view se zobrazil místo retry UI')
+    if (!await page.$('.exped-sailing')) throw new Error('Sailing view zmizel po unavailable')
+  })
+
+  await test('MAJOR-2: Dvě záložky – revision se stabilizuje, bez smyčky zápisů', async (page) => {
+    const ctx = page.context()
+    await skipIntro(page)
+    // Open second page in same context (same localStorage)
+    const page2 = await ctx.newPage()
+    page2.setDefaultTimeout(10000)
+    const errors2 = []
+    page2.on('pageerror', e => errors2.push(e.message))
+    try {
+      await page2.goto(BASE + '#expedition')
+      await page.goto(BASE + '#expedition')
+      await page.waitForSelector('.exped-packing', { timeout: 6000 })
+      await page2.waitForSelector('.exped-packing', { timeout: 6000 })
+      // Load cargo and depart on page 1
+      await page.locator('[data-item="lamp"]').tap()
+      await page.locator('[data-item="cell"]').tap()
+      await page.locator('[data-route="fog"]').tap()
+      await page.waitForSelector('.exped-sailing', { timeout: 6000 })
+      // Wait for cross-tab sync to settle
+      await page.waitForTimeout(1500)
+      // Read revision from localStorage twice to check it stabilized
+      const rev1 = await page.evaluate(() => {
+        for (const k of Object.keys(localStorage)) {
+          if (k.startsWith('mishmash.expedition.v1.')) {
+            try { return JSON.parse(localStorage.getItem(k)).revision } catch { return null }
+          }
+        }
+        return null
+      })
+      await page.waitForTimeout(800)
+      const rev2 = await page.evaluate(() => {
+        for (const k of Object.keys(localStorage)) {
+          if (k.startsWith('mishmash.expedition.v1.')) {
+            try { return JSON.parse(localStorage.getItem(k)).revision } catch { return null }
+          }
+        }
+        return null
+      })
+      if (rev1 === null) throw new Error('Expedition state v localStorage nenalezen')
+      if (rev2 !== rev1) throw new Error(`Revision se mění: ${rev1} → ${rev2} (smyčka zápisů)`)
+      if (errors2.length) throw new Error(`JS chyby na druhé záložce: ${errors2.join('; ')}`)
+    } finally {
+      await page2.close()
+    }
   })
 
   await browser.close()

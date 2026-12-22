@@ -225,3 +225,39 @@ body.exploring {
 @media (max-width:740px) {
   .archipelago .sea-discovery {top:58px;}
 }
+
+.pip-call {
+  display:grid; justify-items:center; align-content:center; gap:12px;
+  padding:12px 0 20px; background:radial-gradient(ellipse closest-side,#073041ee,#07304100);
+}
+.archipelago .pip-call {
+  position:absolute; inset:0; grid-row:1 / 2; z-index:7; pointer-events:none;
+  background:radial-gradient(ellipse 65% 80%,#052739f5,#05273999 58%,transparent);
+}
+.pip-call button {
+  pointer-events:auto; border:0; background:none; padding:0; color:#fff;
+  font:800 16px/1.2 system-ui,sans-serif; cursor:pointer; border-radius:24px;
+}
+.pip-listen {display:grid; justify-items:center;}
+.pip-jewel {position:relative; width:clamp(170px,32dvh,248px); margin-left:36px;}
+.pip-jewel svg {display:block; position:relative; width:100%; filter:drop-shadow(0 3px 8px #082a44);}
+.pip-jewel img {position:absolute; width:62%; bottom:10%; right:69%; filter:drop-shadow(0 3px 6px #062335);}
+.pip-listen strong,.pip-call .pip-explore {
+  padding:12px 22px; background:#0b3149; border:2px solid #fff9; box-shadow:0 4px 8px #06233566;
+}
+.pip-listen strong {
+  margin-top:-6px; border-radius:28px; color:#142f40; font-size:19px;
+  background:linear-gradient(#ffdf80,#ffb63d); border-color:#fff1b1; box-shadow:0 4px #a95a24;
+}
+.pip-call button:focus-visible {outline:3px solid white; outline-offset:4px;}
+@media (prefers-reduced-motion:no-preference) {
+  .pip-jewel svg > g:first-of-type {animation:pip-ring 1.4s ease-in-out 3; transform-origin:center;}
+  .hm[data-phase=sleeping] .hm-fog {animation:pip-mist 1s ease-out;}
+}
+@keyframes pip-ring {50% {opacity:.4; transform:scale(.88);}}
+@keyframes pip-mist {from {opacity:1; transform:translateX(-12%);}}
+@media (max-height:520px) {
+  .archipelago .pip-call {grid-template-columns:auto auto; justify-content:center; align-items:center; padding:0;}
+  .archipelago .pip-jewel {width:clamp(82px,26dvh,132px);}
+  .archipelago .pip-listen strong,.archipelago .pip-explore {font-size:15px; padding:12px;}
+}

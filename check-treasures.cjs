@@ -8,6 +8,7 @@ const assert = require('node:assert/strict')
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
     await page.goto(process.argv[2] || 'http://127.0.0.1:8197/')
+    await page.getByRole('button', { name: 'Prozkoumat mapu' }).tap()
     const area=await page.locator('.sailing canvas').boundingBox()
     const history=()=>page.evaluate(()=>localStorage.getItem('mishmash.play.v1'))
     const before=await history()

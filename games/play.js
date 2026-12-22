@@ -4,7 +4,7 @@ import { mountBeacon } from './story/view.js'
 import { fan } from './fan.js'
 import { tide } from './tide.js'
 import { initSound, ambience, sound } from './sound.js'
-import { world, rememberIsland, beaconLink, beaconLinkLabel } from './world.js'
+import { world, invite, rememberInvitation, rememberIsland, beaconLink, beaconLinkLabel } from './world.js'
 import { challenge } from './challenges.js'
 import { fitGame } from './screen.js'
 import { markAction } from './actions.js'
@@ -81,7 +81,12 @@ function home() {
   const { signal } = controller
   const labelStory = () => {
     if (!validBatch(batch)) return
-    app.querySelector('.beacon-link').innerHTML = beaconLinkLabel(loadStory(batch).state.phase)
+    const { state, status } = loadStory(batch)
+    const link = app.querySelector('.beacon-link')
+    link.innerHTML = beaconLinkLabel(state.phase)
+    if (state.phase !== 'sleeping' || !['new', 'stored', 'memory'].includes(status)) {
+      app.querySelector('.pip-call')?.remove()
+    } else if (!app.querySelector('.pip-call')) invite(link.parentElement, batch, cards, signal)
   }
   const unwatch = watchStory(change => {
     if (change.batch === batch || change.type === 'cleared') labelStory()
@@ -373,6 +378,7 @@ function stats() {
     if (confirm('Opravdu smazat všechny série a pokusy na tomto zařízení?')) {
       erase()
       forgetTreasures()
+      rememberInvitation(null)
       const story = forgetStory()
       rememberIsland(null, null)
       stats()
@@ -423,6 +429,7 @@ function route(event) {
   const [id, n] = location.hash.slice(1).split('/')
   const game = games.find((g) => g[0] === id)
   const story = id === 'beacon'
+  if (story && validBatch(batch)) rememberInvitation(batch)
   const atHome = !game && !story && id !== 'stats'
   ambience((atHome && !cards) || story || id === 'post')
   $('#view-mode').hidden = !atHome

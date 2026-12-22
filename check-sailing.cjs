@@ -9,6 +9,7 @@ async function sail(browser, width, height, reducedMotion) {
   page.on('pageerror', e => errors.push(e.message))
   try {
     await page.goto(url)
+    await page.getByRole('button', { name: 'Prozkoumat mapu' }).tap()
     const canvas=page.locator('.sailing canvas')
     await canvas.waitFor()
     const area=await canvas.boundingBox()

@@ -25,7 +25,7 @@ Dospělý sedí vedle dítěte, do zařízení nesahá a odpovídá jen na otáz
 
 | Krok | Úvodní věta dospělého | Co pozorujeme a zapisujeme |
 |---|---|---|
-| 1. Mapa | „Tohle je MishMash. Dělej, co tě baví.“ | Za jak dlouho dítě samo otevře Domov u majáku (nebo vůbec). Zda nejdřív pluje či hraje jinou hru. |
+| 1. Mapa | „Tohle je MishMash. Dělej, co tě baví.“ | Bez ukazování zaznamenej první samostatný dotyk (amulet, průzkum mapy, jinam) a zda dítě potřebovalo pokyn. Za jak dlouho dítě samo otevře Domov u majáku (nebo vůbec). Zda nejdřív pluje či hraje jinou hru. |
 | 2. Signál | žádná | Přijme signál hned, nebo nejdřív odpluje? Přečte si Pipovy věty samo, nebo je čte dospělý? |
 | 3. Volba cesty | žádná | Zvolenou cestu. Zda váhá, zda přepne na druhou. |
 | 4. Aktivita | žádná | Počet pokusů do úspěchu (jen orientačně). Zda použije Nápovědu, „Spolu“, Odejít nebo jinou cestu. Slovní reakce na nezdar. |

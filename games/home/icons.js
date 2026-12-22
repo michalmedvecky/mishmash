@@ -1,4 +1,4 @@
-// Small inline glyphs for content icon IDs (games/content/beacon.json). Information never rests on them alone:
+// Small inline glyphs for content icon IDs (games/content/lighthouse.json). Information never rests on them alone:
 // every icon sits next to written text. Unknown IDs fall back to a dot.
 const PATHS = {
   amulet: 'M12 3l3 5-3 3-3-3zM12 11v4M8 15h8l-4 6z',

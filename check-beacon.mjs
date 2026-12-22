@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { createBeacon } from './games/story/beacon.js'
+import { createBeacon } from './games/story/lighthouse.js'
 import { createStore, PREFIX } from './games/story/store.js'
 import { ornament } from './games/story/state.js'
 import { validateChapter } from './games/story/content.js'
 
-const chapter = JSON.parse(readFileSync(new URL('./games/content/beacon.json', import.meta.url), 'utf8'))
+const chapter = JSON.parse(readFileSync(new URL('./games/content/lighthouse.json', import.meta.url), 'utf8'))
 assert.ok(validateChapter(chapter).ok)
 
 const pilot = 'mishmash.play.v1'

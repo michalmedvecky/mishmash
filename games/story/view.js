@@ -2,16 +2,15 @@ import { homeView } from '../home/home.js'
 import { upgradeDials } from '../dials.js'
 import { upgradeSwitches } from '../switches.js'
 import { markAction } from '../actions.js'
-import { createBeacon } from './beacon.js'
 import { validateChapter } from './content.js'
 import * as store from './store.js'
 
 let chapterRequest
 function loadChapter() {
-  return chapterRequest ??= fetch(new URL('../content/beacon.json', import.meta.url)).then(async response => {
-    if (!response.ok) throw new Error('beacon.json')
+  return chapterRequest ??= fetch(new URL('../content/lighthouse.json', import.meta.url)).then(async response => {
+    if (!response.ok) throw new Error('lighthouse.json')
     const chapter = await response.json()
-    if (!validateChapter(chapter).ok) throw new Error('beacon.json')
+    if (!validateChapter(chapter).ok) throw new Error('lighthouse.json')
     return chapter
   }).catch(error => {
     chapterRequest = undefined
@@ -210,7 +209,9 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
 
   const ready = async () => {
     try {
-      chapter = await loadChapter()
+      // A blocked story module must not prevent the map and cards from starting.
+      const [chapterData, { createBeacon }] = await Promise.all([loadChapter(), import('./lighthouse.js')])
+      chapter = chapterData
       if (signal.aborted) return
       beacon = createBeacon({ chapter, batch, store })
     } catch {

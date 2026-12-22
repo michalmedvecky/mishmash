@@ -7,7 +7,7 @@ const { readFileSync } = require('node:fs')
 const { chromium } = require('playwright')
 const beacon = require('./check-beacon.cjs')
 const { url, read, phase, tap, openStory } = beacon
-const chapter = JSON.parse(readFileSync(`${__dirname}/games/content/beacon.json`, 'utf8'))
+const chapter = JSON.parse(readFileSync(`${__dirname}/games/content/lighthouse.json`, 'utf8'))
 const text = id => chapter.phases.find(item => item.id === id)
 const PLAY = 'mishmash.play.v1'
 

@@ -28,7 +28,7 @@ function el(tag, className, text) {
 
 /**
  * homeView(root, { chapter, state, locale, onIntent })
- *   onIntent({ intent, choice, route?, help? })  intent comes from beacon.json (accept, choose-route, ..., leave)
+ *   onIntent({ intent, choice, route?, help? })  intent comes from lighthouse.json (accept, choose-route, ..., leave)
  * view.update(state, { result, interrupted })    result: one of solved|retry|cancelled|unavailable from the last activity
  * view.destroy()
  */

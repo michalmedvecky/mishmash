@@ -25,9 +25,20 @@ const melodies = {
   tap: [[520, 0, .065, 'sine', .055]],
 }
 
+// iOS treats page sound like a ringtone unless the page asks for playback, so the side switch would silence Pip
+// without the game knowing. A muted game lets go, so it does not hold back other sound on the device.
+function claimSpeaker() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = muted ? 'auto' : 'playback'
+  } catch {
+    // Starší prohlížeč si nechá výchozí chování.
+  }
+}
+
 function startAudio() {
   const AudioContext = window.AudioContext || window.webkitAudioContext
   if (!AudioContext) return
+  claimSpeaker()
   try {
     if (!audio) {
       audio = new AudioContext()
@@ -136,7 +147,7 @@ export const speechOutput = {
     if (!this.allowed) return false
     startAudio()
     if (audio && audio.state !== 'running') {
-      await Promise.race([audio.resume().catch(() => {}), new Promise(done => setTimeout(done, 600))])
+      await Promise.race([audio.resume().catch(() => {}), new Promise(done => setTimeout(done, 1500))])
     }
     return this.allowed && audio?.state === 'running'
   },
@@ -182,8 +193,10 @@ export function initSound(control) {
   if (!control || button) return
   button = control
   updateButton()
-  document.addEventListener('pointerdown', unlock, { capture: true, passive: true })
-  document.addEventListener('pointerup', unlock, { capture: true, passive: true })
+  // Which part of a tap may start sound differs between browsers, so every part tries until it runs.
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click']) {
+    document.addEventListener(type, unlock, { capture: true, passive: true })
+  }
   document.addEventListener('keydown', unlock, { capture: true })
   document.addEventListener('visibilitychange', () => {
     refreshSea()
@@ -199,7 +212,7 @@ export function initSound(control) {
     if (!muted) {
       unlocked = true
       startAudio()
-    }
+    } else claimSpeaker()
     updateButton()
     refreshSea()
     changed()

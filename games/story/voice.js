@@ -7,6 +7,13 @@ const KEY = 'mishmash:voice'
 const SLOW = 1500
 const BASE = new URL('../voice/', import.meta.url)
 
+// AbortSignal.timeout() is missing in Safari before 16.
+function within(ms) {
+  const controller = new AbortController()
+  setTimeout(() => controller.abort(), ms)
+  return controller.signal
+}
+
 async function fetchFile(path, signal) {
   const response = await fetch(new URL(path, BASE), { signal })
   if (!response.ok) throw new Error(path)
@@ -14,7 +21,7 @@ async function fetchFile(path, signal) {
 }
 
 const files = {
-  manifest: async () => (await fetchFile('manifest.json', AbortSignal.timeout(3000))).json(),
+  manifest: async () => (await fetchFile('manifest.json', within(3000))).json(),
   clip: async path => (await fetchFile(path)).arrayBuffer(),
 }
 

@@ -53,9 +53,13 @@ export function reduce(state, event) {
     }
     case 'depart': {
       if (state.phase !== 'packing') return state
-      const { route } = event
+      const { route, runId: startRunId } = event
       if (typeof route !== 'string' || !route) return state
-      return next(state, { phase: 'sailing', route, leg: 0, activeRun: null })
+      if (startRunId !== undefined) {
+        if (typeof startRunId !== 'string' || !startRunId) return state
+        if (state.lastApplied === startRunId) return state
+      }
+      return next(state, { phase: 'sailing', route, leg: 0, activeRun: startRunId ?? null })
     }
     case 'startRun': {
       if (state.phase !== 'sailing') return state
@@ -76,9 +80,14 @@ export function reduce(state, event) {
     case 'nextLeg': {
       if (state.phase !== 'sailing' || state.activeRun === null) return state
       if (event.runId !== state.activeRun) return state
+      const { nextRunId } = event
+      if (nextRunId !== undefined) {
+        if (typeof nextRunId !== 'string' || !nextRunId) return state
+        if (state.lastApplied === nextRunId) return state
+      }
       return next(state, {
         leg: state.leg + 1,
-        activeRun: null,
+        activeRun: nextRunId ?? null,
         lastApplied: event.runId,
         assisted: event.assisted === true,
       })

@@ -4,6 +4,11 @@ import { load as defaultLoad, save as defaultSave, resolve as defaultResolve } f
 
 // store musí být expedition-specifický (createExpeditionStore z expedition-store.js);
 // výchozí hodnota používá sdílené expedition úložiště oddělené od majáku.
+const CLAIM_KEY = 'mishmash.expedition.v1.run'
+const ss = typeof sessionStorage !== 'undefined' ? sessionStorage : null
+const getClaim = () => ss?.getItem(CLAIM_KEY) ?? null
+const setClaim = id => { try { ss?.setItem(CLAIM_KEY, id) } catch {} }
+
 export function createExpedition({ chapter, batch, store = { load: defaultLoad, save: defaultSave, resolve: defaultResolve }, runId = () => `exp-${crypto.getRandomValues(new Uint32Array(4)).join('-')}` }) {
   let loaded = store.load(batch)
   let active = null
@@ -37,24 +42,14 @@ export function createExpedition({ chapter, batch, store = { load: defaultLoad, 
     return apply({ type: 'unloadItem', item })
   }
 
-  // Vypluje na zadané trase (náklad musí odpovídat requires trasy).
-  function depart(routeId) {
-    const route = routeMap.get(routeId)
-    if (!route) return false
-    if (!route.requires.every(item => loaded.state.cargo.includes(item))) return false
-    return apply({ type: 'depart', route: routeId })
-  }
-
-  // Zahájí běh aktivity pro aktuální úsek. Vrací validovaný request nebo null.
-  function start() {
-    if (active || loaded.state.phase !== 'sailing') return null
+  // Sestaví validovaný request pro aktuální stav sailing.
+  function buildRequest(id) {
     const route = routeMap.get(loaded.state.route)
-    if (!route) return null
-    const leg = route.legs[loaded.state.leg]
-    if (!leg) return null
+    const leg = route?.legs[loaded.state.leg]
+    if (!route || !leg) return null
     const checked = validateRequest({
       version: VERSION,
-      runId: runId(),
+      runId: id,
       questId: chapter.id,
       stepId: `${route.id}-${leg.id}`,
       game: 'expedition',
@@ -63,8 +58,40 @@ export function createExpedition({ chapter, batch, store = { load: defaultLoad, 
       difficulty: {},
       seed: loaded.state.revision,
     })
-    if (!checked.ok || !apply({ type: 'startRun', runId: checked.value.runId })) return null
-    active = checked.value
+    return checked.ok ? checked.value : null
+  }
+
+  // Vypluje na zadané trase a atomicky zahájí první běh (jediný zápis do úložiště).
+  function depart(routeId) {
+    const route = routeMap.get(routeId)
+    if (!route) return false
+    if (!route.requires.every(item => loaded.state.cargo.includes(item))) return false
+    const id = runId()
+    if (!apply({ type: 'depart', route: routeId, runId: id })) return false
+    const req = buildRequest(id)
+    if (!req) { apply({ type: 'returnHome' }); return false }
+    active = req
+    setClaim(id)
+    return true
+  }
+
+  // Vrátí validovaný request pro aktuální úsek, nebo null pokud nelze zahájit.
+  // Zahajuje jen přerušený run tohoto okna (sessionStorage claim); cizí runy ignoruje.
+  function start() {
+    if (loaded.state.phase !== 'sailing') return null
+    // Atomic depart already set active — return it if it matches state
+    if (active) return active.runId === loaded.state.activeRun ? active : null
+    // No local active; check if we can claim the run
+    if (loaded.state.activeRun !== null) {
+      // Vlastní přerušený run (záložka obnovena): sessionStorage claim musí souhlasit
+      if (getClaim() !== loaded.state.activeRun) return null
+      // Pokračujeme – startRun přepíše stale activeRun novým id
+    }
+    const id = runId()
+    const req = buildRequest(id)
+    if (!req || !apply({ type: 'startRun', runId: id })) return null
+    active = req
+    setClaim(id)
     return active
   }
 
@@ -81,7 +108,11 @@ export function createExpedition({ chapter, batch, store = { load: defaultLoad, 
       if (isLastLeg) {
         apply({ type: 'finishRoute', runId: value.runId, assisted: value.help === 'together', rewardId: route?.reward?.id })
       } else {
-        apply({ type: 'nextLeg', runId: value.runId, assisted: value.help === 'together' })
+        // Atomicky posune na další úsek a rovnou zarezervuje run (jeden zápis)
+        const nextId = runId()
+        apply({ type: 'nextLeg', runId: value.runId, assisted: value.help === 'together', nextRunId: nextId })
+        const nextReq = buildRequest(nextId)
+        if (nextReq) { active = nextReq; setClaim(nextId) }
       }
     } else {
       apply({ type: 'cancel', runId: value.runId })
@@ -103,16 +134,18 @@ export function createExpedition({ chapter, batch, store = { load: defaultLoad, 
     apply({ type: 'returnHome' })
   }
 
-  // Znovu načte stav z úložiště.
+  // Znovu načte stav z úložiště. Zachová active pokud stav stále odkazuje na náš run.
   function reload() {
-    active = null
+    const prevRunId = active?.runId
     loaded = store.load(batch)
+    if (active && loaded.state.activeRun !== prevRunId) active = null
   }
 
   return {
     get state() { return loaded.state },
     get status() { return loaded.status },
     get interrupted() { return !active && loaded.state.activeRun !== null },
+    get activeRunId() { return active?.runId ?? null },
     availableRoutes,
     loadItem,
     unloadItem,

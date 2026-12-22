@@ -437,6 +437,82 @@ async function main() {
     }
   })
 
+  await test('MAJOR-2: Pozdní záložka – otvírá se při plavbě, nespouští vlastní run', async (page) => {
+    const ctx = page.context()
+    await skipIntro(page)
+
+    // Tab 1: vyplout
+    await page.goto(BASE + '#expedition')
+    await page.waitForSelector('.exped-packing')
+    await page.locator('[data-item="lamp"]').tap()
+    await page.locator('[data-item="cell"]').tap()
+    await page.locator('[data-route="fog"]').tap()
+    await page.waitForSelector('.exped-sailing', { timeout: 6000 })
+
+    // Tab 1 aktivně pluje; počkej 500 ms (simulace různých prodlev 150–500 ms)
+    await page.waitForTimeout(500)
+
+    // Otevřít tab 2 AŽ PŘI plavbě (pozdní připojení)
+    const page2 = await ctx.newPage()
+    page2.setDefaultTimeout(10000)
+    const errors2 = []
+    page2.on('pageerror', e => errors2.push(e.message))
+    try {
+      await page2.goto(BASE + '#expedition')
+      await page2.waitForTimeout(1000)
+      // Tab 2 nesmí zahájit vlastní run → žádný .exped-sailing
+      if (await page2.$('.exped-sailing')) throw new Error('Pozdní záložka zahájila vlastní run')
+      // Musí zobrazit packing nebo observer (obojí má .exped-packing)
+      await page2.waitForSelector('.exped-packing', { timeout: 6000 })
+      if (errors2.length) throw new Error(`JS chyby: ${errors2.join('; ')}`)
+    } finally {
+      await page2.close()
+    }
+  })
+
+  await test('MAJOR-2: Zavření záložky – tab 2 může bezpečně převzít a vyplout', async (page) => {
+    const ctx = page.context()
+    await skipIntro(page)
+
+    await page.goto(BASE + '#expedition')
+    await page.waitForSelector('.exped-packing')
+    await page.locator('[data-item="lamp"]').tap()
+    await page.locator('[data-item="cell"]').tap()
+    await page.locator('[data-route="fog"]').tap()
+    await page.waitForSelector('.exped-sailing', { timeout: 6000 })
+    await page.waitForTimeout(500)
+
+    // Otevřít tab 2 při plavbě
+    const page2 = await ctx.newPage()
+    page2.setDefaultTimeout(10000)
+    const errors2 = []
+    page2.on('pageerror', e => errors2.push(e.message))
+    try {
+      await page2.goto(BASE + '#expedition')
+      await page2.waitForTimeout(1000)
+      if (await page2.$('.exped-sailing')) throw new Error('Tab 2 zahájila vlastní run')
+      await page2.waitForSelector('.exped-packing', { timeout: 6000 })
+
+      // Zavřít původní záložku (simulace opuštění)
+      await page.close()
+      await page2.waitForTimeout(500)
+
+      // Tab 2: kliknout „Vrátit se do přístavu"
+      await page2.locator('#btn-take-over').tap()
+      await page2.waitForSelector('.exped-packing', { timeout: 6000 })
+
+      // Náklad (lamp+cell) je zachován → trasa je dostupná
+      await page2.waitForSelector('.exped-route.ready', { timeout: 6000 })
+      await page2.locator('.exped-route.ready .exped-btn').tap()
+      await page2.waitForSelector('.exped-sailing', { timeout: 6000 })
+
+      if (errors2.length) throw new Error(`JS chyby: ${errors2.join('; ')}`)
+    } finally {
+      if (!page.isClosed()) await page.close()
+      await page2.close()
+    }
+  })
+
   await browser.close()
 }
 

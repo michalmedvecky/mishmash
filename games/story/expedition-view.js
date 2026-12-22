@@ -3,6 +3,8 @@
 import { createExpedition } from './expedition.js'
 import * as expeditionStore from './expedition-store.js'
 
+const CLAIM_KEY = 'mishmash.expedition.v1.run'
+
 const CSS = new URL('./expedition.css', import.meta.url).href
 let styled = false
 function ensureStyle() {
@@ -153,6 +155,29 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
     storageNotice()
   }
 
+  // ── Observer: expedice probíhá v jiné záložce ──────────────────────────────
+
+  function showObserver() {
+    stopActivity()
+    const state = expedition.state
+    const route = chapter.routes.find(r => r.id === state.route)
+    sailingKey = `${state.route}:${state.leg}`
+    content.innerHTML = `<section class="exped-packing">
+      <h2 class="exped-title">${chapter.title.cs}</h2>
+      <p class="exped-other-tab">Expedice probíhá v jiné záložce${route ? `: ${route.name.cs}` : ''}.</p>
+      <div class="exped-footer">
+        <button type="button" class="exped-btn exped-leave">${returnLabel}</button>
+        <button type="button" class="exped-btn" id="btn-take-over">Vrátit se do přístavu</button>
+      </div>
+    </section>`
+    content.querySelector('.exped-leave').addEventListener('click', onLeave)
+    content.querySelector('#btn-take-over').addEventListener('click', () => {
+      expedition.returnHome()
+      showPacking()
+    })
+    storageNotice()
+  }
+
   // ── Fáze plavby ────────────────────────────────────────────────────────────
 
   function showSailing() {
@@ -291,34 +316,48 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
 
     root.replaceChildren(notice, content)
 
-    if (expedition.state.phase === 'sailing') {
-      showSailing()
+    // Určení počátečního stavu: vlastní přerušený run vs. run jiné záložky
+    const ownClaim = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(CLAIM_KEY) : null
+    const initState = expedition.state
+    if (initState.phase === 'sailing') {
+      if (initState.activeRun !== null && ownClaim !== initState.activeRun) {
+        showObserver()  // run patří jiné záložce
+      } else {
+        showSailing()   // vlastní přerušený run nebo čerstvý depart
+      }
     } else {
       showPacking()
     }
 
-    let watchTimer = null
     const unwatch = expeditionStore.watch(change => {
       if (change.batch !== batch && change.type !== 'cleared') return
-      // Debounce: depart() and start() are separate writes. Wait briefly so
-      // we read the final state (with activeRun set) rather than the
-      // intermediate state after depart but before startRun.
-      clearTimeout(watchTimer)
-      watchTimer = setTimeout(() => {
-        expedition.reload()
-        const newState = expedition.state
-        if (newState.phase === 'sailing') {
-          const newKey = `${newState.route}:${newState.leg}`
-          if (newKey === sailingKey) return  // already showing this leg
-          // Another tab owns the active run: track the key but do not call
-          // start() ourselves — that would overwrite the other tab's activeRun
-          // and break its receive() check.
-          if (newState.activeRun !== null) { sailingKey = newKey; return }
+      expedition.reload()  // zachová active pokud stav stále odkazuje na náš run
+      const newState = expedition.state
+      if (newState.phase === 'sailing') {
+        const newKey = `${newState.route}:${newState.leg}`
+        if (newState.activeRun !== null) {
+          const myRunId = expedition.activeRunId
+          if (newState.activeRun === myRunId) {
+            // Náš run — same leg: ignore; different leg: shouldn't happen, update key
+            if (newKey === sailingKey) return
+            sailingKey = newKey
+            return
+          }
+          // Run patří jiné záložce
+          const changed = newKey !== sailingKey
+          sailingKey = newKey
+          if (changed) { stopActivity(); showObserver() }
+          return
         }
+        // activeRun === null + sailing (nemělo by nastat s atomickým depart; fallback)
+        if (newKey === sailingKey) return
+        sailingKey = newKey
         stopActivity()
-        if (newState.phase === 'sailing') showSailing()
-        else showPacking()
-      }, 80)
+        showSailing()
+        return
+      }
+      stopActivity()
+      showPacking()
     })
     signal.addEventListener('abort', unwatch, { once: true })
   }

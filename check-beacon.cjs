@@ -132,7 +132,37 @@ async function checkFlight(browser) {
   } finally { await page.close() }
 }
 
+async function checkStoryLoading(browser) {
+  for (const blocked of [null, 'games/story/lighthouse.js', 'games/content/lighthouse.json']) {
+    const page = await browser.newPage({ hasTouch: true })
+    try {
+      const requests = []
+      await page.route('**/*', route => {
+        const path = new URL(route.request().url()).pathname
+        if (path.includes('/beacon.js')) return route.abort('blockedbyclient')
+        if (path.endsWith('/lighthouse.js') || path.endsWith('/lighthouse.json')) requests.push(path)
+        return blocked && path.endsWith('/' + blocked) ? route.abort('blockedbyclient') : route.continue()
+      })
+      await page.goto(url)
+      await page.locator('.stop').first().waitFor()
+      await tap(page, 'Karty')
+      await page.locator('.card').first().waitFor()
+      assert.equal(await page.locator('.card').count(), 10)
+      assert.deepEqual(requests, [], 'mapa a Karty nevyžadují modul ani data majáku')
+      await openStory(page)
+      if (!blocked) await phase(page, 'sleeping')
+      else {
+        await page.getByRole('link', { name: 'Vrátit se ke kartám' }).tap()
+        await page.locator('.card').first().waitFor()
+        assert.equal(await page.locator('.card').count(), 10)
+        assert.ok(requests.some(path => path.endsWith('/' + blocked)))
+      }
+    } finally { await page.close() }
+  }
+}
+
 async function checkReview(browser) {
+  await checkStoryLoading(browser)
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true,
     isMobile: true, reducedMotion: 'reduce' })
   try {

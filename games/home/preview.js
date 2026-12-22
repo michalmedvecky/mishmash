@@ -1,6 +1,6 @@
 import { homeView } from './home.js'
 
-const chapter = await (await fetch('../content/beacon.json')).json()
+const chapter = await (await fetch('../content/lighthouse.json')).json()
 const $ = (id) => document.getElementById(id)
 const fromHash = new URLSearchParams(location.hash.slice(1))
 for (const id of ['phase', 'route', 'locale', 'result']) if (fromHash.get(id) !== null) $(id).value = fromHash.get(id)

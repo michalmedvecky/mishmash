@@ -6,7 +6,7 @@ const dir = new URL('./games/content/', import.meta.url)
 const files = await readdir(dir)
 assert.deepEqual(files.filter((file) => !file.endsWith('.json')), [], 'games/content/ obsahuje jen data, žádný kód')
 
-const source = JSON.parse(await readFile(new URL('beacon.json', dir), 'utf8'))
+const source = JSON.parse(await readFile(new URL('lighthouse.json', dir), 'utf8'))
 const copy = () => structuredClone(source)
 const rejects = (name, change, pattern) => {
   const chapter = copy()

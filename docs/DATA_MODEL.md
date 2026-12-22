@@ -10,7 +10,7 @@ Zachovej mishmash.play.v1 a sbírku pokladů. Batch je série, nikoli ověřená
 
 Fáze a přechody popisuje [kapitola](GAME_DESIGN.md). lens má hodnotu 0 nebo 1. Stav home znamená rozsvícený maják, přítomného Pipa a spotřebovanou čočku. Ozdoba plyne z trasy. Změnu ukládej jako jeden nový stav včetně zpracovaného runId. Nepřehrávej odměny při načtení. Po přerušení rozpracované aktivity nabídni nový pokus.
 
-Čistý reducer je v games/story/state.js (reduce, initialState, ornament). Trasy jsou flight a raft, ozdoby windsock a mooring (shodně s beacon.json). Události: accept, chooseRoute, switchRoute (route → signal, vyčistí route i activeRun), startRun, cancel, interrupt, complete, insertLens. Čočku dodá jen complete s runId shodným s activeRun. Duplicitní, staré či zrušené ID vrátí původní stav beze změny revize. Změna trasy zneplatní rozpracovaný běh. Příznak assisted značí společné dokončení. Test: `node check-story-state.mjs`.
+Čistý reducer je v games/story/state.js (reduce, initialState, ornament). Trasy jsou flight a raft, ozdoby windsock a mooring (shodně s lighthouse.json). Události: accept, chooseRoute, switchRoute (route → signal, vyčistí route i activeRun), startRun, cancel, interrupt, complete, insertLens. Čočku dodá jen complete s runId shodným s activeRun. Duplicitní, staré či zrušené ID vrátí původní stav beze změny revize. Změna trasy zneplatní rozpracovaný běh. Příznak assisted značí společné dokončení. Test: `node check-story-state.mjs`.
 
 Nová série otevře nový domov. Úplné smazání odstraní všechny místní příběhové série i rozpracované akce. Jiná karta musí reagovat na změnu série či výmaz. Při blokaci úložiště pokračuj v paměti s upozorněním. Neznámou novější verzi ani poškozený záznam nepřepisuj automaticky.
 

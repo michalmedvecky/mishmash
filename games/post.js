@@ -247,9 +247,8 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
       ${trails.map((trail) => `<polyline points="${trail.map(([a, b]) => px(a) + ',' + py(b)).join(' ')}" fill="none" stroke="#51e1ce" stroke-width="3" stroke-dasharray="4 7" stroke-linecap="round"/>`).join('')}
       ${rocks.map(([a, b]) => `<g transform="translate(${px(a)} ${py(b)})"><path d="M-23 23v-35m46 35v-35" stroke="#7695a6" stroke-width="4"/><rect x="-28" y="-16" width="56" height="27" rx="3" fill="#283540" stroke="#7993a1"/><rect x="-26" y="-14" width="52" height="23" rx="2" fill="url(#post-stripe)"/><circle cx="-24" cy="-19" r="4" fill="#f7bd4c"/><circle cx="24" cy="-19" r="4" fill="#f7bd4c"/></g>`).join('')}
       ${tiles.map((feature) => drawTile(feature, px, py, enabled)).join('')}
-      ${jump ? [jump.from, jump.to].filter(Boolean).map(({ x, y, tile }) =>
-        `<circle cx="${px(x)}" cy="${py(y)}" r="32" fill="none" stroke="${featureColor[tile]}" stroke-width="5"/>`
-      ).join('') : ''}
+      ${jump ? [jump.from, jump.to].map(({ x, y, tile }) =>
+        `<circle cx="${px(x)}" cy="${py(y)}" r="32" fill="none" stroke="${featureColor[tile]}" stroke-width="5"/>`).join('') : ''}
       ${keys.filter((key) => !collected.has(key)).map(([a, b]) => `<g transform="translate(${px(a)} ${py(b)})" stroke="#f7bd4c" stroke-width="6" fill="none" stroke-linecap="round"><circle cx="-12" cy="0" r="9"/><path d="M-2 0H22m-4 0v9m-8-9v7"/></g>`).join('')}
       <g transform="translate(${px(goal[0])} ${py(goal[1])})"><ellipse cy="28" rx="26" ry="5" fill="#112d3b" opacity=".8"/><path d="M0 5v22" stroke="#9abecc" stroke-width="7"/><rect x="-25" y="-21" width="50" height="34" rx="8" fill="#12a595" stroke="#64ddce" stroke-width="2"/><path d="M-15-9H15" stroke="#0e3542" stroke-width="5" stroke-linecap="round"/><circle cy="3" r="3" fill="#f7bd4c"/></g>
       <g transform="translate(${px(x)} ${py(y)})"><circle r="20" fill="#247a70" stroke="#104c53" stroke-width="3"/><rect x="-12" y="-8" width="24" height="16" rx="3" fill="#fff5c3"/><path d="m-11-6 11 8 11-8" fill="none" stroke="#ad794e" stroke-width="2"/></g>

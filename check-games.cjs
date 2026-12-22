@@ -55,8 +55,34 @@ const assert = require('node:assert/strict')
     const submit = async (task, success = true) => {
       try {
         await tap('#controls .primary')
-        // Post game animates up to 22 steps at 185 ms each (≈ 4.1 s); allow extra time.
-        await p.waitForSelector("#feedback:not(:empty)", { timeout: 10000 })
+        if (task.startsWith('post/')) {
+          // Post game animates the route step by step (185 ms each) before showing feedback.
+          // Track aria-current advancement on .post-sequence children; fail if animation stalls.
+          const steps = await p.evaluate(
+            () => document.querySelector('.post-sequence')?.children.length ?? 0
+          )
+          const totalMs = Math.max(2000, (steps + 2) * 285)
+          const stallMs = 285 * 3
+          const deadline = Date.now() + totalMs
+          let lastIdx = -1
+          let lastAdvance = Date.now()
+          while (true) {
+            const { done, idx } = await p.evaluate(() => ({
+              done: Boolean(document.querySelector('#feedback')?.textContent?.trim()),
+              idx: [...(document.querySelector('.post-sequence')?.children ?? [])].findIndex(
+                el => el.hasAttribute('aria-current')
+              )
+            }))
+            if (done) break
+            if (idx !== lastIdx) { lastIdx = idx; lastAdvance = Date.now() }
+            const now = Date.now()
+            if (now - lastAdvance > stallMs) throw new Error(`${task}: animace stagnuje na kroku ${lastIdx}`)
+            if (now > deadline) throw new Error(`${task}: animace překročila ${totalMs} ms (${steps} kroků)`)
+            await p.waitForTimeout(50)
+          }
+        } else {
+          await p.waitForSelector('#feedback:not(:empty)')
+        }
       } catch (error) {
         const state = await p.evaluate(() => ({
           hash: location.hash,

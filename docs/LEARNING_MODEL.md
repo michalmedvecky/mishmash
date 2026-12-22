@@ -27,7 +27,7 @@ Prahy jsou laditelné hypotézy. Simulace musí zahrnout rychlé zvládnutí, p�
 
 ## Čistý model v0.5
 
-Pravidlo implementuje [games/adapt/skills.js](../games/adapt/skills.js) bez DOM, úložiště a hodin. Zatím ho nevolá žádná hra. Ověření `node check-skills.mjs` simuluje syntetické hráče.
+Pravidlo implementuje [games/adapt/skills.js](../games/adapt/skills.js) bez DOM, úložiště a hodin. Volají ho mise (níže). Ověření `node check-skills.mjs` simuluje syntetické hráče.
 
 - Vstupem je pozorování s runId, jednou dovedností, zadáním, stupněm, kontextem (hrou), verzí pravidel, výsledkem, počtem pokusů, pomocí, režimem a příznakem final. Jiné klíče model odmítne. createModel přijme jen úpravu prahů, takže věk, jméno ani jiný profil nemohou vstoupit. Stejná historie dává stejný výsledek.
 - První pokus: hodnotí se jen první výsledek zadání na daném stupni a verzi pravidel. Opakování se počítá zvlášť. Druhá chyba v témže zadání vrátí doporučení help.
@@ -42,4 +42,25 @@ Pravidlo implementuje [games/adapt/skills.js](../games/adapt/skills.js) bez DOM,
 - Převod z kontraktu aktivity v1 (`fromActivity`) jen přejmenuje: retry je průběžný nezdar, solved finální úspěch, cancelled finální opuštění, unavailable nic. Počet pokusů a pomoc předá beze změny, vyhodnocení dělá observe.
 - Rodičovská priorita mění jen váhu v `pickSkill`. Vyhodnocení ji nedostává. Váha má spodní mez 0,1, takže ani priorita 0 dovednost z nabídky nevyřadí.
 
-Omezení: stupně 1–5 jsou abstraktní, mapování na parametry jednotlivých her chybí. Model zatím nic neukládá. Prahy jsou hypotézy ověřené jen na syntetických hráčích.
+Samotný model nic neukládá a stupně jsou abstraktní. Prahy jsou hypotézy ověřené jen na syntetických hráčích.
+
+## Obtížnost uvnitř misí
+
+Šest oblastí mapuje na ověřené pilotní úlohy [games/adapt/catalog.js](../games/adapt/catalog.js). Každá hra má tři stupně. Mise hraje první úlohu stupně, pilotní pokusy až po začátek dalšího stupně se počítají do téhož stupně.
+
+| Oblast | Hra (první úloha stupňů) | Mise, která ji používá |
+|---|---|---|
+| Plánování | Pošťák (1, 4, 7) | zatím žádná |
+| Kombinatorika | Ostrov vynálezců (1, 4, 7) | zatím žádná |
+| Experimentování | Létající dílna (1, 2, 4), Kuličková dráha (1, 4, 7) | Tři záblesky, cesta vzduchem |
+| Prostorové vztahy | Vor (1, 2, 6), Most (1, 4, 7) | Tři záblesky, cesta po vodě |
+| Pracovní paměť | Ozvěna (1, 4, 7) | zatím žádná |
+| Přizpůsobení pravidlu | Větrný vozík (1, 4, 7) | zatím žádná |
+
+- Bez měření dostane hráč stupeň 2, tedy původní úlohu lens-1. Model v misích začíná na stupni 2 a má nejvýš stupeň 3.
+- Tlačítka **Lehčí krok** a **Těžší výzva** jsou dobrovolná. Volba platí pro otevřenou misi. Každý stupeň dá stejný příběh a stejnou odměnu.
+- Doporučení se počítá v prohlížeči z pilotních pokusů aktivní série a z výsledků misí (klíč `mishmash.adapt.v1`). Server ani síťový dotaz nepotřebuje. Když se modul nebo záznam nenačte, mise použije původní úlohu a poškozený záznam zůstane beze změny.
+- Pilotní pokus vstupuje do modelu s režimem `pilot`. Pokus po otevření nápovědy není samostatný důkaz. Barvy nemají přiřazenou oblast.
+- Úseky expedice (lampa, plachta, záplata) mají pevnou obtížnost. Jde o hledání správné polohy bez odstupňovaných ověřených zadání.
+
+Test: `node check-adapt.mjs` (katalog, doporučení, úložiště) a při běžícím serveru `node check-adapt.cjs` (obě cesty majáku na úzkém i širokém displeji).

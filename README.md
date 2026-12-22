@@ -90,6 +90,8 @@ Test `node check-story-state.mjs` prověří čistý reducer stavu majáku (obě
 
 `node check-skills.mjs` simuluje model šesti dovedností (stejná historie u různých věků, nerovnoměrný profil, přestřelení, dvojí doručení, náhodné pokusy, pomoc a jiný kontext) bez DOM.
 
+`node check-adapt.mjs` ověří mapování oblastí na úlohy a výběr obtížnosti v misích bez DOM, `node check-adapt.cjs` (Playwright, běžící server) lehčí i těžší stupeň obou cest majáku. Viz [obtížnost uvnitř misí](docs/LEARNING_MODEL.md#obtížnost-uvnitř-misí).
+
 `node check-voice.mjs` ověří manifest Pipových nahrávek a přehrávač bez prohlížeče, s `--uplne` vyžaduje nahrávku každé repliky. `node check-voice.cjs` (Playwright, běžící server) projde obě trasy s podvrženými tichými soubory: titulky, přeskočení, chybějící klip, offline a zákaz přehrávání. Znění nahrávek je potřeba poslechnout. Postup přípravy je v [architektuře](docs/ARCHITECTURE.md#pipův-hlas).
 
 Adaptér lens-1 Létající dílny ověří `node check-flight-story.mjs` (logika bez DOM) a `node check-flight-story.cjs` (Playwright, 3D i bez WebGL 2, vlastní server). Viz [rozhraní aktivit](docs/ACTIVITY_SDK.md).

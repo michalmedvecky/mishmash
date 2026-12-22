@@ -38,12 +38,18 @@ const assert = require('node:assert/strict')
     assert.deepEqual(r.results.map((x) => [x.status, x.attempts, x.help]), [['retry', 1, 'none'], ['solved', 2, 'none']])
     assert.ok(r.cleared)
 
-    // Help: hint, then together (solved with help together, same story).
+    // Help: the lens is the movable one-point cargo. Together prepares and the player launches.
     r = await run('help', `await c.start(); c.controls.querySelector('[data-story=hint]').click()
       const text = c.controls.querySelector('[data-story=status]').textContent
-      c.controls.querySelector('[data-story=together]').click(); c.go(); await c.wait(700)
-      return { text, results: c.results }`)
+      const lens = c.stage.querySelector('.lens-icon').parentElement.getAttribute('transform')
+      c.controls.querySelector('[data-story=together]').click()
+      const prepared = c.stage.querySelector('.lens-icon').parentElement.getAttribute('transform')
+      const beforeLaunch = [...c.results]
+      c.go(); await c.wait(700)
+      return { text, lens, prepared, beforeLaunch, results: c.results }`)
     assert.ok(r.text.includes('Kámen'))
+    assert.notEqual(r.lens, r.prepared)
+    assert.deepEqual(r.beforeLaunch, [])
     assert.deepEqual(r.results.map((x) => [x.status, x.attempts, x.help]), [['solved', 1, 'together']])
 
     // Leave: cancelled, listeners removed (later clicks and pending timers do nothing).

@@ -4,7 +4,7 @@ import { mountBeacon } from './story/view.js'
 import { fan } from './fan.js'
 import { tide } from './tide.js'
 import { initSound, ambience, sound } from './sound.js'
-import { world, rememberIsland, beaconLink } from './world.js'
+import { world, rememberIsland, beaconLink, beaconLinkLabel } from './world.js'
 import { challenge } from './challenges.js'
 import { fitGame } from './screen.js'
 import { markAction } from './actions.js'
@@ -81,8 +81,7 @@ function home() {
   const { signal } = controller
   const labelStory = () => {
     if (!validBatch(batch)) return
-    const label = app.querySelector('.beacon-link span')
-    label.textContent = loadStory(batch).state.phase === 'home' ? 'Domov · Maják svítí' : 'Domov · Tři záblesky'
+    app.querySelector('.beacon-link').innerHTML = beaconLinkLabel(loadStory(batch).state.phase)
   }
   const unwatch = watchStory(change => {
     if (change.batch === batch || change.type === 'cleared') labelStory()

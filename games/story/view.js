@@ -104,7 +104,7 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
     home = null
     content.innerHTML = `<article class="game beacon-activity" data-game="${request.game}">
       <div class="line"><h1></h1></div>
-      <div id="brief"><p></p><p class="beacon-feedback" role="status">Připravujeme cestu…</p></div>
+      <div id="brief"><p></p><div class="beacon-feedback" role="status"><p class="beacon-reaction">Připravujeme cestu…</p><p class="beacon-detail"></p></div></div>
       <div class="scene"><div id="stage"></div></div>
       <div class="desk"><div id="controls"></div></div>
       <div class="beacon-options">
@@ -114,6 +114,12 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
     </article>`
     const get = selector => content.querySelector(selector)
     const stage = get('#stage'), controls = get('#controls'), feedback = get('.beacon-feedback')
+    const reaction = get('.beacon-reaction'), detail = get('.beacon-detail')
+    const pip = chapter.characters.pip.name.cs
+    const say = (line = '', technical = '') => {
+      reaction.textContent = line ? `${pip}: ${line}` : ''
+      detail.textContent = technical
+    }
     const leave = get('[data-action=leave]'), actions = get('.beacon-options')
     const title = get('h1')
     title.textContent = request.game === 'flight' ? 'Létající dílna' : 'Vor'
@@ -141,7 +147,7 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
       const accepted = beacon.receive(result)
       if (!accepted) return
       if (accepted.status === 'retry') {
-        feedback.textContent = [route.retry.cs, flightFeedback].filter(Boolean).join(' ')
+        say(route.retry.cs, flightFeedback)
       } else showHome(accepted.status, true)
     }
 
@@ -169,11 +175,11 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
         }
         activity = startFlight({ ...args, applied: beacon.state.lastApplied, busy,
           feedback: message => { flightFeedback = message },
-          change: () => { feedback.textContent = '' },
+          change: () => { say() },
         })
         if (!activity.ok) { unavailable(); return }
-        hint.addEventListener('click', () => { feedback.textContent = activity.hint() ?? '' }, options)
-        together.addEventListener('click', () => { activity.together() }, options)
+        hint.addEventListener('click', () => { say(activity.hint()) }, options)
+        together.addEventListener('click', prepareTogether, options)
       } else {
         const { mountRaftLens } = await import('./activities/raft.js')
         if (current.signal.aborted) return
@@ -186,16 +192,20 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
       return
     }
     if (current.signal.aborted) return
-    feedback.textContent = ''
+    say()
     const instructions = controls.querySelector(':scope > p')
     if (instructions) feedback.before(instructions)
     upgradeDials(controls, current.signal)
     upgradeSwitches(controls, current.signal)
     markAction(controls.querySelector('.primary'), request.game)
-    if (help === 'hint') {
-      const advice = activity.hint()
-      if (advice) feedback.textContent = advice
-    } else if (help === 'together') activity.together()
+    if (help === 'hint') say(activity.hint())
+    else if (help === 'together') prepareTogether()
+
+    function prepareTogether() {
+      if (activity.together() && request.game === 'flight') {
+        say('Letadlo je připravené. Až budeš chtít, vzlétni.')
+      }
+    }
   }
 
   const ready = async () => {

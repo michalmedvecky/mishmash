@@ -43,17 +43,22 @@ assert.equal(levelOf(req({ difficulty: { level: 99 } })), null)
   g.o.finish(true, 'ok')
   assert.deepEqual([results[0].status, results[0].help], ['solved', 'hint'])
 }
-// Together: settings set and flown, solved with help together, attempts at least 1.
+// Together presets visible story cargo and the controls. Only the player's launch counts.
 {
   const { g, results, a } = start()
+  assert.equal(g.o.storyLens, true)
   assert.equal(a.together(), true)
-  assert.equal(g.calls[0][0], 'preset'); assert.deepEqual(g.calls[0][1], solution(2)); assert.equal(g.calls[1][0], 'launch')
+  assert.deepEqual(g.calls, [['preset', solution(2)]])
+  assert.equal(a.attempts, 0)
+  assert.deepEqual(results, [])
+  g.o.finish(true, 'ok')
   assert.deepEqual([results[0].status, results[0].help, results[0].attempts], ['solved', 'together', 1])
   a.hint(); assert.equal(results.length, 1)
 }
 // Hint after together stays together.
 {
   const { g, results, a } = start(); a.hint(); g.o.finish(false, 'x'); a.together()
+  g.o.finish(false, 'x')
   assert.deepEqual(results.map(r => r.help), ['hint', 'together'])
 }
 // Leave: cancelled, no solved, attempts kept, once.
@@ -67,7 +72,12 @@ assert.equal(levelOf(req({ difficulty: { level: 99 } })), null)
   assert.equal(results[1].attempts, 1)
 }
 // Leaving without an attempt is also valid.
-{ const { results, a } = start(); a.leave(); assert.deepEqual([results[0].status, results[0].attempts], ['cancelled', 0]) }
+{
+  const { results, a } = start()
+  a.together()
+  a.leave()
+  assert.deepEqual(results.map(r => [r.status, r.attempts, r.help]), [['cancelled', 0, 'together']])
+}
 // Detach: after abort nothing is emitted.
 {
   const { g, results, ctl, a } = start()

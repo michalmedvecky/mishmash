@@ -1,4 +1,5 @@
 import { raftScene } from './raft-scene.js'
+import { lensIcon } from './home/icons.js'
 
 const cargo = [
   { key: 'crate', label: 'Bedna', mass: 3, color: '#f7bd4c', icon: '▦' },
@@ -21,7 +22,7 @@ const position = (value) => `${side(value)} na místo ${Math.abs(value)}`
 const push = (value) => `${side(value)} +${Math.abs(value)}`
 const reach = ['Zátoka', 'Peřej']
 
-export function mount({ stage, controls, level, change, finish, busy, signal }) {
+export function mount({ stage, controls, level, change, finish, busy, signal, storyLens = false }) {
   const section = river[level - 6]
   const values = { crate: -2, stone: -1, basket: 1 }
   const slots = [-3, -2, -1, 1, 2, 3]
@@ -40,7 +41,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
     'Kotva vpravo přidává 3 body. Bedna patří vlevo, kámen vpravo. Vyvaž vor přesně.',
     'Kotva vlevo přidává 5 bodů. Kámen patří na levé místo 2 a košík vpravo. Vyvaž vor přesně.',
   ][level]
-  const render = raftScene(stage, signal, { cargo, slots, anchor, tank, shallow, limit })
+  const render = raftScene(stage, signal, { cargo, slots, anchor, tank, shallow, limit, storyLens })
   let timer
   signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
   const draw = (tilt = 0, travelled = false, phase = preview) => {
@@ -48,7 +49,10 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
       .map(({ key, mass, color, icon }, i) => {
         const slot = phase && key === 'basket' ? nextBasket : values[key]
         const x = 338 + slot * 68 + (i - 1) * 8
-        return `<g transform="translate(${x} 135)"><rect width="37" height="48" rx="8" fill="${color}" stroke="#142b40" stroke-width="3"/><text x="18.5" y="20" text-anchor="middle" font-size="21">${icon}</text><text x="18.5" y="43" text-anchor="middle" font-size="21" font-weight="800">${mass}</text></g>`
+        const mark = storyLens && key === 'basket'
+          ? lensIcon(25, 6, 0)
+          : `<text x="18.5" y="20" text-anchor="middle" font-size="21">${icon}</text>`
+        return `<g transform="translate(${x} 135)"><rect width="37" height="48" rx="8" fill="${color}" stroke="#142b40" stroke-width="3"/>${mark}<text x="18.5" y="43" text-anchor="middle" font-size="21" font-weight="800">${mass}</text></g>`
       })
       .join('')
     const force = current[phase]
@@ -57,7 +61,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
       ballast, tilt, travelled,
       current: section && force ? `${reach[phase]} · ${force < 0 ? '←' : '→'} +${Math.abs(force)}` : '',
     })
-    stage.innerHTML = `<svg viewBox="0 0 720 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Vor se třemi kusy nákladu${section ? `. ${reach[phase]}${force ? ', proud přidává body ' + push(force) : ''}${tank ? ', voda v nádrži ' + ballast : ''}${shallow ? ', mělčina ' + side(shallow) : ''}` : ''}">
+    stage.innerHTML = `<svg viewBox="0 0 720 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Vor se třemi kusy nákladu${storyLens ? ' včetně čočky' : ''}${section ? `. ${reach[phase]}${force ? ', proud přidává body ' + push(force) : ''}${tank ? ', voda v nádrži ' + ballast : ''}${shallow ? ', mělčina ' + side(shallow) : ''}` : ''}">
       <defs><pattern id="raft-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#87cace" stroke-opacity=".16"/></pattern><linearGradient id="raft-sky" x2="0%" y2="100%"><stop stop-color="#132c46"/><stop offset="1" stop-color="#507a83"/></linearGradient><linearGradient id="raft-water" x2="0%" y2="100%"><stop stop-color="#1c7585"/><stop offset="1" stop-color="#142b40"/></linearGradient></defs>
       <rect width="720" height="330" fill="url(#raft-sky)"/><circle cx="602" cy="68" r="37" fill="#f7bd4c"/>
       <circle cx="602" cy="68" r="52" fill="none" stroke="#f7bd4c" stroke-opacity=".34"/><path d="M89 71q9-9 18 0q9-9 18 0m18 18q7-7 14 0q7-7 14 0" fill="none" stroke="#bce0d4" stroke-width="2" stroke-linecap="round"/><path d="M0 166Q95 91 193 166Q276 98 390 176Q530 103 720 165V210H0Z" fill="#23495a"/>
@@ -103,7 +107,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
     cargo
       .map(
         ({ key, label, mass }) =>
-          `<label>${label} (${mass}) <select name="${key}">${places
+          `<label>${storyLens && key === 'basket' ? 'Čočka' : label} (${mass}) <select name="${key}">${places
             .map(
               ([value, name]) =>
                 `<option value="${value}" ${value === values[key] ? 'selected' : ''}>${name}</option>`,

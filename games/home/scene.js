@@ -1,5 +1,6 @@
 // Illustrated pier with lighthouse, workshop and Pip's shelter as one SVG. It needs no WebGL and has no JS animation:
 // the story state only sets data-phase, data-route and data-ornament, and home.css draws everything from them.
+import { lensIcon } from './icons.js'
 
 export function sceneSVG(label) {
   return `<svg class="hm-scene" viewBox="0 0 640 320" role="img" aria-label="${label}" preserveAspectRatio="xMidYMid slice">
@@ -22,6 +23,7 @@ export function sceneSVG(label) {
     <path d="M296 204l10-84h28l10 84z" fill="#f1ece0"/><path d="M299 176h42l-3 16h-36zM305 130h30l-3 16h-24z" fill="#c8553d"/>
     <rect x="298" y="100" width="44" height="18" rx="2" fill="#38505e"/>
     <circle class="hm-lamp" cx="320" cy="110" r="11" fill="#2c3b45"/>
+    <g class="hm-installed-lens">${lensIcon(25, 307.5, 97.5)}</g>
     <path d="M296 100l24-26 24 26z" fill="#c8553d"/>
     <rect x="312" y="184" width="16" height="20" rx="8" fill="#4b2f23"/>
   </g>
@@ -49,7 +51,7 @@ export function sceneSVG(label) {
   </g></g>
 
   <g class="hm-mimo"><image class="hm-mimo-img" x="205" y="212" width="64" height="64" preserveAspectRatio="xMidYMid meet"/></g>
-  <g class="hm-bag-lens"><circle cx="262" cy="204" r="13" fill="url(#hm-glow)"/><circle cx="262" cy="204" r="8" fill="#bfe9ee" stroke="#fff" stroke-width="2"/></g>
+  <g class="hm-bag-lens"><circle cx="262" cy="204" r="13" fill="url(#hm-glow)"/>${lensIcon(24, 250, 192)}</g>
   <g class="hm-amulet"><circle cx="236" cy="246" r="6" fill="#ffd36b"/></g>
 </svg>`
 }

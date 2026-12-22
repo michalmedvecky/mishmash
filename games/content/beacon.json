@@ -78,7 +78,7 @@
       "icon": "lens",
       "goal": { "cs": "Zasaď čočku do majáku.", "en": "Fit the lens into the lighthouse." },
       "lines": [
-        { "speaker": "pip", "text": { "cs": "To je ona! Vidím ji odsud!", "en": "That's it! I can see it from here!" } }
+        { "speaker": "pip", "text": { "cs": "Až čočku zasadíš, uvidím světlo i v mlze.", "en": "Once you fit the lens, I'll see the light through the fog." } }
       ],
       "choices": [
         { "id": "place-lens", "intent": "place-lens", "icon": "lens", "next": "home",
@@ -116,7 +116,7 @@
       "icon": "flight",
       "decoration": "windsock",
       "goal": { "cs": "Uprav let, aby čočka doletěla k majáku.", "en": "Tune the flight so the lens reaches the lighthouse." },
-      "retry": { "cs": "Let uhnul stranou. Zkus změnit jednu věc.", "en": "The flight drifted aside. Try changing one thing." },
+      "retry": { "cs": "Čočka se vrátila. Zkus změnit sklon nebo motor.", "en": "The lens came back. Try changing the angle or the engine power." },
       "hint": { "cs": "Sleduj tečkovanou stopu. Kam uhnula nejvíc?", "en": "Watch the dotted trail. Where did it drift most?" },
       "keepsake": { "cs": "Nad molem vlaje větrný rukáv.", "en": "A windsock flutters above the pier." }
     },
@@ -127,7 +127,7 @@
       "icon": "raft",
       "decoration": "mooring",
       "goal": { "cs": "Rozlož náklad, aby se vor s čočkou nepřevrátil.", "en": "Spread the cargo so the raft carries the lens safely." },
-      "retry": { "cs": "Vor se naklonil. Zkus náklad přeskládat.", "en": "The raft tipped. Try moving the cargo." },
+      "retry": { "cs": "Vor s čočkou nevyplul. Zkus náklad přeskládat.", "en": "The raft with the lens couldn't set off. Try rearranging the cargo." },
       "hint": { "cs": "Na kterou stranu se vor naklání? Co je tam těžší?", "en": "Which side does the raft lean to? What is heavier there?" },
       "keepsake": { "cs": "U mola zůstal pevný úvaz pro vor.", "en": "A sturdy mooring for the raft stays by the pier." }
     }
@@ -144,7 +144,7 @@
     "decline": { "icon": "leave", "label": { "cs": "Zkusím to bez pomoci", "en": "I'll try myself" } }
   },
   "results": {
-    "solved": { "icon": "lens", "text": { "cs": "Čočka je tady. Celá a v pořádku!", "en": "The lens is here, safe and sound!" } },
+    "solved": { "icon": "lens", "text": { "cs": "Čočka dorazila celá!", "en": "The lens arrived safe and sound!" } },
     "retry": { "icon": "retry", "text": { "cs": "Ještě to nevyšlo. Můžeš to zkusit znovu.", "en": "Not yet. You can try again." } },
     "cancelled": { "icon": "leave", "text": { "cs": "Čočka počká v dílně. Vrátit se můžeš kdykoli.", "en": "The lens will wait in the workshop. Come back any time." } },
     "unavailable": { "icon": "switch", "text": { "cs": "Tahle cesta teď nejde. Zkus tu druhou.", "en": "This way is closed right now. Try the other one." } }

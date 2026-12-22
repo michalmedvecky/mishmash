@@ -2,8 +2,9 @@ import * as T from '../demo/vendor/three.module.min.js'
 import { kit } from './scenery.js'
 import { ocean, swell } from './ocean.js'
 import { diorama } from './diorama.js'
+import { drawLens } from './home/icons.js'
 
-export function raftScene(stage, signal, { cargo, slots, anchor, tank, shallow, limit }) {
+export function raftScene(stage, signal, { cargo, slots, anchor, tank, shallow, limit, storyLens }) {
   const view = diorama(stage, signal, { width: 12, angle: 26, centerY: .9, background: 0x9bdde3 })
   if (!view) return
   const sea = ocean([[-4.8, -3.4], [4.8, -3.4]])
@@ -79,7 +80,8 @@ export function raftScene(stage, signal, { cargo, slots, anchor, tank, shallow, 
       k.cyl(0xc28648, 0, .51, -.06, .34, .25, .38, 12)
       for (const y of [.4, .49, .59, .69]) k.ring(0xf0bc71, 0, y, -.06, .25 + (y - .38) * .3, .025, Math.PI / 2)
       k.ring(0x986039, 0, .68, -.06, .275, .029)
-      for (let i = 0; i < 6; i++) k.ball(i % 2 ? 0x73a94e : 0xf0ac41, .21 * Math.sin(i), .72, -.05 + .21 * Math.cos(i), .08)
+      if (storyLens) load.add(view.glyph(drawLens, 0, .68, .3, .53))
+      else for (let i = 0; i < 6; i++) k.ball(i % 2 ? 0x73a94e : 0xf0ac41, .21 * Math.sin(i), .72, -.05 + .21 * Math.cos(i), .08)
     }
     load.add(k.bake(), view.label(String(mass), 0, 1.20, .09, .3, '#fff6db'))
     raft.add(load)

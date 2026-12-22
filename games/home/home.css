@@ -77,8 +77,9 @@
 .hm[data-phase=home] .hm-w-flight, .hm[data-phase=home] .hm-w-raft { opacity: 0; }
 .hm[data-phase=home][data-route=flight] .hm-w-flight, .hm[data-phase=home][data-route=raft] .hm-w-raft { opacity: 1; }
 
-.hm-bag-lens { opacity: 0; }
+.hm-bag-lens, .hm-installed-lens { opacity: 0; }
 .hm[data-phase=lens] .hm-bag-lens { opacity: 1; }
+.hm[data-phase=home] .hm-installed-lens { opacity: 1; }
 .hm-amulet { opacity: 0; }
 .hm[data-phase=sleeping] .hm-amulet { opacity: 1; animation: hm-blink 1.6s ease-in-out infinite; }
 .hm-windsock, .hm-mooring { opacity: 0; }

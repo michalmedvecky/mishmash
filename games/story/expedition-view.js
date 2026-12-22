@@ -178,9 +178,7 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
     })
     content.querySelector('#btn-take-over-sail').addEventListener('click', () => {
       // Nastavíme claim na aktuální activeRun – start() to pozná jako přerušený run
-      if (typeof sessionStorage !== 'undefined' && expedition.state.activeRun) {
-        sessionStorage.setItem(CLAIM_KEY, expedition.state.activeRun)
-      }
+      try { sessionStorage.setItem(CLAIM_KEY, expedition.state.activeRun) } catch {}
       showSailing()
     })
     storageNotice()
@@ -325,7 +323,8 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
     root.replaceChildren(notice, content)
 
     // Určení počátečního stavu: vlastní přerušený run vs. run jiné záložky
-    const ownClaim = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(CLAIM_KEY) : null
+    let ownClaim = null
+    try { ownClaim = sessionStorage.getItem(CLAIM_KEY) } catch {}
     const initState = expedition.state
     if (initState.phase === 'sailing') {
       if (initState.activeRun !== null && ownClaim !== initState.activeRun) {

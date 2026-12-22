@@ -5,9 +5,18 @@ import { load as defaultLoad, save as defaultSave, resolve as defaultResolve } f
 // store musí být expedition-specifický (createExpeditionStore z expedition-store.js);
 // výchozí hodnota používá sdílené expedition úložiště oddělené od majáku.
 const CLAIM_KEY = 'mishmash.expedition.v1.run'
-const ss = typeof sessionStorage !== 'undefined' ? sessionStorage : null
-const getClaim = () => ss?.getItem(CLAIM_KEY) ?? null
+let ss = null
+try { ss = sessionStorage } catch {}
+const getClaim = () => { try { return ss?.getItem(CLAIM_KEY) ?? null } catch { return null } }
 const setClaim = id => { try { ss?.setItem(CLAIM_KEY, id) } catch {} }
+const clearClaim = () => { try { ss?.removeItem(CLAIM_KEY) } catch {} }
+
+// Duplikát záložky zdědí sessionStorage claim – smazat při čerstvé navigaci.
+// Spouští se jednou při importu modulu (ne při SPA re-navigaci).
+try {
+  const navType = performance.getEntriesByType?.('navigation')?.[0]?.type
+  if (navType && navType !== 'reload' && navType !== 'back_forward') clearClaim()
+} catch {}
 
 export function createExpedition({ chapter, batch, store = { load: defaultLoad, save: defaultSave, resolve: defaultResolve }, runId = () => `exp-${crypto.getRandomValues(new Uint32Array(4)).join('-')}` }) {
   let loaded = store.load(batch)

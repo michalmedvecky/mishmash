@@ -530,6 +530,63 @@ async function main() {
     }
   })
 
+  await test('SecurityError – nedostupné sessionStorage nerozhodí expedici', async (page) => {
+    // Simulace Safari/sandboxovaného iframu: sessionStorage getter hází SecurityError
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'sessionStorage', {
+        get() { throw new DOMException('SecurityError', 'SecurityError') },
+        configurable: true,
+      })
+    })
+    await skipIntro(page)
+    await page.goto(BASE + '#expedition')
+    await page.waitForSelector('.exped-packing', { timeout: 6000 })
+    // Základní funkce: načtení předmětů a vyplutí musí fungovat
+    await page.locator('[data-item="lamp"]').tap()
+    await page.locator('[data-item="cell"]').tap()
+    await page.waitForSelector('.exped-route.ready', { timeout: 6000 })
+    await page.locator('.exped-route.ready .exped-btn').tap()
+    await page.waitForSelector('.exped-sailing', { timeout: 6000 })
+  })
+
+  await test('MAJOR-2: Duplikát záložky – zdědí claim, ale nezpustí start()', async (page) => {
+    const ctx = page.context()
+    await skipIntro(page)
+
+    // Tab 1: vyplout na mlze
+    await page.goto(BASE + '#expedition')
+    await page.waitForSelector('.exped-packing')
+    await page.locator('[data-item="lamp"]').tap()
+    await page.locator('[data-item="cell"]').tap()
+    await page.locator('[data-route="fog"]').tap()
+    await page.waitForSelector('.exped-sailing', { timeout: 6000 })
+
+    // Přečíst claim tab 1
+    const claim = await page.evaluate(() => {
+      try { return sessionStorage.getItem('mishmash.expedition.v1.run') } catch { return null }
+    })
+    if (!claim) throw new Error('Claim nenalezen v sessionStorage po vyplutí')
+
+    // Simulace duplikátu: injektovat stejný claim před načtením stránky
+    const page2 = await ctx.newPage()
+    page2.setDefaultTimeout(10000)
+    const errors2 = []
+    page2.on('pageerror', e => errors2.push(e.message))
+    await page2.addInitScript(({ key, val }) => {
+      try { sessionStorage.setItem(key, val) } catch {}
+    }, { key: 'mishmash.expedition.v1.run', val: claim })
+    try {
+      await page2.goto(BASE + '#expedition')
+      await page2.waitForTimeout(1200)
+      // Duplikát nesmí zahájit vlastní run → žádný .exped-sailing
+      if (await page2.$('.exped-sailing')) throw new Error('Duplikát záložky přepsal activeRun a zahájil sailing')
+      await page2.waitForSelector('.exped-packing', { timeout: 6000 })
+      if (errors2.length) throw new Error(`JS chyby: ${errors2.join('; ')}`)
+    } finally {
+      await page2.close()
+    }
+  })
+
   await browser.close()
 }
 

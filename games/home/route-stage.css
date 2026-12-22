@@ -6,9 +6,9 @@ body:has(#app .hm[data-stage]) {
 }
 #app:has(.hm[data-stage]) > div:has(> .hm) { min-height: 0; }
 .hm[data-stage] {
-  --art-width: max(100cqw, 177.68cqh);
-  --art-height: max(100cqh, 56.28cqw);
-  --art-x: calc((100cqw - var(--art-width)) * .68);
+  --art-width: clamp(177.68cqh, 100cqw, 202cqh);
+  --art-height: calc(var(--art-width) * .5628);
+  --art-x: min(calc((100cqw - var(--art-width)) * .68), calc((100cqw - var(--art-width)) * .50));
   --art-y: calc((100cqh - var(--art-height)) * .72);
   --mimo-x: 12%;
   --mimo-size: clamp(80px, 19cqh, 160px);

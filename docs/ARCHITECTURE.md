@@ -32,7 +32,7 @@ Nahrávky vznikají předem v ElevenLabs. Hra jen stahuje vlastní soubory z `ga
 | games/voice/manifest.json | ID repliky, soubor, text, délka a otisk receptu. |
 | games/story/voice.js | Přehrávač. Mluví vždy nejvýš jedna replika, nová scéna starou přeruší. |
 | games/story/voice-bar.js | Tlačítka zopakovat či přeskočit, hlas a titulky. |
-| games/sound.js | Společný zvukový výstup. Při řeči ztiší moře a efekty. |
+| games/sound.js | Společný zvukový výstup. Při řeči ztiší moře a efekty. Zvuk odemyká kterákoli část klepnutí a na iOS žádá o režim `playback`, aby hru neztlumil boční přepínač. |
 
 Replika je napsaná, dokud její nahrávka opravdu nezačíná, nehraje nebo nedozněla. Text se proto ukáže při zapnutých titulcích, vypnutém hlasu, ztlumení, zákazu přehrávání, chybějícím nebo pomalém souboru (1,5 s), jazyku bez nahrávky i po přeskočení. Skrytý text zůstává v dokumentu pro čtečku. Nahrávka se starším zněním se nepoužije. Bez jediné nahrávky se tlačítka hlasu neukážou a příběh je psaný jako dřív. Volby hlasu a titulků jsou v `localStorage` pod `mishmash:voice`, mimo pilotní data i export.
 

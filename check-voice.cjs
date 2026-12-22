@@ -192,6 +192,33 @@ async function checkFallback(browser) {
   await written(page, 'signal.dark')
   await done()
 
+  // Sound may start only at the end of a touch or on the click (Safari on iPhone) and needs the playback session.
+  // Older Safari also has no AbortSignal.timeout().
+  for (const gesture of ['touchend', 'click']) {
+    ;({ page, done } = await open(browser, { init: `(${gesture => {
+      delete AbortSignal.timeout
+      Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' } })
+      const { get } = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'state')
+      let allowed = false
+      Object.defineProperty(AudioContext.prototype, 'state', { get() { return allowed ? get.call(this) : 'suspended' } })
+      const resume = AudioContext.prototype.resume
+      AudioContext.prototype.resume = function () {
+        if (window.event?.type === gesture) allowed = true
+        return allowed ? resume.call(this) : new Promise(() => {})
+      }
+    }})('${gesture}')` }))
+    await page.goto(url)
+    await tap(page, 'Poslechnout Pipa')
+    await phase(page, 'sleeping')
+    await voiced(page, 'sleeping.call')
+    await page.waitForFunction(() => window.played.length === 1)
+    const session = () => page.evaluate(() => navigator.audioSession.type)
+    assert.equal(await session(), 'playback')
+    await tap(page, 'Vypnout zvuk')
+    assert.equal(await session(), 'auto', 'ztlumená hra nedrží zvuk zařízení')
+    await done()
+  }
+
   // Fast switching with long clips: the last scene wins, nothing overlaps.
   ;({ page, done } = await open(browser, { seconds: 3 }))
   await page.goto(url)
@@ -218,6 +245,6 @@ async function checkFallback(browser) {
       checkRoute(browser, { width: 1140, height: 800 }, 'flight'),
       checkFallback(browser),
     ])
-    console.log('Pipův hlas: obě trasy, titulky, přeskočení, chybějící klip, offline, ztlumení a zákaz přehrávání OK')
+    console.log('Pipův hlas: obě trasy, titulky, přeskočení, chybějící klip, offline, ztlumení, zákaz přehrávání a odemčení zvuku na iPhonu OK')
   } finally { await browser.close() }
 })().catch(error => { console.error(error); process.exitCode = 1 })

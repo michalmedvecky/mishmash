@@ -47,7 +47,13 @@ const games = ['flight','marble','echo','raft','wind','island','colors','bridge'
           }
           const page = document.documentElement
           if (page.scrollHeight > innerHeight+1 || page.scrollWidth > innerWidth+1) bad.push('scroll')
-          if (document.querySelector('#stage').getBoundingClientRect().height < 80) bad.push('scene')
+          const sceneHeight = document.querySelector('#stage').getBoundingClientRect().height
+          if (sceneHeight < 80) {
+            bad.push(['scene', {
+              stageHeight: sceneHeight,
+              briefHeight: document.querySelector('#brief').getBoundingClientRect().height,
+            }])
+          }
           if (getComputedStyle(controls).userSelect !== 'none') bad.push('selection')
           return {bad,scale:scale.toFixed(2)}
         })

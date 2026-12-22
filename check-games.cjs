@@ -52,9 +52,48 @@ const assert = require('node:assert/strict')
       for (const [key, val] of Object.entries(o))
         await switchTo('[name="' + key + '"]', String(val))
     }
-    const submit = async (success = true) => {
-      await tap('#controls .primary')
-      await p.waitForSelector('#feedback:not(:empty)')
+    const submit = async (task, success = true) => {
+      try {
+        await tap('#controls .primary')
+        if (task.startsWith('post/')) {
+          // Post game animates the route step by step (185 ms each) before showing feedback.
+          // Track aria-current advancement on .post-sequence children; fail if animation stalls.
+          const steps = await p.evaluate(
+            () => document.querySelector('.post-sequence')?.children.length ?? 0
+          )
+          const totalMs = Math.max(2000, (steps + 2) * 285)
+          const stallMs = 285 * 3
+          const deadline = Date.now() + totalMs
+          let lastIdx = -1
+          let lastAdvance = Date.now()
+          while (true) {
+            const { done, idx } = await p.evaluate(() => ({
+              done: Boolean(document.querySelector('#feedback')?.textContent?.trim()),
+              idx: [...(document.querySelector('.post-sequence')?.children ?? [])].findIndex(
+                el => el.hasAttribute('aria-current')
+              )
+            }))
+            if (done) break
+            if (idx !== lastIdx) { lastIdx = idx; lastAdvance = Date.now() }
+            const now = Date.now()
+            if (now - lastAdvance > stallMs) throw new Error(`${task}: animace stagnuje na kroku ${lastIdx}`)
+            if (now > deadline) throw new Error(`${task}: animace překročila ${totalMs} ms (${steps} kroků)`)
+            await p.waitForTimeout(50)
+          }
+        } else {
+          await p.waitForSelector('#feedback:not(:empty)')
+        }
+      } catch (error) {
+        const state = await p.evaluate(() => ({
+          hash: location.hash,
+          disabled: document.querySelector('#controls .primary')?.disabled,
+          feedback: document.querySelector('#feedback')?.textContent,
+          routeSteps: document.querySelector('.post-count')?.textContent,
+          activeStep: document.querySelector('.post-sequence [aria-current]')?.textContent,
+        })).catch(() => null)
+        const details = JSON.stringify({ state, errors: errors.slice(-5) })
+        throw new Error(`${task}: odeslání pokusu selhalo. ${details}`, { cause: error })
+      }
       await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
       assert.ok(await p.evaluate(() =>
         document.documentElement.scrollHeight <= innerHeight + 1 &&
@@ -72,6 +111,7 @@ const assert = require('node:assert/strict')
       await tap('a[href="#' + id + '"]')
       const count = 15
       for (let i = 0; i < count; i++) {
+        const task = `${id}/${i + 1}`
         if (i) await tap(i === 1 && id === 'echo' ? '.levels a:nth-of-type(2)' : '#feedback a')
         await p.waitForSelector('.levels a:nth-of-type(' + (i + 1) + ')[aria-current]')
         assert.equal(await p.locator('.levels [aria-disabled=true]').count(), count - 1 - i)
@@ -101,7 +141,7 @@ const assert = require('node:assert/strict')
         } else {
           if (id === 'flight') {
             if (i === 0) {
-              await submit(false)
+              await submit(task, false)
               assert.equal(await p.locator('.levels a[href]').count(), 1)
               await tap('#clue summary')
               await tap('#clue summary')
@@ -179,11 +219,11 @@ const assert = require('node:assert/strict')
             )
         }
         await tap('.opts button:first-of-type')
-        await submit()
+        await submit(task)
         assert.equal(await p.locator('.levels a[href]').count(), Math.min(count, i + 2))
         if (id === 'echo' && i === 0) {
           await dial('#echo-pitch', '3')
-          await submit(false)
+          await submit(task, false)
         }
       }
       console.log(id, 'OK')
@@ -248,7 +288,7 @@ const assert = require('node:assert/strict')
     assert.equal(await p.locator('.levels a[href]').count(), 2)
     await dial('[name=angle]', 2)
     await dial('[name=power]', 6)
-    await submit()
+    await submit('flight/2')
     assert.equal(await p.locator('#feedback a').getAttribute('href'), '#flight/4')
     await tap('#nav')
     await tap('#cards')

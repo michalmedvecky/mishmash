@@ -105,6 +105,11 @@ html:has(.playing,.choosing) {background:radial-gradient(ellipse at 60% 10%,#27c
   .game .levels a,.game .levels button {width:clamp(24px,4.6vw,33px);}
   .game .levels {gap:2px;}
 }
+@media (orientation:landscape) and (max-height:410px) {
+  /* Let long instructions use the whole column so the scene keeps its height. */
+  .game .supporter {grid-area:line;}
+  .game :is(#brief,#feedback) {margin-left:0;}
+}
 @media (min-width:1050px) and (min-height:630px) and (max-height:850px) {
   .game {--friend:102px;}
   .game .line {flex-wrap:nowrap;gap:6px;}

@@ -233,7 +233,9 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
     const points = []
     function animate(now) {
       if (signal.aborted) return
-      let time = now - start
+      // Clamp to 0: rAF timestamp can be slightly before performance.now() at click time,
+      // causing negative time and NaN from fractional-exponent arithmetic.
+      let time = Math.max(0, now - start)
       if (time < 350) {
         const f = (time / 350) ** 1.65
         const inv = 1 - f
@@ -287,7 +289,8 @@ export function mount({ stage, controls, level, change, finish, busy, signal }) 
     busy(true)
     function tick(now) {
       if (signal.aborted) return
-      const t = Math.min(1, (now - start) / 1250)
+      // Clamp to [0,1]: rAF timestamp can be slightly before performance.now() at click time.
+      const t = Math.min(1, Math.max(0, (now - start) / 1250))
       if (t < 0.36) {
         const f = (t / 0.36) ** 1.65
         const inv = 1 - f

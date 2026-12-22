@@ -22,7 +22,8 @@ const HELP_RANK = { none: 0, hint: 1, together: 2 }
  * Solved, cancelled and unavailable end the run: the adapter then removes all listeners.
  * Resolves to { dispose, cancel, hint, together }. dispose() ends silently (no result).
  * `signal` (optional) disposes the adapter too, as when the player switches route.
- * `feedback` (optional) lets the host display messages. Its second argument marks attempt details.
+ * `feedback(text, attempt, cue)` (optional) lets the host display messages. `attempt` marks attempt details,
+ * `cue` is hint or together when the player asked for help.
  */
 export async function mountRaftLens({ stage, controls, request, onResult, signal, game, feedback }) {
   const checked = validateRequest(request)
@@ -35,9 +36,9 @@ export async function mountRaftLens({ stage, controls, request, onResult, signal
   let status
 
   const noop = { dispose() {}, cancel() {}, hint() {}, together() {} }
-  const message = (text, attempt = false) => {
+  const message = (text, attempt = false, cue) => {
     if (finished) return
-    if (feedback) feedback(text, attempt)
+    if (feedback) feedback(text, attempt, cue)
     else if (status) status.textContent = text
   }
   // Ends the run exactly once: removes every listener, including the one on the outer signal.
@@ -119,7 +120,7 @@ export async function mountRaftLens({ stage, controls, request, onResult, signal
   controls.append(bar)
 
   const cancel = () => report('cancelled')
-  const hint = () => { raise('hint'); message(HINT) }
+  const hint = () => { raise('hint'); message(HINT, false, 'hint') }
   const together = () => {
     if (finished) return
     raise('together')
@@ -129,7 +130,7 @@ export async function mountRaftLens({ stage, controls, request, onResult, signal
       select.value = String(slot)
       select.dispatchEvent(new Event('change', { bubbles: true }))
     }
-    message('Pip: Náklad je vyvážený. Až budeš chtít, pusť vor.')
+    message('Pip: Náklad je vyvážený. Až budeš chtít, pusť vor.', false, 'together')
   }
   const wire = { hint, together, leave: cancel }
   for (const button of bar.querySelectorAll('button')) {

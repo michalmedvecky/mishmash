@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "clips": {
+    "cs": {
+      "sleeping.call": {
+        "file": "cs/sleeping.call-c68fea67.mp3",
+        "text": "Mimo? Slyšíš mě? Tady Pip. V té mlze nevidím domů.",
+        "seconds": 4.41,
+        "recipe": "cb3b5c1c01335034"
+      },
+      "signal.dark": {
+        "file": "cs/signal.dark-a3125643.mp3",
+        "text": "Mimo! Maják zhasl a já nevidím na cestu.",
+        "seconds": 3.27,
+        "recipe": "9f0bbcfe19990a00"
+      },
+      "signal.lens": {
+        "file": "cs/signal.lens-1dc5a1f0.mp3",
+        "text": "Stačí jedna čočka. Jak ji sem dostaneš?",
+        "seconds": 2.74,
+        "recipe": "65d83dafcc3ba3f6"
+      },
+      "route.wait": {
+        "file": "cs/route.wait-589eab0e.mp3",
+        "text": "Počkám tady. Když budeš chtít, poradím.",
+        "seconds": 2.77,
+        "recipe": "c5e1d3997bbd39ba"
+      },
+      "lens.fit": {
+        "file": "cs/lens.fit-d11788c4.mp3",
+        "text": "Až čočku zasadíš, uvidím světlo i v mlze.",
+        "seconds": 3.29,
+        "recipe": "725e9144fc826fae"
+      },
+      "home.light": {
+        "file": "cs/home.light-e4bd52e7.mp3",
+        "text": "Vidím světlo! Mimo, už tě vidím!",
+        "seconds": 2.8,
+        "recipe": "bc0fe83ee2d8a040"
+      },
+      "home.map": {
+        "file": "cs/home.map-1cf22577.mp3",
+        "text": "Díky, Mimo! Nakreslil jsem, co jsem viděl z mlhy.",
+        "seconds": 3.34,
+        "recipe": "86dc34fc1cdcc10e"
+      },
+      "home.mark": {
+        "file": "cs/home.mark-47fd20e1.mp3",
+        "text": "Tahle značka je i na tvém amuletu. Kde ještě bude?",
+        "seconds": 3.29,
+        "recipe": "69257ac83d6cde42"
+      },
+      "flight.hint": {
+        "file": "cs/flight.hint-c70756d8.mp3",
+        "text": "Sleduj tečkovanou stopu. Kam uhnula nejvíc?",
+        "seconds": 3.08,
+        "recipe": "edf0b4805b5e108d"
+      },
+      "flight.ready": {
+        "file": "cs/flight.ready-1bea76fe.mp3",
+        "text": "Letadlo je připravené. Až budeš chtít, vzlétni.",
+        "seconds": 3.34,
+        "recipe": "49c66672a9aee971"
+      },
+      "flight.retry": {
+        "file": "cs/flight.retry-70e4a4b5.mp3",
+        "text": "Čočka se vrátila. Zkus změnit sklon nebo motor.",
+        "seconds": 3.53,
+        "recipe": "d7c169adb5301b9c"
+      },
+      "raft.hint": {
+        "file": "cs/raft.hint-ba9fc7f1.mp3",
+        "text": "Zkus dát kámen nalevo.",
+        "seconds": 1.65,
+        "recipe": "9edd998a576b2c05"
+      },
+      "raft.ready": {
+        "file": "cs/raft.ready-92938b9e.mp3",
+        "text": "Náklad je vyvážený. Až budeš chtít, pusť vor.",
+        "seconds": 3.45,
+        "recipe": "7aba479438c151be"
+      },
+      "raft.retry": {
+        "file": "cs/raft.retry-9376d16d.mp3",
+        "text": "Vor s čočkou nevyplul. Zkus náklad přeskládat.",
+        "seconds": 3.53,
+        "recipe": "418176f2b2932b2a"
+      },
+      "help.offer": {
+        "file": "cs/help.offer-da039fc8.mp3",
+        "text": "Chceš radu, nebo to dokončíme spolu?",
+        "seconds": 2.4,
+        "recipe": "ba0d6a21fd8c3a32"
+      },
+      "help.done": {
+        "file": "cs/help.done-a035c7bb.mp3",
+        "text": "Zvládli jsme to spolu!",
+        "seconds": 1.62,
+        "recipe": "09ec5105f9ef314e"
+      },
+      "result.solved": {
+        "file": "cs/result.solved-8cc3f2a5.mp3",
+        "text": "Čočka dorazila celá!",
+        "seconds": 1.83,
+        "recipe": "4274a299f4402238"
+      },
+      "result.retry": {
+        "file": "cs/result.retry-80a6effe.mp3",
+        "text": "Ještě to nevyšlo. Můžeš to zkusit znovu.",
+        "seconds": 2.66,
+        "recipe": "3c2bfe35a8f3d41e"
+      },
+      "result.cancelled": {
+        "file": "cs/result.cancelled-b9b9538d.mp3",
+        "text": "Čočka počká v dílně. Vrátit se můžeš kdykoli.",
+        "seconds": 3.08,
+        "recipe": "7e6d20cade2bcf2a"
+      },
+      "result.unavailable": {
+        "file": "cs/result.unavailable-8399ae3e.mp3",
+        "text": "Tahle cesta teď nejde. Zkus tu druhou.",
+        "seconds": 2.74,
+        "recipe": "6b8dbe45820ba063"
+      }
+    }
+  }
+}

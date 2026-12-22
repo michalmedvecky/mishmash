@@ -282,3 +282,20 @@ dialog::backdrop {background: #10263788;}
       "scene options" auto / minmax(0, 1.12fr) minmax(0, 1fr);
   }
 }
+
+/* Pip's voice (games/story/voice-bar.js). A line that is heard stays in the document only for screen readers. */
+.voiced {
+  position:absolute !important; width:1px; height:1px; margin:0; padding:0; border:0;
+  overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+}
+.voice-bar {display:flex; gap:6px;}
+.voice-bar[hidden] {display:none;}
+.hm .voice-bar {grid-area:scene; place-self:start end; margin:6px; z-index:1;}
+.game.beacon-activity .line:has(.voice-bar:not([hidden])) {display:flex; justify-content:space-between; align-items:center;}
+.voice-bar button {
+  display:grid; place-items:center; width:44px; height:44px; min-height:0; padding:0;
+  color:#fff6d8; background:#0a2335d9; border:2px solid #a6d9cd99; border-radius:50%; cursor:pointer;
+}
+.voice-bar button[aria-pressed=true] {color:#162c3f; background:#ffd36b; border-color:#fff1b1;}
+.voice-bar button:disabled {opacity:.45; cursor:default;}
+.voice-bar button:focus-visible {outline:3px solid #fff; outline-offset:2px;}

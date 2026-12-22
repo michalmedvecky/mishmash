@@ -30,7 +30,7 @@ V [Mostu pro brouka](http://127.0.0.1:8197/#bridge) se po zatížení nad jednot
 
 Ve všech hrách Mimo sleduje pokusy zleva. Při změně nastavení zpozorní, po chybě povzbudí mávnutím a výhru oslaví. Sám řešení neprozrazuje. Radu si dítě může otevřít tlačítkem **Nápověda**. Voda za herní plochou se pohybuje pomaleji než na mapě.
 
-Zvukové efekty a šum moře se spouštějí po první interakci. Vypneš je reproduktorem nahoře. Volba zůstává uložená v prohlížeči. Tóny v Ozvěně se i potom dají přehrát na vyžádání.
+Zvukové efekty a šum moře se spouštějí po první interakci. Vypneš je reproduktorem nahoře. Volba zůstává uložená v prohlížeči. Tóny v Ozvěně se i potom dají přehrát na vyžádání. V příběhu ztlumí i Pipa a jeho repliky se hned ukážou jako text.
 
 ## Postup a výsledky
 
@@ -89,5 +89,7 @@ Test `node check-screen.cjs` používá stejný Playwright a místní server jak
 Test `node check-story-state.mjs` prověří čistý reducer stavu majáku (obě trasy, změnu volby, dvojí odeslání, staré ID, zrušení a asistované dokončení) bez DOM. Test `node check-story-store.mjs` prověří ukládání domova po sériích: obnovu, novou sérii, druhou kartu, úplný výmaz, výpadek úložiště, poškozený záznam a novější verzi.
 
 `node check-skills.mjs` simuluje model šesti dovedností (stejná historie u různých věků, nerovnoměrný profil, přestřelení, dvojí doručení, náhodné pokusy, pomoc a jiný kontext) bez DOM.
+
+`node check-voice.mjs` ověří manifest Pipových nahrávek a přehrávač bez prohlížeče, s `--uplne` vyžaduje nahrávku každé repliky. `node check-voice.cjs` (Playwright, běžící server) projde obě trasy s podvrženými tichými soubory: titulky, přeskočení, chybějící klip, offline a zákaz přehrávání. Znění nahrávek je potřeba poslechnout. Postup přípravy je v [architektuře](docs/ARCHITECTURE.md#pipův-hlas).
 
 Adaptér lens-1 Létající dílny ověří `node check-flight-story.mjs` (logika bez DOM) a `node check-flight-story.cjs` (Playwright, 3D i bez WebGL 2, vlastní server). Viz [rozhraní aktivit](docs/ACTIVITY_SDK.md).

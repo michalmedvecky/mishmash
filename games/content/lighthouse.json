@@ -20,7 +20,7 @@
       "icon": "amulet",
       "goal": { "cs": "Amulet bliká. Někdo v mlze volá o pomoc.", "en": "The amulet is blinking. Someone in the fog needs help." },
       "lines": [
-        { "speaker": "pip", "text": { "cs": "Haló? Je tam někdo? Vidím jen mlhu.", "en": "Hello? Is anyone there? I can only see fog." } }
+        { "id": "call", "speaker": "pip", "text": { "cs": "Mimo? Slyšíš mě? Tady Pip. V té mlze nevidím domů.", "en": "Mimo? Can you hear me? It's Pip. I can't see home in this fog." } }
       ],
       "choices": [
         { "id": "accept", "intent": "accept", "icon": "amulet", "next": "signal",
@@ -38,8 +38,8 @@
       "icon": "lighthouse",
       "goal": { "cs": "Dopravit čočku ke zhasnutému majáku.", "en": "Bring a lens to the dark lighthouse." },
       "lines": [
-        { "speaker": "pip", "text": { "cs": "Mimo! Maják zhasl a já nevidím na cestu.", "en": "Mimo! The lighthouse went dark and I can't find my way." } },
-        { "speaker": "pip", "text": { "cs": "Stačí jedna čočka. Jak ji sem dostaneš?", "en": "One lens is enough. How will you get it here?" } }
+        { "id": "dark", "speaker": "pip", "text": { "cs": "Mimo! Maják zhasl a já nevidím na cestu.", "en": "Mimo! The lighthouse went dark and I can't find my way." } },
+        { "id": "lens", "speaker": "pip", "text": { "cs": "Stačí jedna čočka. Jak ji sem dostaneš?", "en": "One lens is enough. How will you get it here?" } }
       ],
       "choices": [
         { "id": "route-flight", "intent": "choose-route", "route": "flight", "icon": "flight", "next": "route",
@@ -57,7 +57,7 @@
       "icon": "workshop",
       "goal": { "cs": "Připrav cestu, aby čočka dorazila celá.", "en": "Plan the trip so the lens arrives in one piece." },
       "lines": [
-        { "speaker": "pip", "text": { "cs": "Počkám tady. Když budeš chtít, poradím.", "en": "I'll wait here. Ask me if you want a tip." } }
+        { "id": "wait", "speaker": "pip", "text": { "cs": "Počkám tady. Když budeš chtít, poradím.", "en": "I'll wait here. Ask me if you want a tip." } }
       ],
       "choices": [
         { "id": "start", "intent": "start-activity", "icon": "go", "next": "route",
@@ -78,7 +78,7 @@
       "icon": "lens",
       "goal": { "cs": "Zasaď čočku do majáku.", "en": "Fit the lens into the lighthouse." },
       "lines": [
-        { "speaker": "pip", "text": { "cs": "Až čočku zasadíš, uvidím světlo i v mlze.", "en": "Once you fit the lens, I'll see the light through the fog." } }
+        { "id": "fit", "speaker": "pip", "text": { "cs": "Až čočku zasadíš, uvidím světlo i v mlze.", "en": "Once you fit the lens, I'll see the light through the fog." } }
       ],
       "choices": [
         { "id": "place-lens", "intent": "place-lens", "icon": "lens", "next": "home",
@@ -95,8 +95,9 @@
       "icon": "map",
       "goal": { "cs": "Pip je doma. Podívej se na jeho mapu.", "en": "Pip is home. Take a look at the new map." },
       "lines": [
-        { "speaker": "pip", "text": { "cs": "Díky, Mimo! Nakreslil jsem, co jsem viděl z mlhy.", "en": "Thanks, Mimo! I drew what I saw from the fog." } },
-        { "speaker": "pip", "text": { "cs": "Tahle značka je i na tvém amuletu. Kde ještě bude?", "en": "This mark is on your amulet too. Where else could it be?" } }
+        { "id": "light", "speaker": "pip", "text": { "cs": "Vidím světlo! Mimo, už tě vidím!", "en": "I see the light! Mimo, I can see you now!" } },
+        { "id": "map", "speaker": "pip", "text": { "cs": "Díky, Mimo! Nakreslil jsem, co jsem viděl z mlhy.", "en": "Thanks, Mimo! I drew what I saw from the fog." } },
+        { "id": "mark", "speaker": "pip", "text": { "cs": "Tahle značka je i na tvém amuletu. Kde ještě bude?", "en": "This mark is on your amulet too. Where else could it be?" } }
       ],
       "choices": [
         { "id": "view-map", "intent": "view-map", "icon": "map", "next": "home",
@@ -118,6 +119,7 @@
       "goal": { "cs": "Uprav let, aby čočka doletěla k majáku.", "en": "Tune the flight so the lens reaches the lighthouse." },
       "retry": { "cs": "Čočka se vrátila. Zkus změnit sklon nebo motor.", "en": "The lens came back. Try changing the angle or the engine power." },
       "hint": { "cs": "Sleduj tečkovanou stopu. Kam uhnula nejvíc?", "en": "Watch the dotted trail. Where did it drift most?" },
+      "ready": { "cs": "Letadlo je připravené. Až budeš chtít, vzlétni.", "en": "The plane is ready. Take off whenever you like." },
       "keepsake": { "cs": "Nad molem vlaje větrný rukáv.", "en": "A windsock flutters above the pier." }
     },
     {
@@ -128,7 +130,8 @@
       "decoration": "mooring",
       "goal": { "cs": "Rozlož náklad, aby se vor s čočkou nepřevrátil.", "en": "Spread the cargo so the raft carries the lens safely." },
       "retry": { "cs": "Vor s čočkou nevyplul. Zkus náklad přeskládat.", "en": "The raft with the lens couldn't set off. Try rearranging the cargo." },
-      "hint": { "cs": "Na kterou stranu se vor naklání? Co je tam těžší?", "en": "Which side does the raft lean to? What is heavier there?" },
+      "hint": { "cs": "Zkus dát kámen nalevo.", "en": "Try putting the stone on the left." },
+      "ready": { "cs": "Náklad je vyvážený. Až budeš chtít, pusť vor.", "en": "The cargo is balanced. Launch the raft whenever you like." },
       "keepsake": { "cs": "U mola zůstal pevný úvaz pro vor.", "en": "A sturdy mooring for the raft stays by the pier." }
     }
   ],

@@ -5,7 +5,9 @@ const url = process.argv.slice(2).find(arg => !arg.startsWith('--')) || 'http://
 
 const read = page => page.evaluate(() => JSON.parse(localStorage.getItem('mishmash.story.v1.1')))
 const phase = (page, id) => page.locator(`.hm[data-phase="${id}"]`).waitFor()
-const tap = (page, name) => page.getByRole('button', { name, exact: true }).tap()
+const tap = (page, name, options) => page.getByRole('button', { name, exact: true }).tap(options)
+// Two choices under each other within 350 ms count as a repeated tap, so the next one aims elsewhere on the button.
+const aside = { position: { x: 75, y: 20 } }
 const openStory = page => page.locator('a[href="#beacon"]').tap()
 
 async function checkRaft(browser) {
@@ -23,12 +25,15 @@ async function checkRaft(browser) {
     await page.locator('.stop').first().waitFor()
     assert.equal(await page.locator('.stop').count(), 10)
     assert.equal(await page.locator('.sailing canvas').count(), 0)
-    await openStory(page)
+    await tap(page, 'Poslechnout Pipa')
+    await phase(page, 'sleeping')
     await tap(page, 'Odplout')
+    await page.locator('.beacon-link').waitFor()
+    assert.equal(await page.locator('.pip-call').count(), 0)
     await openStory(page)
     await tap(page, 'Přijmout signál')
     assert.equal(await page.locator(':focus').innerText(), 'Pošli čočku vzduchem')
-    await tap(page, 'Pošli čočku vzduchem')
+    await tap(page, 'Pošli čočku vzduchem', aside)
     await tap(page, 'Vyrazit')
     await page.locator('.beacon-activity #controls .primary').waitFor()
     await page.reload()
@@ -105,6 +110,7 @@ async function checkFlight(browser) {
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(url)
+    await tap(page, 'Prozkoumat mapu')
     const canvas = page.locator('.sailing canvas')
     await canvas.waitFor()
     const area = await canvas.boundingBox()
@@ -115,7 +121,7 @@ async function checkFlight(browser) {
     await page.locator('#depart[href]').waitFor()
     await openStory(page)
     await tap(page, 'Přijmout signál')
-    await tap(page, 'Pošli čočku vzduchem')
+    await tap(page, 'Pošli čočku vzduchem', aside)
     await tap(page, 'Zeptat se Pipa')
     await tap(page, 'Spolu')
     await page.getByText('Pip: Letadlo je připravené. Až budeš chtít, vzlétni.').waitFor()
@@ -149,7 +155,7 @@ async function checkStoryLoading(browser) {
       await page.locator('.card').first().waitFor()
       assert.equal(await page.locator('.card').count(), 10)
       assert.deepEqual(requests, [], 'mapa a Karty nevyžadují modul ani data majáku')
-      await openStory(page)
+      await page.getByRole('button', { name: 'Poslechnout Pipa' }).press('Enter')
       if (!blocked) await phase(page, 'sleeping')
       else {
         await page.getByRole('link', { name: 'Vrátit se ke kartám' }).tap()
@@ -216,24 +222,25 @@ async function checkReview(browser) {
     await press('Převez ji na voru')
     await press('Vyrazit')
     await desktop.locator('.beacon-activity #controls .primary').click()
-    const status = desktop.locator('.beacon-activity [data-story="status"]')
-    await desktop.getByText(/^Vlevo 8 bodů, vpravo 1/).waitFor()
+    const brief = desktop.locator('.beacon-activity #brief')
+    const status = brief.getByRole('status')
+    await status.getByText(/^Vlevo 8 bodů, vpravo 1/).waitFor()
     const title = await desktop.locator('.beacon-activity h1').evaluate(node => getComputedStyle(node).color)
     assert.equal(title, 'rgb(24, 47, 66)')
-    const controls = await desktop.locator('.beacon-activity #controls').boundingBox()
+    const briefBox = await brief.boundingBox()
     const bottom = await status.evaluate(node => {
       const selection = document.createRange()
       selection.selectNodeContents(node)
       return selection.getBoundingClientRect().bottom
     })
-    assert.ok(bottom + 8 <= controls.y + controls.height, 'výsledek má odstup od spodního okraje desky')
+    assert.ok(bottom < briefBox.y + briefBox.height, 'výsledek se vejde do zadání')
     const switchBox = await desktop.getByRole('button', { name: 'Zkusit jinou cestu' }).boundingBox()
     assert.ok(switchBox.y + switchBox.height <= 900, 'změna trasy je dostupná bez posunu stránky')
   } finally { await desktop.close() }
 }
 
 // check-story.cjs reuses these helpers and checks; run on its own, this file runs its checks.
-module.exports = { url, read, phase, tap, openStory, checkRaft, checkFlight, checkReview }
+module.exports = { url, read, phase, tap, aside, openStory, checkRaft, checkFlight, checkReview }
 if (require.main === module) (async () => {
   const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL, args: ['--enable-unsafe-swiftshader'] })
   try {

@@ -21,6 +21,33 @@ Volba **Domov** vede z mapy i z Karet na `#beacon`. Tím zůstává domov dostup
 
 Každý pokus o doručení čočky má vlastní identifikátor běhu až do opuštění nebo přepnutí trasy. Nový pokus v rozpracované trase po obnově vytvoří nové ID. Při výmazu nebo změně série z jiné karty se zastaví aktivita a rozhraní načte příslušný domov. Konflikt revizí uchová místní postup v otevřené kartě s možností načíst uloženou verzi. Jednotlivé příběhové soubory pod `games/` se kopírují do obrazu stávajícím Dockerfile.
 
+## Pipův hlas
+
+Nahrávky vznikají předem v ElevenLabs. Hra jen stahuje vlastní soubory z `games/voice/`, za běhu nevolá žádnou řečovou službu a nenese klíč.
+
+| Soubor | Úloha |
+|---|---|
+| games/content/lighthouse.json | Znění replik. Každá replika fáze má stálé `id`. |
+| games/story/voice-lines.js | Seznam všeho, co Pip říká: ID repliky a text. Společný pro hru, kontrolu i přípravu. |
+| games/voice/manifest.json | ID repliky, soubor, text, délka a otisk receptu. |
+| games/story/voice.js | Přehrávač. Mluví vždy nejvýš jedna replika, nová scéna starou přeruší. |
+| games/story/voice-bar.js | Tlačítka zopakovat či přeskočit, hlas a titulky. |
+| games/sound.js | Společný zvukový výstup. Při řeči ztiší moře a efekty. |
+
+Replika je napsaná, dokud její nahrávka opravdu nezačíná, nehraje nebo nedozněla. Text se proto ukáže při zapnutých titulcích, vypnutém hlasu, ztlumení, zákazu přehrávání, chybějícím nebo pomalém souboru (1,5 s), jazyku bez nahrávky i po přeskočení. Skrytý text zůstává v dokumentu pro čtečku. Nahrávka se starším zněním se nepoužije. Bez jediné nahrávky se tlačítka hlasu neukážou a příběh je psaný jako dřív. Volby hlasu a titulků jsou v `localStorage` pod `mishmash:voice`, mimo pilotní data i export.
+
+Další místo, kde Pip mluví (například amulet na mapě, #45), použije stejný přehrávač, aby se dvě obrazovky nepřekřikovaly:
+
+```js
+import { pipVoice } from './story/voice.js'
+import { pipLines } from './story/voice-lines.js'
+await pipVoice.open(pipLines(chapter))   // jednou, ještě před dotykem
+pipVoice.speak(['sleeping.call'])        // v obsluze dotyku
+pipVoice.needsText('sleeping.call')      // true: ukaž text; změny hlásí pipVoice.watch(fn)
+```
+
+Příprava nahrávek: `node scripts/voice.mjs plan` vypíše jen nové a změněné repliky. Hotové soubory `ID.mp3` uloží `node scripts/voice.mjs import SLOŽKA` (potřebuje ffmpeg), který sjednotí hlasitost, zmenší je a zapíše manifest. Hlas, model, herecké pokyny (`direction`, `tags`), posun výšky (`filter`), oprávnění k užití a případný fonetický přepis jsou v `scripts/voice-pip.json`. ElevenLabs dostane pole `prompt` z výpisu, import pak posune hlas do klučičí polohy, takže do složky patří neupravené soubory. Změna hlasu znamená nahrát vše znovu.
+
 ## Pozdější platforma
 
 Od v0.4 samostatné rozhraní pro rodiče a jeden modulární backend s databází. Doporučený výchozí návrh je PostgreSQL. Konkrétní stack potvrď rozhodnutím v issue. Odděl ověřování rodin, synchronizaci, agregace a doporučení. Použij verzované požadavky a testy oddělení rodin. Služba nemá vyžadovat síť pro každý tah.

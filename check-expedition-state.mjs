@@ -480,4 +480,42 @@ function makeStore(initial) {
   assert.ok([...storage.keys()].every(k => k.startsWith('mishmash.expedition.v1.')))
 }
 
-console.log('Expedice-state OK · reducer, klient, obě trasy, chybná výbava, unavailable+retry+pozdní výsledek, přerušení, store round-trip, isValidState')
+// --- clearAll maže náklad, odměny i rozpracovanou plavbu napříč sériemi ---
+{
+  const { createExpeditionStore } = await import('./games/story/expedition-store.js')
+  const storage = new Map()
+  const mockStorage = {
+    getItem: k => storage.get(k) ?? null,
+    setItem: (k, v) => storage.set(k, v),
+    removeItem: k => storage.delete(k),
+    get length() { return storage.size },
+    key: i => [...storage.keys()][i] ?? null,
+  }
+  const store = createExpeditionStore({ storage: mockStorage })
+
+  // Série A: naložit lampu
+  const expA = createExpedition({ chapter, batch: 10, store })
+  assert.ok(expA.loadItem('lamp'))
+  assert.deepEqual(expA.state.cargo, ['lamp'])
+
+  // Série B: naložit plachtu + soupravu, odjet
+  const expB = createExpedition({ chapter, batch: 20, store })
+  assert.ok(expB.loadItem('sail'))
+  assert.ok(expB.loadItem('kit'))
+  assert.ok(expB.depart('detour'))  // přejít do plavby
+
+  assert.ok(storage.size >= 2, 'obě série musí být v úložišti')
+
+  // clearAll smaže vše
+  const result = store.clearAll()
+  assert.ok(result.cleared, 'clearAll musí vrátit cleared:true')
+  assert.equal(storage.size, 0, 'úložiště musí být prázdné')
+
+  // Nová série po clearAll začíná s prázdným stavem
+  const expC = createExpedition({ chapter, batch: 10, store })
+  assert.deepEqual(expC.state.cargo, [], 'cargo musí být prázdné po smazání')
+  assert.deepEqual(expC.state.rewards, [], 'odměny musí být prázdné po smazání')
+  assert.equal(expC.state.phase, 'packing', 'fáze musí být packing po smazání')
+}
+
+console.log('Expedice-state OK · reducer, klient, obě trasy, chybná výbava, unavailable+retry+pozdní výsledek, přerušení, store round-trip, isValidState, clearAll')

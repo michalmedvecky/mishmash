@@ -218,3 +218,71 @@ export function world(root, games, levels, solved, batch, signal, launch) {
   signal.addEventListener('abort', () => { resize.disconnect(); cancelAnimationFrame(frame) }, {once:true})
   select(current)
 }
+
+// A preference only. Exploring must not create a story save or a pilot event.
+const invitationKey = 'mishmash.pip.seen'
+let seen
+export function rememberInvitation(batch) {
+  seen = batch
+  try {
+    if (batch == null) localStorage.removeItem(invitationKey)
+    else localStorage.setItem(invitationKey, String(batch))
+  } catch {}
+}
+
+export function invite(root, batch, cards, signal) {
+  try { if (localStorage.getItem(invitationKey) === String(batch)) return } catch {}
+  if (seen === batch) return
+  const panel = document.createElement('div')
+  panel.className = 'pip-call'
+  panel.innerHTML = `
+    <button class="pip-listen" type="button" aria-label="Poslechnout Pipa">
+      <span class="pip-jewel" aria-hidden="true">
+        <img src="games/mimo.webp" alt="">
+        <svg viewBox="-80 -80 160 160" fill="none">
+          <defs>
+            <linearGradient id="brass" x2=".3" y2="1">
+              <stop stop-color="#fffaca"/><stop offset=".5" stop-color="#ffbf41"/><stop offset="1" stop-color="#c36525"/>
+            </linearGradient>
+            <radialGradient id="lagoon" cy=".35" r=".65">
+              <stop stop-color="#dffff0"/><stop offset=".6" stop-color="#58fadd"/><stop offset="1" stop-color="#047990"/>
+            </radialGradient>
+          </defs>
+          <g stroke="#adfff4" stroke-width="1.5" opacity=".8">
+            <circle r="56"/><circle r="65" opacity=".65"/><circle r="74" opacity=".35"/>
+          </g>
+          <circle r="46" fill="url(#brass)" stroke="#623420" stroke-width="2"/>
+          <circle r="39" fill="url(#lagoon)" stroke="#89401e" stroke-width="2"/>
+          <path d="M0-51 7-43 0-35-7-43Z M0 51 7 43 0 35-7 43Z" fill="#fff8bd"/>
+          <g fill="#093852">
+            <ellipse rx="17" ry="19"/><path d="M-5-17 1-29 5-17M-14 1Q-32-7-30 12Q-21 14-14 6M14 1Q32-7 30 12Q21 14 14 6"/>
+          </g>
+          <g fill="#fff6ac"><circle cx="-6" cy="-4" r="2.5"/><circle cx="6" cy="-4" r="2.5"/><path d="M-4 3H4L0 8Z"/></g>
+          <g transform="translate(24 22) rotate(-25)" stroke="#12364b" stroke-width="2.5" stroke-linejoin="round">
+            <path fill="#fffbed" d="M0 22V2a4 4 0 0 1 8 0v12q3-5 8 0 5-3 8 2 7-1 7 6v7l-6 13H6L-9 24Q-11 16-4 19Z"/>
+          </g>
+        </svg>
+      </span>
+      <strong>Poslechnout Pipa</strong>
+    </button>
+    <button class="pip-explore" type="button">Prozkoumat mapu</button>`
+  root.prepend(panel)
+  panel.querySelector('.pip-listen').onclick = () => { location.hash = 'beacon' }
+  function dismiss() {
+    rememberInvitation(batch)
+    panel.remove()
+  }
+  function explore() {
+    dismiss()
+    if (cards) document.querySelector('#map').click()
+    else root.querySelector('.sea').focus({ preventScroll: true })
+  }
+  panel.querySelector('.pip-explore').onclick = explore
+  // Sailing or choosing an island directly is also a choice to explore.
+  if (!cards) root.addEventListener('pointerdown', event => {
+    if (panel.isConnected && !panel.contains(event.target) && !event.target.closest('.beacon-link')) dismiss()
+  }, { signal })
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && panel.isConnected) explore()
+  }, { signal })
+}

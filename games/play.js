@@ -2,12 +2,12 @@ import { forgetTreasures } from './sea-life.js'
 import { clearAll as forgetStory, load as loadStory, watch as watchStory, validBatch } from './story/store.js'
 import { mountBeacon } from './story/view.js'
 import { mountExpedition } from './story/expedition-view.js'
-import { load as loadExpedition, watch as watchExpedition } from './story/expedition-store.js'
+import { load as loadExpedition, watch as watchExpedition, clearAll as forgetExpedition } from './story/expedition-store.js'
 import { expeditionLinkLabel } from './world.js'
 import { fan } from './fan.js'
 import { tide } from './tide.js'
 import { initSound, ambience, sound } from './sound.js'
-import { world, rememberIsland, beaconLink, beaconLinkLabel } from './world.js'
+import { world, invite, rememberInvitation, rememberIsland, beaconLink, beaconLinkLabel } from './world.js'
 import { challenge } from './challenges.js'
 import { fitGame } from './screen.js'
 import { markAction } from './actions.js'
@@ -84,7 +84,12 @@ function home() {
   const { signal } = controller
   const labelStory = () => {
     if (!validBatch(batch)) return
-    app.querySelector('.beacon-link').innerHTML = beaconLinkLabel(loadStory(batch).state.phase)
+    const { state, status } = loadStory(batch)
+    const link = app.querySelector('.beacon-link')
+    link.innerHTML = beaconLinkLabel(state.phase)
+    if (state.phase !== 'sleeping' || !['new', 'stored', 'memory'].includes(status)) {
+      app.querySelector('.pip-call')?.remove()
+    } else if (!app.querySelector('.pip-call')) invite(link.parentElement, batch, cards, signal)
   }
   const labelExpedition = () => {
     if (!validBatch(batch)) return
@@ -386,10 +391,12 @@ function stats() {
     if (confirm('Opravdu smazat všechny série a pokusy na tomto zařízení?')) {
       erase()
       forgetTreasures()
+      rememberInvitation(null)
       const story = forgetStory()
+      const expedition = forgetExpedition()
       rememberIsland(null, null)
       stats()
-      if (!story.cleared)
+      if (!story.cleared || !expedition.cleared)
         alert('Příběhové série se nepodařilo smazat, úložiště prohlížeče není dostupné. Zkus to znovu nebo smaž data webu v nastavení prohlížeče.')
     }
   }
@@ -437,6 +444,7 @@ function route(event) {
   const game = games.find((g) => g[0] === id)
   const story = id === 'beacon'
   const expedition = id === 'expedition'
+  if (story && validBatch(batch)) rememberInvitation(batch)
   const atHome = !game && !story && !expedition && id !== 'stats'
   ambience((atHome && !cards) || story || expedition || id === 'post')
   $('#view-mode').hidden = !atHome

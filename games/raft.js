@@ -105,15 +105,15 @@ export function mount({ stage, controls, level, change, finish, busy, signal, st
   controls.innerHTML =
     `<p style="flex-basis:100%;margin:0;text-align:center">${setup || `${objective} ${level >= 3 ? 'Každý kus patří na jiné místo. ' : ''}Vynásob hmotnost číslem místa. Sečti každou stranu zvlášť.`}</p>` +
     cargo
-      .map(
-        ({ key, label, mass }) =>
-          `<label>${storyLens && key === 'basket' ? 'Čočka' : label} (${mass}) <select name="${key}">${places
-            .map(
-              ([value, name]) =>
-                `<option value="${value}" ${value === values[key] ? 'selected' : ''}>${name}</option>`,
-            )
-            .join('')}</select></label>`,
-      )
+      .map(({ key, label, mass }) => {
+        const lens = storyLens && key === 'basket'
+        return `<label>${lens ? 'Čočka' : label} (${mass}) <select name="${key}"${lens ? ' data-cargo-icon="lens"' : ''}>${places
+          .map(
+            ([value, name]) =>
+              `<option value="${value}" ${value === values[key] ? 'selected' : ''}>${name}</option>`,
+          )
+          .join('')}</select></label>`
+      })
       .join('') +
     (tank ? switchRow('Voda v nádrži', [0, 1, 2, 3].map((n) => [n, n]), 'ballast') : '') +
     (twoReaches ? switchRow('Košík v peřeji', slots.map((n) => [n, loading(n)]), 'next-basket') : '') +

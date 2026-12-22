@@ -6,7 +6,7 @@ const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const { chromium } = require('playwright')
 const beacon = require('./check-beacon.cjs')
-const { url, read, phase, tap, openStory } = beacon
+const { url, read, phase, tap, aside, openStory } = beacon
 const chapter = JSON.parse(readFileSync(`${__dirname}/games/content/lighthouse.json`, 'utf8'))
 const text = id => chapter.phases.find(item => item.id === id)
 const PLAY = 'mishmash.play.v1'
@@ -112,6 +112,13 @@ async function checkOldSeries(browser) {
     assert.deepEqual(exported.events.filter(event => event.batch === 1), old.events)
     assert.equal(exported.events.some(event => event.game === 'raft' || event.game === 'beacon'), false,
       'příběhové pokusy nejsou v pilotních záznamech')
+
+    await page.goto(new URL('#raft', url).href)
+    const basket = page.locator('#switch-title-basket')
+    await basket.waitFor()
+    assert.match(await basket.innerText(), /^Košík \(1\)/)
+    assert.equal(await basket.locator('.lens-icon').count(), 0)
+    assert.equal(await basket.locator('svg path').first().getAttribute('d'), 'M11 13V9a5 5 0 0 1 10 0v4')
     assert.deepEqual(errors, [])
   } finally { await context.close() }
 }
@@ -124,7 +131,7 @@ async function checkFlightSolo(browser) {
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(new URL('#beacon', url).href)
     await tap(page, 'Přijmout signál')
-    await tap(page, 'Pošli čočku vzduchem')
+    await tap(page, 'Pošli čočku vzduchem', aside)
     await phase(page, 'route')
     await tap(page, 'Vyrazit')
     const launch = page.locator('.beacon-activity #controls .primary')
@@ -217,6 +224,7 @@ async function checkPip(browser, { viewport, isMobile, webgl, route }) {
     async function signalWaits() {
       await link.waitFor()
       assert.match(await link.innerText(), /Pip volá!\s+Signál počká\./)
+      assert.equal(await link.evaluate(node => node.getAnimations({ subtree: true }).length), 0)
       const amulet = link.locator('svg')
       assert.equal(await amulet.evaluate(node => getComputedStyle(node).animationName), 'none')
       return amulet.locator('path').getAttribute('d')
@@ -242,33 +250,55 @@ async function checkPip(browser, { viewport, isMobile, webgl, route }) {
     const activity = page.locator('.beacon-activity')
     const launch = activity.locator('#controls .primary')
     const cargo = activity.locator('#stage .lens-icon')
+    const confirmation = activity.getByText(prepared, { exact: true })
+    const leave = activity.getByRole('button', { name: 'Odejít', exact: true })
     const snapshot = state => [state.phase, state.route, state.assisted, state.lens, state.lastApplied]
 
-    await tap(page, choose)
+    await tap(page, choose, aside)
     await page.getByRole('button', { name: 'Zeptat se Pipa', exact: true })
       .tap({ position: { x: 12, y: 12 } })
     await tap(page, 'Spolu')
-    await page.getByText(prepared, { exact: true }).waitFor()
+    await confirmation.waitFor()
     assert.ok(await launch.isEnabled(), 'Spolu ještě nespustilo pokus')
     assert.deepEqual(snapshot(await read(page)), ['route', route, false, 0, null])
     assert.equal(await activity.locator('canvas.diorama').count(), webgl ? 1 : 0)
     const cargoPath = await cargo.locator('path').getAttribute('d')
     assert.ok(cargoPath)
     assert.equal(await page.evaluate(path => window.drawnPaths.has(path), cargoPath), webgl, 'kresba 3D nákladu')
+    if (!flight) {
+      const lens = activity.getByRole('radiogroup', { name: /^Čočka \(1\)/ }).locator('.lens-icon')
+      await lens.waitFor()
+      assert.equal(await lens.getAttribute('aria-hidden'), 'true')
+      assert.equal(await lens.locator('path').getAttribute('d'), cargoPath)
+    }
 
     // Odejít nebo změnit trasu i s připraveným řešením. Nic se neudělí.
     await tap(page, flight ? 'Odejít' : 'Zkusit jinou cestu')
     await phase(page, flight ? 'route' : 'signal')
     const cancelled = await read(page)
     assert.deepEqual([cancelled.activeRun, cancelled.lens, cancelled.lastApplied], [null, 0, null])
-    if (!flight) await tap(page, choose)
+    if (!flight) await tap(page, choose, aside)
 
     await tap(page, 'Vyrazit')
+    await activity.getByRole('button', { name: 'Udělejme to spolu', exact: true }).waitFor()
+    await page.evaluate(() => window.scrollTo(0, 0))
     await tap(page, 'Udělejme to spolu')
-    await page.getByText(prepared, { exact: true }).waitFor()
+    await confirmation.waitFor()
+    assert.equal(await confirmation.count(), 1)
+    assert.equal(await activity.locator('[role=status], [aria-live]').count(), 1)
+    assert.equal(await activity.locator('#brief').getByRole('status').getByText(prepared, { exact: true }).count(), 1)
     assert.ok(await launch.isEnabled())
+    assert.ok(await leave.isEnabled())
     const box = await launch.boundingBox()
     assert.ok(box && box.width > 0 && box.x >= 0 && box.x + box.width <= viewport.width + 1, 'ovládání se vejde na displej')
+    if (!flight) {
+      assert.equal(await page.evaluate(() => window.scrollY), 0, 'po volbě Spolu stránka zůstala nahoře')
+      const message = await confirmation.boundingBox()
+      assert.ok(message && message.y >= 0 && message.y + message.height <= viewport.height, 'Potvrzení od Pipa je celé vidět')
+      assert.ok(box.y >= 0 && box.y + box.height <= viewport.height, 'Pusť vor je vidět bez posunu')
+      const exit = await leave.boundingBox()
+      assert.ok(exit && exit.y >= 0 && exit.y + exit.height <= viewport.height, 'Odejít je vidět bez posunu')
+    }
     await launch.tap()
     await phase(page, 'lens')
     const delivered = await read(page)
@@ -299,8 +329,8 @@ async function checkPip(browser, { viewport, isMobile, webgl, route }) {
     }
     await checkOldSeries(browser)
     await checkFlightSolo(browser)
-    for (const isMobile of [true, false]) {
-      const viewport = isMobile ? { width: 375, height: 667 } : { width: 1140, height: 800 }
+    for (const [width, height, isMobile] of [[375, 667, true], [820, 1180, false], [1140, 800, false]]) {
+      const viewport = { width, height }
       for (const webgl of [true, false]) {
         for (const route of ['flight', 'raft']) await checkPip(browser, { viewport, isMobile, webgl, route })
       }

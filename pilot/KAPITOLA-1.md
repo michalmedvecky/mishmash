@@ -25,12 +25,14 @@ Dospělý sedí vedle dítěte, do zařízení nesahá a odpovídá jen na otáz
 
 | Krok | Úvodní věta dospělého | Co pozorujeme a zapisujeme |
 |---|---|---|
-| 1. Mapa | „Tohle je MishMash. Dělej, co tě baví.“ | Za jak dlouho dítě samo otevře Domov u majáku (nebo vůbec). Zda nejdřív pluje či hraje jinou hru. |
+| 1. Mapa | „Tohle je MishMash. Dělej, co tě baví.“ | Bez ukazování zaznamenej první samostatný dotyk (amulet, průzkum mapy, jinam) a zda dítě potřebovalo pokyn. Za jak dlouho dítě samo otevře Domov u majáku (nebo vůbec). Zda nejdřív pluje či hraje jinou hru. |
 | 2. Signál | žádná | Přijme signál hned, nebo nejdřív odpluje? Přečte si Pipovy věty samo, nebo je čte dospělý? |
 | 3. Volba cesty | žádná | Zvolenou cestu. Zda váhá, zda přepne na druhou. |
 | 4. Aktivita | žádná | Počet pokusů do úspěchu (jen orientačně). Zda použije Nápovědu, „Spolu“, Odejít nebo jinou cestu. Slovní reakce na nezdar. |
 | 5. Maják | žádná | Zda samo zasadí čočku. Reakce na rozsvícení. |
 | 6. Po kapitole | „Můžeš hrát dál, nebo skončit.“ | Co udělá během dvou minut: Pipova mapa, jiná hra, volná plavba, konec. |
+
+**Signál.** Mapa i Karty ukazují „Pip volá! Signál počká.“ už před prvním otevřením Domova i po volbě „Odplout“. Dítě tak hned ví, že se k Pipovi může vrátit vlastním tempem. Výzva nemá odpočet a odložení mění jen aktuální obrazovku. Všimni si, zda dítě cítí spěch, i když ještě signál neodložilo.
 
 **Přerušení.** U poloviny dětí (lichá čísla kódů) po volbě cesty řekni: „Teď na chvilku přestaneme.“ Pomoz zavřít kartu prohlížeče. Po minutě ji otevři a nech dítě pokračovat. Zapiš, zda samo našlo Domov a pochopilo připomínku „Minulá cesta nedoběhla“ či „Dílna je připravená“.
 

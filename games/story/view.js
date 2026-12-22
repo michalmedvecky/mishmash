@@ -4,6 +4,9 @@ import { upgradeSwitches } from '../switches.js'
 import { markAction } from '../actions.js'
 import { validateChapter } from './content.js'
 import * as store from './store.js'
+import { pipLines } from './voice-lines.js'
+import { pipVoice as voice } from './voice.js'
+import { voiceBar } from './voice-bar.js'
 
 let chapterRequest
 function loadChapter() {
@@ -20,11 +23,12 @@ function loadChapter() {
 
 export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
   root.innerHTML = '<p class="notice" role="status">Načítáme Tři záblesky…</p>'
-  let beacon, chapter, home, run, pendingHelp
+  let beacon, chapter, lines, home, run, pendingHelp
   const content = document.createElement('div')
   const notice = document.createElement('div')
   notice.className = 'beacon-notice'
   notice.setAttribute('role', 'status')
+  const bar = voiceBar(content, voice, signal)
 
   function stopActivity() {
     const previous = run
@@ -61,7 +65,11 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
     stopActivity()
     const context = { result, interrupted: beacon.interrupted }
     if (home) home.update(beacon.state, context)
-    else home = homeView(content, { chapter, state: beacon.state, onIntent, context })
+    else {
+      home = homeView(content, { chapter, state: beacon.state, onIntent, context,
+        onLines: ids => { if (ids.length) voice.speak(ids); else bar.sync() } })
+      bar.attach(content.querySelector('.hm'))
+    }
     storageNotice()
     if (focus) content.querySelector('.hm-choice')?.focus()
   }
@@ -101,6 +109,7 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
     pendingHelp = null
     home.destroy()
     home = null
+    voice.stop()
     content.innerHTML = `<article class="game beacon-activity" data-game="${request.game}">
       <div class="line"><h1></h1></div>
       <div id="brief"><p></p><div class="beacon-feedback" role="status"><p class="beacon-reaction">Připravujeme cestu…</p><p class="beacon-detail"></p></div></div>
@@ -115,9 +124,16 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
     const stage = get('#stage'), controls = get('#controls'), feedback = get('.beacon-feedback')
     const reaction = get('.beacon-reaction'), detail = get('.beacon-detail')
     const pip = chapter.characters.pip.name.cs
-    const say = (line = '', technical = '') => {
-      reaction.textContent = line ? `${pip}: ${line}` : ''
+    bar.attach(get('.line'))
+    // Pip's line is written and spoken under the same ID. Technical details are only written.
+    const say = (id, technical = '') => {
+      reaction.classList.remove('voiced')
+      delete reaction.dataset.line
+      reaction.textContent = id ? `${pip}: ${lines.get(id).cs}` : ''
       detail.textContent = technical
+      if (!id) return
+      reaction.dataset.line = id
+      voice.speak([id])
     }
     const leave = get('[data-action=leave]'), actions = get('.beacon-options')
     const title = get('h1')
@@ -140,13 +156,13 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
     content.addEventListener('keydown', event => { if (event.key === 'Escape') exitActivity() }, options)
     storageNotice()
 
-    let flightFeedback = ''
+    let attemptFeedback = ''
     function onResult(result) {
       if (run !== current || signal.aborted) return
       const accepted = beacon.receive(result)
       if (!accepted) return
       if (accepted.status === 'retry') {
-        say(route.retry.cs, flightFeedback)
+        say(`${route.id}.retry`, attemptFeedback)
       } else showHome(accepted.status, true)
     }
 
@@ -173,16 +189,22 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
           }
         }
         activity = startFlight({ ...args, applied: beacon.state.lastApplied, busy,
-          feedback: message => { flightFeedback = message },
-          change: () => { say() },
+          feedback: message => { attemptFeedback = message },
+          // A changed setting outdates the message, but Pip may finish the sentence.
+          change: () => { if (!voice.speaking) say() },
         })
         if (!activity.ok) { unavailable(); return }
-        hint.addEventListener('click', () => { say(activity.hint()) }, options)
+        hint.addEventListener('click', giveHint, options)
         together.addEventListener('click', prepareTogether, options)
       } else {
         const { mountRaftLens } = await import('./activities/raft.js')
         if (current.signal.aborted) return
-        activity = await mountRaftLens(args)
+        activity = await mountRaftLens({ ...args, feedback: (message, attempt, cue) => {
+          if (attempt) attemptFeedback = message
+          else if (cue === 'hint') say('raft.hint', message)
+          else if (cue === 'together') say('raft.ready')
+          else say('', message)
+        } })
         if (current.signal.aborted) return
         leave.hidden = true
       }
@@ -197,12 +219,18 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
     upgradeDials(controls, current.signal)
     upgradeSwitches(controls, current.signal)
     markAction(controls.querySelector('.primary'), request.game)
-    if (help === 'hint') say(activity.hint())
-    else if (help === 'together') prepareTogether()
+    if (help === 'hint') {
+      if (request.game === 'flight') giveHint()
+      else activity.hint()
+    } else if (help === 'together') prepareTogether()
+
+    function giveHint() {
+      say('flight.hint', activity.hint())
+    }
 
     function prepareTogether() {
       if (activity.together() && request.game === 'flight') {
-        say('Letadlo je připravené. Až budeš chtít, vzlétni.')
+        say('flight.ready')
       }
     }
   }
@@ -212,6 +240,8 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
       // A blocked story module must not prevent the map and cards from starting.
       const [chapterData, { createBeacon }] = await Promise.all([loadChapter(), import('./lighthouse.js')])
       chapter = chapterData
+      lines = pipLines(chapter)
+      await voice.open(lines)
       if (signal.aborted) return
       beacon = createBeacon({ chapter, batch, store })
     } catch {
@@ -220,6 +250,7 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
     }
     root.replaceChildren(notice, content)
     showHome(undefined, true)
+    voice.preload()
     const unwatch = store.watch(change => {
       if (change.batch !== batch && change.type !== 'cleared') return
       stopActivity()

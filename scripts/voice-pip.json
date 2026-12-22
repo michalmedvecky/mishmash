@@ -1,0 +1,35 @@
+{
+  "voiceId": "y90NC4B8Kxa2k1x5JZNK",
+  "voiceName": "Vojta - Calm & Sweet student (ElevenLabs Voice Library)",
+  "model": "eleven_v4",
+  "settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.75
+  },
+  "filter": "asetrate=50000,aresample=44100,atempo=0.93",
+  "rights": "ElevenLabs, placený plán Creator s komerční licencí. Vygenerováno 2026-12-22. https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+  "direction": "[little boy's voice, 8 years old]",
+  "tags": {
+    "sleeping.call": "[hesitant, curious]",
+    "signal.dark": "[worried, hopeful]",
+    "signal.lens": "[curious, friendly]",
+    "route.wait": "[friendly, cheerful]",
+    "lens.fit": "[hopeful, excited]",
+    "home.light": "[excited]",
+    "home.map": "[proud, warm]",
+    "home.mark": "[curious, excited]",
+    "flight.hint": "[curious, friendly]",
+    "flight.ready": "[cheerful, encouraging]",
+    "flight.retry": "[gentle, encouraging]",
+    "raft.hint": "[friendly]",
+    "raft.ready": "[cheerful, encouraging]",
+    "raft.retry": "[gentle, encouraging]",
+    "help.offer": "[friendly, cheerful]",
+    "help.done": "[happy, proud]",
+    "result.solved": "[excited, happy]",
+    "result.retry": "[gentle, encouraging]",
+    "result.cancelled": "[friendly, cheerful]",
+    "result.unavailable": "[slightly unsure, friendly]"
+  },
+  "spelling": {}
+}

@@ -822,9 +822,14 @@ async function main() {
     }
   })
 
-  await test('MAJOR-2b: Tab 2 zobrazí aktuální stav po změně v tab 1 (expeditionStore.watch)', async (page) => {
-    // Regresní test: předčasný return před expeditionStore.watch() způsoboval, že tab 2
-    // přestal zobrazovat aktuální stav, pokud se stav změnil během await queryOwnership.
+  await test('MAJOR-2b: expeditionStore.watch registrován i po stateChanged větvi', async (page) => {
+    // Regresní test pro odstranění return uvnitř stateChanged větve.
+    // Bez opravy: return → watch není registrován → tab 2 nevidí změny z tab 1.
+    //
+    // Mechanismus: tab 2 zpozhdí BC postMessage o 150 ms → timeout 80 ms vyprší first;
+    // mezitím tab 1 zavolá returnHome() → phase=packing v localStorage.
+    // Po 80 ms: freshState.phase=packing → stateChanged → showPacking() (sailingKey=null).
+    // Pak tab 1 znovu vypluje → watch v tab 2 musí zavolat showObserver() → #btn-take-over-sail.
     const ctx = page.context()
     await skipIntro(page)
 
@@ -841,28 +846,49 @@ async function main() {
     })
     if (!claim) throw new Error('Claim nenalezen')
 
-    // Tab 2: injektovat claim → ownClaim === activeRun → queryOwnership → tab 1 odpoví → showObserver
+    // Tab 2: injektovat claim + zpozdit BC postMessage o 150 ms (timeout 80 ms vyprší dřív)
     const page2 = await ctx.newPage()
-    page2.setDefaultTimeout(10000)
+    page2.setDefaultTimeout(15000)
     const errors2 = []
     page2.on('pageerror', e => errors2.push(e.message))
     await page2.addInitScript(({ key, val }) => {
       try { sessionStorage.setItem(key, val) } catch {}
+      try {
+        const OrigBC = BroadcastChannel
+        window.BroadcastChannel = class extends OrigBC {
+          postMessage(msg) {
+            const me = this
+            setTimeout(() => { try { super.postMessage.call(me, msg) } catch {} }, 150)
+          }
+        }
+      } catch {}
     }, { key: 'mishmash.expedition.v1.run', val: claim })
+
     try {
       await page2.goto(BASE + '#expedition')
-      await page2.waitForSelector('.exped-packing', { timeout: 6000 })  // showObserver renders .exped-packing
+      // Dát tab 2 čas spustit ready() a zahájit queryOwnership (80ms timeout),
+      // ale kliknout dřív než timeout vyprší.
+      await page2.waitForTimeout(30)
 
-      // Tab 1 opustí expedici (SPA navigace → cancel → phase=packing)
-      await page.goto(BASE + '#home')
-      await page.waitForTimeout(200)
+      // Tab 1: returnHome() → phase=packing v localStorage (BĚHEM 80ms okna tab 2)
+      await page.locator('#btn-return').tap()
+      await page.waitForSelector('.exped-packing', { timeout: 3000 })
 
-      // Tab 2 musí zaregistrovat změnu přes expeditionStore.watch() a přejít na showPacking
-      // (volná plavba bez aktivního runu → zobrazí se balení a ne observer)
-      await page2.waitForFunction(
-        () => document.querySelector('.exped-packing button[class*="primary"]') !== null,
-        { timeout: 4000 }
-      )
+      // Tab 2 po timeoutu (80ms): freshState.phase=packing → stateChanged → showPacking
+      // (salesKey=null, žádný #btn-take-over-sail)
+      await page2.waitForSelector('.exped-packing', { timeout: 4000 })
+      await page2.waitForTimeout(100)  // jistota že return by se provedl
+
+      const hasObserverBeforeRedepart = await page2.$('#btn-take-over-sail')
+      if (hasObserverBeforeRedepart) throw new Error('Unexpected observer before tab 1 redeparture')
+
+      // Tab 1: znovu vyplout – cargo je zachováno po returnHome, stačí zvolit trasu
+      await page.locator('[data-route="fog"]').tap()
+      await page.waitForSelector('.exped-sailing', { timeout: 6000 })
+
+      // Tab 2: watch musí zachytit změnu a zobrazit observer (#btn-take-over-sail)
+      // Bez opravy: watch není registrován → timeout; s opravou: showObserver() do 2s
+      await page2.waitForSelector('#btn-take-over-sail', { timeout: 4000 })
       if (errors2.length) throw new Error(`JS chyby: ${errors2.join('; ')}`)
     } finally {
       await page2.close()

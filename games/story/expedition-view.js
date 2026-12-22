@@ -1,6 +1,6 @@
 // Hratelná expedice (issue #14): balení voru, plavba, odměny.
 // Vzor: view.js (mountBeacon). Nečte pilot, neukládá mimo expedition-store.
-import { createExpedition } from './expedition.js'
+import { createExpedition, queryOwnership } from './expedition.js'
 import * as expeditionStore from './expedition-store.js'
 
 const CLAIM_KEY = 'mishmash.expedition.v1.run'
@@ -322,15 +322,22 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
 
     root.replaceChildren(notice, content)
 
-    // Určení počátečního stavu: vlastní přerušený run vs. run jiné záložky
+    // Určení počátečního stavu: vlastní přerušený run vs. run jiné záložky.
+    // BroadcastChannel query rozliší reload (žádná odpověď) od duplikátu záložky
+    // (původní záložka odpoví) – funguje bez ohledu na navigation type.
     let ownClaim = null
     try { ownClaim = sessionStorage.getItem(CLAIM_KEY) } catch {}
     const initState = expedition.state
     if (initState.phase === 'sailing') {
       if (initState.activeRun !== null && ownClaim !== initState.activeRun) {
-        showObserver()  // run patří jiné záložce
+        showObserver()  // claim se neshoduje – run patří jiné záložce
+      } else if (initState.activeRun !== null && ownClaim === initState.activeRun) {
+        // Claim souhlasí; ověřit přes BroadcastChannel, zda run aktivně vlastní jiná záložka
+        const otherOwns = await queryOwnership(initState.activeRun)
+        if (otherOwns) showObserver()
+        else showSailing()  // reload nebo původní záložka je zavřená
       } else {
-        showSailing()   // vlastní přerušený run nebo čerstvý depart
+        showSailing()  // activeRun === null: po přerušení SPA navigací
       }
     } else {
       showPacking()

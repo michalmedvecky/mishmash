@@ -567,7 +567,8 @@ async function main() {
     })
     if (!claim) throw new Error('Claim nenalezen v sessionStorage po vyplutí')
 
-    // Simulace duplikátu: injektovat stejný claim před načtením stránky
+    // Simulace duplikátu: injektovat stejný claim před načtením stránky (navigate type).
+    // BroadcastChannel query: původní záložka odpoví → page2 zobrazí observer.
     const page2 = await ctx.newPage()
     page2.setDefaultTimeout(10000)
     const errors2 = []
@@ -580,6 +581,55 @@ async function main() {
       await page2.waitForTimeout(1200)
       // Duplikát nesmí zahájit vlastní run → žádný .exped-sailing
       if (await page2.$('.exped-sailing')) throw new Error('Duplikát záložky přepsal activeRun a zahájil sailing')
+      await page2.waitForSelector('.exped-packing', { timeout: 6000 })
+      if (errors2.length) throw new Error(`JS chyby: ${errors2.join('; ')}`)
+    } finally {
+      await page2.close()
+    }
+  })
+
+  await test('MAJOR-2b: Duplikát záložky s back_forward – BroadcastChannel blokuje start()', async (page) => {
+    // Simuluje Chrome chování kde duplikace záložky hlásí back_forward (ne navigate).
+    // Starý kód (navigation type check) by tento případ nezachytil; BroadcastChannel ano.
+    const ctx = page.context()
+    await skipIntro(page)
+
+    // Tab 1: vyplout – otevře BroadcastChannel ownership
+    await page.goto(BASE + '#expedition')
+    await page.waitForSelector('.exped-packing')
+    await page.locator('[data-item="lamp"]').tap()
+    await page.locator('[data-item="cell"]').tap()
+    await page.locator('[data-route="fog"]').tap()
+    await page.waitForSelector('.exped-sailing', { timeout: 6000 })
+
+    const claim = await page.evaluate(() => {
+      try { return sessionStorage.getItem('mishmash.expedition.v1.run') } catch { return null }
+    })
+    if (!claim) throw new Error('Claim nenalezen v sessionStorage po vyplutí')
+
+    // Simulace duplikátu s back_forward: injektovat claim a spoofovat navigation type.
+    const page2 = await ctx.newPage()
+    page2.setDefaultTimeout(10000)
+    const errors2 = []
+    page2.on('pageerror', e => errors2.push(e.message))
+    await page2.addInitScript(({ key, val }) => {
+      try { sessionStorage.setItem(key, val) } catch {}
+      // Simulovat back_forward navigation type (Chrome tab duplication).
+      // Starý kód (navigation type check) by tuto situaci přehlédl.
+      // Nový kód (BroadcastChannel) funguje bez ohledu na navigation type.
+      try {
+        const orig = performance.getEntriesByType.bind(performance)
+        performance.getEntriesByType = t =>
+          t === 'navigation' ? [{ type: 'back_forward' }] : orig(t)
+      } catch {}
+    }, { key: 'mishmash.expedition.v1.run', val: claim })
+    try {
+      await page2.goto(BASE + '#expedition')
+      // Čekat déle: BroadcastChannel query (80 ms) + render + jistota
+      await page2.waitForTimeout(1500)
+      // Duplikát nesmí zahájit vlastní run ani při back_forward navigation type
+      if (await page2.$('.exped-sailing')) throw new Error('Duplikát (back_forward) přepsal activeRun a zahájil sailing')
+      // Původní záložka odpověděla přes BroadcastChannel → zobrazí se observer (.exped-packing)
       await page2.waitForSelector('.exped-packing', { timeout: 6000 })
       if (errors2.length) throw new Error(`JS chyby: ${errors2.join('; ')}`)
     } finally {

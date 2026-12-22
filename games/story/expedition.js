@@ -11,12 +11,44 @@ const getClaim = () => { try { return ss?.getItem(CLAIM_KEY) ?? null } catch { r
 const setClaim = id => { try { ss?.setItem(CLAIM_KEY, id) } catch {} }
 const clearClaim = () => { try { ss?.removeItem(CLAIM_KEY) } catch {} }
 
-// Duplikát záložky zdědí sessionStorage claim – smazat při čerstvé navigaci.
-// Spouští se jednou při importu modulu (ne při SPA re-navigaci).
-try {
-  const navType = performance.getEntriesByType?.('navigation')?.[0]?.type
-  if (navType && navType !== 'reload' && navType !== 'back_forward') clearClaim()
-} catch {}
+// BroadcastChannel ownership: vlastník pluje a odpovídá na dotazy ostatních záložek.
+// Funguje nezávisle na navigation type (navigate i back_forward).
+const OWNER_CH_NAME = 'mishmash.expedition.v1.owner'
+let _ownerCh = null
+let _ownedId = null
+
+function _claimCh(id) {
+  _ownedId = id
+  if (_ownerCh) return
+  try {
+    _ownerCh = new BroadcastChannel(OWNER_CH_NAME)
+    _ownerCh.onmessage = ({ data }) => {
+      if (data?.type === 'query' && data.runId === _ownedId)
+        try { _ownerCh?.postMessage({ type: 'ack', runId: _ownedId }) } catch {}
+    }
+  } catch {}
+}
+
+function _releaseCh() {
+  _ownedId = null
+  try { _ownerCh?.close() } catch {}
+  _ownerCh = null
+}
+
+// Ptá se přes BroadcastChannel, zda daný run vlastní jiná záložka.
+// Vrací true pokud odpověděla, false po timeoutu (původní záložka je zavřená nebo reload).
+export async function queryOwnership(runId, timeoutMs = 80) {
+  return new Promise(resolve => {
+    let ch = null, timer = null
+    const cleanup = found => { clearTimeout(timer); try { ch?.close() } catch {}; resolve(found) }
+    try {
+      ch = new BroadcastChannel(OWNER_CH_NAME)
+      timer = setTimeout(() => cleanup(false), timeoutMs)
+      ch.onmessage = ({ data }) => { if (data?.type === 'ack' && data.runId === runId) cleanup(true) }
+      ch.postMessage({ type: 'query', runId })
+    } catch { cleanup(false) }
+  })
+}
 
 export function createExpedition({ chapter, batch, store = { load: defaultLoad, save: defaultSave, resolve: defaultResolve }, runId = () => `exp-${crypto.getRandomValues(new Uint32Array(4)).join('-')}` }) {
   let loaded = store.load(batch)
@@ -81,6 +113,7 @@ export function createExpedition({ chapter, batch, store = { load: defaultLoad, 
     if (!req) { apply({ type: 'returnHome' }); return false }
     active = req
     setClaim(id)
+    _claimCh(id)
     return true
   }
 
@@ -101,6 +134,7 @@ export function createExpedition({ chapter, batch, store = { load: defaultLoad, 
     if (!req || !apply({ type: 'startRun', runId: id })) return null
     active = req
     setClaim(id)
+    _claimCh(id)
     return active
   }
 
@@ -116,15 +150,18 @@ export function createExpedition({ chapter, batch, store = { load: defaultLoad, 
     if (advances(value)) {
       if (isLastLeg) {
         apply({ type: 'finishRoute', runId: value.runId, assisted: value.help === 'together', rewardId: route?.reward?.id })
+        _releaseCh()
       } else {
         // Atomicky posune na další úsek a rovnou zarezervuje run (jeden zápis)
         const nextId = runId()
         apply({ type: 'nextLeg', runId: value.runId, assisted: value.help === 'together', nextRunId: nextId })
         const nextReq = buildRequest(nextId)
-        if (nextReq) { active = nextReq; setClaim(nextId) }
+        if (nextReq) { active = nextReq; setClaim(nextId); _claimCh(nextId) }
+        else _releaseCh()
       }
     } else {
       apply({ type: 'cancel', runId: value.runId })
+      _releaseCh()
     }
     return value
   }
@@ -134,12 +171,14 @@ export function createExpedition({ chapter, batch, store = { load: defaultLoad, 
     if (!active) return
     const id = active.runId
     active = null
+    _releaseCh()
     apply({ type: 'cancel', runId: id })
   }
 
   // Bezplatný návrat k molu (zachová odměny, přeruší plavbu).
   function returnHome() {
     active = null
+    _releaseCh()
     apply({ type: 'returnHome' })
   }
 

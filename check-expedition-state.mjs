@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { reduce, initialState, CAPACITY } from './games/story/expedition-state.js'
+import { isValidState } from './games/story/expedition-store.js'
 import { createExpedition } from './games/story/expedition.js'
 
 const chapter = JSON.parse(readFileSync(new URL('./games/content/expedition.json', import.meta.url)))
@@ -305,11 +306,40 @@ function makeStore(initial) {
   assert.equal(req.mode, 'story')
 }
 
-// Test: unavailable activity – start() returns null in packing phase
+// Test: start() returns null in packing phase (not sailing yet)
 {
   const store = makeStore()
   const exp = createExpedition({ chapter, batch: 'test', store })
   assert.equal(exp.start(), null)
+}
+
+// Test: unavailable result – sailing phase preserved, no reward, can retry and return
+{
+  const store = makeStore()
+  const exp = createExpedition({ chapter, batch: 'test', store })
+  exp.loadItem('lamp')
+  exp.loadItem('cell')
+  exp.depart('fog')
+  const req = exp.start()
+  assert.ok(req)
+  // Activity cannot run (unavailable)
+  const r = exp.receive({ version: 1, runId: req.runId, game: 'expedition', status: 'unavailable', attempts: 0, help: 'none' })
+  assert.ok(r)
+  assert.equal(r.status, 'unavailable')
+  assert.equal(exp.state.phase, 'sailing')     // still sailing
+  assert.equal(exp.state.activeRun, null)       // run cleared
+  assert.equal(exp.state.leg, 0)                // no progress
+  assert.deepEqual(exp.state.rewards, [])       // no reward
+  // Can start a new run after unavailable
+  const req2 = exp.start()
+  assert.ok(req2)
+  assert.notEqual(req2.runId, req.runId)
+  // Late duplicate of original result ignored
+  assert.equal(exp.receive({ version: 1, runId: req.runId, game: 'expedition', status: 'unavailable', attempts: 0, help: 'none' }), null)
+  // Can return home after unavailable
+  exp.cancel()
+  exp.returnHome()
+  assert.equal(exp.state.phase, 'packing')
 }
 
 // Test: receive() with solved result for 1-leg route → packing with reward
@@ -397,4 +427,57 @@ function makeStore(initial) {
   assert.equal(exp2.interrupted, true)
 }
 
-console.log('Expedice-state OK · reducer, klient, obě trasy, chybná výbava, nedostupná aktivita, přerušení, obě odměny')
+// --- isValidState checks ---
+{
+  const st = initialState()
+  assert.ok(isValidState(st), 'initialState musí projít')
+  assert.ok(!isValidState(null))
+  assert.ok(!isValidState({ ...st, quest: 'beacon' }))
+  assert.ok(!isValidState({ ...st, phase: 'sleeping' }))
+  assert.ok(!isValidState({ ...st, cargo: ['lamp', 'cell', 'sail'] }))  // nad capacity
+  assert.ok(!isValidState({ ...st, phase: 'sailing', route: null }))    // sailing bez trasy
+  assert.ok(!isValidState({ ...st, phase: 'packing', route: 'fog' }))   // packing s trasou
+  // Sailing state passes
+  const sailing = { ...st, phase: 'sailing', route: 'fog', leg: 0 }
+  assert.ok(isValidState(sailing))
+  // With cargo and rewards
+  const rich = { ...sailing, cargo: ['lamp', 'cell'], rewards: ['rubbing'] }
+  assert.ok(isValidState(rich))
+}
+
+// --- expedition store: round-trip přes createExpeditionStore ---
+{
+  const { createExpeditionStore } = await import('./games/story/expedition-store.js')
+  const storage = new Map()
+  const mockStorage = {
+    getItem: k => storage.get(k) ?? null,
+    setItem: (k, v) => storage.set(k, v),
+    removeItem: k => storage.delete(k),
+    get length() { return storage.size },
+    key: i => [...storage.keys()][i] ?? null,
+  }
+  const store = createExpeditionStore({ storage: mockStorage })
+  const exp = createExpedition({ chapter, batch: 1, store })
+
+  // Počáteční stav je nový prázdný stav expedice
+  assert.equal(exp.state.quest, 'expedition')
+  assert.equal(exp.state.phase, 'packing')
+  assert.deepEqual(exp.state.cargo, [])
+
+  // loadItem funguje
+  assert.equal(exp.loadItem('lamp'), true)
+  assert.deepEqual(exp.state.cargo, ['lamp'])
+
+  // availableRoutes nehavaruje
+  const avail = exp.availableRoutes()
+  assert.equal(avail.length, 0)  // lamp alone matches no route
+
+  // Obnovení klienta nad stejnými daty
+  const exp2 = createExpedition({ chapter, batch: 1, store })
+  assert.deepEqual(exp2.state.cargo, ['lamp'])  // přetrvalo
+
+  // Maják (store.js) není dotčen – klíče jsou různé
+  assert.ok([...storage.keys()].every(k => k.startsWith('mishmash.expedition.v1.')))
+}
+
+console.log('Expedice-state OK · reducer, klient, obě trasy, chybná výbava, unavailable+retry+pozdní výsledek, přerušení, store round-trip, isValidState')

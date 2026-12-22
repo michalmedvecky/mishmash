@@ -1,7 +1,10 @@
 import { reduce } from './expedition-state.js'
 import { acceptResult, advances, validateRequest, VERSION } from './activities/contract.js'
+import { load as defaultLoad, save as defaultSave, resolve as defaultResolve } from './expedition-store.js'
 
-export function createExpedition({ chapter, batch, store, runId = () => `exp-${crypto.getRandomValues(new Uint32Array(4)).join('-')}` }) {
+// store musí být expedition-specifický (createExpeditionStore z expedition-store.js);
+// výchozí hodnota používá sdílené expedition úložiště oddělené od majáku.
+export function createExpedition({ chapter, batch, store = { load: defaultLoad, save: defaultSave, resolve: defaultResolve }, runId = () => `exp-${crypto.getRandomValues(new Uint32Array(4)).join('-')}` }) {
   let loaded = store.load(batch)
   let active = null
 

@@ -48,7 +48,9 @@ Při běžícím serveru spusť `node check-games.cjs`. Vyžaduje Playwright a j
 
 Při běžícím serveru `node check-story.cjs` prověří odchod a obnovení v každé fázi, samostatné vyřešení obou cest a průchod se starou sérií bez označení vydání. Na mobilu i tabletu s omezeným pohybem ověří signál, čočku a ovládání po volbě **Spolu** v obou trasách ve 3D i bez WebGL 2. S argumentem `--vse` spustí i kontroly `check-beacon.cjs`. Anonymní scénář pilotu je v [pilot/KAPITOLA-1.md](pilot/KAPITOLA-1.md).
 
-`node check-content.mjs` ověří texty první kapitoly bez serveru. `node check-routes.mjs` prověří všech 90 tras mezi moly. Test `node check-world.cjs` kontroluje dotykové cestování po mapě, návrat ze hry, přepínání zobrazení a režim omezeného pohybu.
+`node check-content.mjs` ověří texty první kapitoly bez serveru a spustí i samostatnou kontrolu `node check-expedition.mjs`. Ta ověří české a anglické texty, ID úseků a odměn, shodu cen všech 11 kombinací nákladu s [tabulkou v návrhu hry](docs/GAME_DESIGN.md#cena-a-průchodnost), bezplatný návrat a obě pořadí výprav.
+
+`node check-routes.mjs` prověří všech 90 tras mezi moly. Test `node check-world.cjs` kontroluje dotykové cestování po mapě, návrat ze hry, přepínání zobrazení a režim omezeného pohybu.
 
 Test `node check-colors.cjs` ve stejném prostředí kontroluje všech patnáct úrovní Míchačky. Po úspěchu porovnává přímo pixely vzoru a směsi, v posledních třech úlohách u obou dvojic. V prvních šesti prověřuje i záměnu jedné kapky.
 

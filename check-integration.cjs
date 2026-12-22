@@ -637,6 +637,114 @@ async function main() {
     }
   })
 
+  await test('MAJOR-2b: BroadcastChannel nedostupný – zobrazí volbu, nezahájí sailing', async (page) => {
+    // Timeout ani nedostupný kanál neopravňují auto-start (Codex: "must not automatically authorize").
+    const ctx = page.context()
+    await skipIntro(page)
+    await page.goto(BASE + '#expedition')
+    await page.waitForSelector('.exped-packing')
+    await page.locator('[data-item="lamp"]').tap()
+    await page.locator('[data-item="cell"]').tap()
+    await page.locator('[data-route="fog"]').tap()
+    await page.waitForSelector('.exped-sailing', { timeout: 6000 })
+    const claim = await page.evaluate(() => {
+      try { return sessionStorage.getItem('mishmash.expedition.v1.run') } catch { return null }
+    })
+    if (!claim) throw new Error('Claim nenalezen')
+
+    const page2 = await ctx.newPage()
+    page2.setDefaultTimeout(10000)
+    const errors2 = []
+    page2.on('pageerror', e => errors2.push(e.message))
+    await page2.addInitScript(({ key, val }) => {
+      try { sessionStorage.setItem(key, val) } catch {}
+      // Simulace Safari < 15.4 nebo sandboxu: BroadcastChannel nedostupný
+      try {
+        Object.defineProperty(window, 'BroadcastChannel', {
+          get() { throw new DOMException('NotSupportedError') },
+          configurable: true,
+        })
+      } catch {}
+    }, { key: 'mishmash.expedition.v1.run', val: claim })
+    try {
+      await page2.goto(BASE + '#expedition')
+      await page2.waitForTimeout(1200)
+      if (await page2.$('.exped-sailing')) throw new Error('Nedostupný BroadcastChannel povolil auto-sailing')
+      // showChoice musí zobrazit tlačítko „Pokračovat v plavbě"
+      await page2.waitForSelector('#btn-continue-sail', { timeout: 6000 })
+      if (errors2.length) throw new Error(`JS chyby: ${errors2.join('; ')}`)
+    } finally {
+      await page2.close()
+    }
+  })
+
+  await test('MAJOR-2b: Navigace pryč během queryOwnership – žádný crash', async (page) => {
+    // Ověří, že signal.aborted check po await zabrání zpracování výsledku po odchodu.
+    const ctx = page.context()
+    await skipIntro(page)
+    await page.goto(BASE + '#expedition')
+    await page.waitForSelector('.exped-packing')
+    await page.locator('[data-item="lamp"]').tap()
+    await page.locator('[data-item="cell"]').tap()
+    await page.locator('[data-route="fog"]').tap()
+    await page.waitForSelector('.exped-sailing', { timeout: 6000 })
+    const claim = await page.evaluate(() => {
+      try { return sessionStorage.getItem('mishmash.expedition.v1.run') } catch { return null }
+    })
+    if (!claim) throw new Error('Claim nenalezen')
+
+    const page2 = await ctx.newPage()
+    const errors2 = []
+    page2.on('pageerror', e => errors2.push(e.message))
+    await page2.addInitScript(({ key, val }) => {
+      try { sessionStorage.setItem(key, val) } catch {}
+    }, { key: 'mishmash.expedition.v1.run', val: claim })
+    try {
+      await page2.goto(BASE + '#expedition')
+      // SPA navigace pryč – abortuje signal expedition view uprostřed queryOwnership
+      await page2.goto(BASE + '#home')
+      await page2.waitForTimeout(400)
+      if (errors2.length) throw new Error(`JS chyby po navigaci pryč: ${errors2.join('; ')}`)
+    } finally {
+      await page2.close()
+    }
+  })
+
+  await test('MAJOR-2b: Zakázané sessionStorage + explicitní převzetí – sailing funguje', async (page) => {
+    // „Převzít plavbu" musí fungovat i když sessionStorage hází SecurityError.
+    const ctx = page.context()
+    await skipIntro(page)
+    await page.goto(BASE + '#expedition')
+    await page.waitForSelector('.exped-packing')
+    await page.locator('[data-item="lamp"]').tap()
+    await page.locator('[data-item="cell"]').tap()
+    await page.locator('[data-route="fog"]').tap()
+    await page.waitForSelector('.exped-sailing', { timeout: 6000 })
+
+    // Tab 2: zakázat sessionStorage → ownClaim = null → showObserver (tab 1 odpoví BC)
+    const page2 = await ctx.newPage()
+    page2.setDefaultTimeout(12000)
+    const errors2 = []
+    page2.on('pageerror', e => errors2.push(e.message))
+    await page2.addInitScript(() => {
+      Object.defineProperty(window, 'sessionStorage', {
+        get() { throw new DOMException('SecurityError', 'SecurityError') },
+        configurable: true,
+      })
+    })
+    try {
+      await page2.goto(BASE + '#expedition')
+      // ownClaim = null ≠ activeRun → showObserver (bez BC query)
+      await page2.waitForSelector('#btn-take-over-sail', { timeout: 6000 })
+      // Explicitní převzetí: forceNextStart=true obejde chybějící claim
+      await page2.locator('#btn-take-over-sail').tap()
+      await page2.waitForSelector('.exped-sailing', { timeout: 6000 })
+      if (errors2.length) throw new Error(`JS chyby: ${errors2.join('; ')}`)
+    } finally {
+      await page2.close()
+    }
+  })
+
   await browser.close()
 }
 

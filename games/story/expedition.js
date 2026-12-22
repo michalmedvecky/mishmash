@@ -18,10 +18,12 @@ let _ownerCh = null
 let _ownedId = null
 
 function _claimCh(id) {
+  let BC; try { BC = BroadcastChannel } catch {}
+  if (!BC) return
   _ownedId = id
   if (_ownerCh) return
   try {
-    _ownerCh = new BroadcastChannel(OWNER_CH_NAME)
+    _ownerCh = new BC(OWNER_CH_NAME)
     _ownerCh.onmessage = ({ data }) => {
       if (data?.type === 'query' && data.runId === _ownedId)
         try { _ownerCh?.postMessage({ type: 'ack', runId: _ownedId }) } catch {}
@@ -36,17 +38,24 @@ function _releaseCh() {
 }
 
 // Ptá se přes BroadcastChannel, zda daný run vlastní jiná záložka.
-// Vrací true pokud odpověděla, false po timeoutu (původní záložka je zavřená nebo reload).
+// responded=true: jiná záložka potvrdila vlastnictví.
+// available=false: BroadcastChannel není dostupný (starší prohlížeč / sandbox).
 export async function queryOwnership(runId, timeoutMs = 80) {
+  let BC
+  try { BC = BroadcastChannel } catch {}
+  if (!BC) return { responded: false, available: false }
   return new Promise(resolve => {
     let ch = null, timer = null
-    const cleanup = found => { clearTimeout(timer); try { ch?.close() } catch {}; resolve(found) }
+    const cleanup = responded => {
+      clearTimeout(timer); try { ch?.close() } catch {}
+      resolve({ responded, available: true })
+    }
     try {
-      ch = new BroadcastChannel(OWNER_CH_NAME)
+      ch = new BC(OWNER_CH_NAME)
       timer = setTimeout(() => cleanup(false), timeoutMs)
       ch.onmessage = ({ data }) => { if (data?.type === 'ack' && data.runId === runId) cleanup(true) }
       ch.postMessage({ type: 'query', runId })
-    } catch { cleanup(false) }
+    } catch { resolve({ responded: false, available: false }) }
   })
 }
 
@@ -119,12 +128,13 @@ export function createExpedition({ chapter, batch, store = { load: defaultLoad, 
 
   // Vrátí validovaný request pro aktuální úsek, nebo null pokud nelze zahájit.
   // Zahajuje jen přerušený run tohoto okna (sessionStorage claim); cizí runy ignoruje.
-  function start() {
+  // force=true přeskočí kontrolu claimu – používá se při explicitním převzetí plavby.
+  function start(force = false) {
     if (loaded.state.phase !== 'sailing') return null
     // Atomic depart already set active — return it if it matches state
     if (active) return active.runId === loaded.state.activeRun ? active : null
     // No local active; check if we can claim the run
-    if (loaded.state.activeRun !== null) {
+    if (!force && loaded.state.activeRun !== null) {
       // Vlastní přerušený run (záložka obnovena): sessionStorage claim musí souhlasit
       if (getClaim() !== loaded.state.activeRun) return null
       // Pokračujeme – startRun přepíše stale activeRun novým id

@@ -28,6 +28,7 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
   ensureStyle()
   root.innerHTML = '<p class="notice" role="status">Načítáme expedici…</p>'
   let expedition, chapter, run, sailingKey
+  let forceNextStart = false
 
   const content = document.createElement('div')
   content.className = 'exped'
@@ -177,8 +178,39 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
       showPacking()
     })
     content.querySelector('#btn-take-over-sail').addEventListener('click', () => {
-      // Nastavíme claim na aktuální activeRun – start() to pozná jako přerušený run
+      // Nastavíme claim; forceNextStart zajistí funkci i bez sessionStorage
       try { sessionStorage.setItem(CLAIM_KEY, expedition.state.activeRun) } catch {}
+      forceNextStart = true
+      showSailing()
+    })
+    storageNotice()
+  }
+
+  // ── Volba pokračování: vlastnictví plavby nelze spolehlivě ověřit ─────────
+  // Zobrazí se při reloadu i duplikátu záložky (BroadcastChannel nelze rozlišit).
+  // Uživatel explicitně rozhodne – timeout ani nedostupný kanál neopravňují auto-start.
+
+  function showChoice() {
+    stopActivity()
+    const state = expedition.state
+    const route = chapter.routes.find(r => r.id === state.route)
+    sailingKey = `${state.route}:${state.leg}`
+    content.innerHTML = `<section class="exped-packing">
+      <h2 class="exped-title">${chapter.title.cs}</h2>
+      <p class="exped-other-tab">Plavba${route ? ` (${route.name.cs})` : ''} čeká na pokračování.</p>
+      <div class="exped-footer">
+        <button type="button" class="exped-btn exped-leave">${returnLabel}</button>
+        <button type="button" class="exped-btn" id="btn-return-home-choice">Vrátit se do přístavu</button>
+        <button type="button" class="exped-btn primary" id="btn-continue-sail">Pokračovat v plavbě</button>
+      </div>
+    </section>`
+    content.querySelector('.exped-leave').addEventListener('click', onLeave)
+    content.querySelector('#btn-return-home-choice').addEventListener('click', () => {
+      expedition.returnHome()
+      showPacking()
+    })
+    content.querySelector('#btn-continue-sail').addEventListener('click', () => {
+      forceNextStart = true
       showSailing()
     })
     storageNotice()
@@ -275,7 +307,9 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
       }
     }
 
-    const request = expedition.start()
+    const force = forceNextStart
+    forceNextStart = false
+    const request = expedition.start(force)
     if (!request) {
       showPacking()
       return
@@ -323,19 +357,33 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
     root.replaceChildren(notice, content)
 
     // Určení počátečního stavu: vlastní přerušený run vs. run jiné záložky.
-    // BroadcastChannel query rozliší reload (žádná odpověď) od duplikátu záložky
-    // (původní záložka odpoví) – funguje bez ohledu na navigation type.
+    // ownClaim === activeRun může nastat při reloadu i při duplikátu záložky –
+    // tyto dva případy nelze spolehlivě odlišit jen z claimu nebo navigation type.
+    // BroadcastChannel ověří aktivního vlastníka; timeout/nedostupnost → showChoice.
+    // Timeout ani absence odpovědi neopravňují automatické převzetí plavby.
     let ownClaim = null
     try { ownClaim = sessionStorage.getItem(CLAIM_KEY) } catch {}
     const initState = expedition.state
     if (initState.phase === 'sailing') {
       if (initState.activeRun !== null && ownClaim !== initState.activeRun) {
         showObserver()  // claim se neshoduje – run patří jiné záložce
-      } else if (initState.activeRun !== null && ownClaim === initState.activeRun) {
-        // Claim souhlasí; ověřit přes BroadcastChannel, zda run aktivně vlastní jiná záložka
-        const otherOwns = await queryOwnership(initState.activeRun)
-        if (otherOwns) showObserver()
-        else showSailing()  // reload nebo původní záložka je zavřená
+      } else if (initState.activeRun !== null) {
+        // ownClaim === activeRun: dotaz na BroadcastChannel ověří, zda jiná záložka pluje
+        const { responded } = await queryOwnership(initState.activeRun)
+        if (signal.aborted) return  // navigace pryč během čekání
+        // Ověřit, zda se stav nezměnil během 80ms awaitu
+        expedition.reload()
+        if (signal.aborted) return
+        const freshState = expedition.state
+        if (freshState.phase !== 'sailing' || freshState.activeRun !== initState.activeRun) {
+          freshState.phase === 'sailing' ? showObserver() : showPacking()
+          return
+        }
+        if (responded) {
+          showObserver()   // potvrzeno: jiná záložka aktivně pluje
+        } else {
+          showChoice()     // nelze bezpečně ověřit – nechá uživatele rozhodnout
+        }
       } else {
         showSailing()  // activeRun === null: po přerušení SPA navigací
       }

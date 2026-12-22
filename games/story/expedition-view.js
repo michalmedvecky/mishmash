@@ -297,20 +297,28 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
       showPacking()
     }
 
+    let watchTimer = null
     const unwatch = expeditionStore.watch(change => {
       if (change.batch !== batch && change.type !== 'cleared') return
-      expedition.reload()
-      const newState = expedition.state
-      if (newState.phase === 'sailing') {
-        const newKey = `${newState.route}:${newState.leg}`
-        // Guard: skip restart when the same route/leg is already showing.
-        // Prevents an infinite write loop where start() in one tab triggers
-        // a storage event in a second tab, which calls start() again, etc.
-        if (newKey === sailingKey) return
-      }
-      stopActivity()
-      if (newState.phase === 'sailing') showSailing()
-      else showPacking()
+      // Debounce: depart() and start() are separate writes. Wait briefly so
+      // we read the final state (with activeRun set) rather than the
+      // intermediate state after depart but before startRun.
+      clearTimeout(watchTimer)
+      watchTimer = setTimeout(() => {
+        expedition.reload()
+        const newState = expedition.state
+        if (newState.phase === 'sailing') {
+          const newKey = `${newState.route}:${newState.leg}`
+          if (newKey === sailingKey) return  // already showing this leg
+          // Another tab owns the active run: track the key but do not call
+          // start() ourselves — that would overwrite the other tab's activeRun
+          // and break its receive() check.
+          if (newState.activeRun !== null) { sailingKey = newKey; return }
+        }
+        stopActivity()
+        if (newState.phase === 'sailing') showSailing()
+        else showPacking()
+      }, 80)
     })
     signal.addEventListener('abort', unwatch, { once: true })
   }

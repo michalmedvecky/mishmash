@@ -32,7 +32,7 @@ Cíl fáze stojí na ikoně a jedné krátké větě, aby ho hráč pochopil bez
 
 Na stole jsou čtyři předměty, na voru dvě místa. Každý předmět existuje jednou. Klepnutí přidá nebo vrátí kus. Při plném voru hráč vybere, co vymění. Obsazení se nikdy nezmění samo. Přetažení je volitelné.
 
-1. Klepnutí na čáru v mapě ukáže předpověď. V mlze mizí příď, za útesy vlaje potrhaná látka. Dítě může kdykoli přepnout trasu a náklad zůstane.
+1. Klepnutí na čáru v mapě ukáže předpověď. V mlze mizí příď. Ve Větrné bráně mezi útesy trhají ostré skály plachty a za útesy kotví obchodnice. Dítě může kdykoli přepnout trasu a náklad zůstane.
 2. **Vyzkoušet u mola** dovolí experiment bez odplutí. Prázdná lampa cvakne a otočí se jamkou vzhůru. Výstupek na článku má stejný tvar. Po spojení se pod molem ukážou tři zářezy. U plachty měch odhalí dírku ve tvaru hvězdy. Záplata stejného tvaru ji uzavře a plachta se napne. Stačí klepnout, mikrofon není potřeba.
 3. Smíšená dvojice ukáže obě jednotlivé reakce z `alone`. Kombinace, která funguje pro druhou trasu, předvede svůj pokus a ukáže odpovídající čáru na mapě. Rozhodnutí přepnout zůstane hráči. Pip na požádání ukáže konkrétní dvojici.
 4. Než hráč vypluje, uvidí oba kusy, počet úseků jako uzly na provázku, náhled objevu a tlačítko bezplatného návratu. Při neúplné výbavě ukáže pokus, co ještě nefunguje. Přebalení nic nestojí a pokus není povinný.
@@ -50,16 +50,16 @@ Cena je počet herních úseků, které hráč projede. Jeden uzel odpovídá je
 | Opravná sada | — | — | Přidat plachtu |
 | Lampa + článek | 1 | — | Otisk, pak pro stánek s plachtou a sadou |
 | Lampa + plachta | — | — | Plachtu za článek nebo lampu za sadu |
-| Lampa + sada | — | — | Sadu za článek nebo lampu za plachtu |
+| Lampa + opravná sada | — | — | Sadu za článek nebo lampu za plachtu |
 | Článek + plachta | — | — | Plachtu za lampu nebo článek za sadu |
-| Článek + sada | — | — | Sadu za lampu nebo článek za plachtu |
-| Plachta + sada | — | 2 | Stánek, pak pro otisk s lampou a článkem |
+| Článek + opravná sada | — | — | Sadu za lampu nebo článek za plachtu |
+| Plachta + opravná sada | — | 2 | Stánek, pak pro otisk s lampou a článkem |
 
 ### Co hráč skutečně udělá
 
 **Mlha → Ozvěna.** Na kameni jsou zářezy, ale při čelním světle vypadají jako tečky. Hráč zkouší lampu ze tří poloh. Z boku vrhnou všechny tři rýhy dlouhý stín a odkryjí znak. Pip přes něj přiloží papír a sejme otisk. U majáku otisk přesně sedí na páku. Hráč nyní může zatáhnout a vyslat odpověď. Ze Špulky se zvedne vlajka.
 
-**Objížďka → Špulka.** Stužky na stěžni ukazují směr větru. Hráč natočí plachtu do jedné ze tří poloh. Náhled dráhy ukazuje, zda projede bránou. Při špatném natočení se vor opře o bójku a lze zkusit jiný směr. Za průlivem větev roztrhne jiný kus plachty. Hráč po čtvrtotáčkách přikládá záplatu k nesouměrné trhlině, dokud není celý otvor zakrytý. Na Špulce potká obchodnici, která stejným znakem označuje přístaviště. Doma přibude její stánek s vlajkou. Hráč roztočí korouhev a ta se zastaví směrem k Ozvěně.
+**Objížďka → Špulka.** Stužky na stěžni ukazují směr větru. Hráč natočí plachtu do jedné ze tří poloh. Náhled dráhy ukazuje, zda projede Větrnou bránou (Wind Gate) mezi útesy. Při špatném natočení se vor opře o bójku a lze zkusit jiný směr. Při průjezdu ostré skály roztrhnou plachtu, jak varovala předpověď. Hráč po čtvrtotáčkách přikládá záplatu k nesouměrné trhlině, dokud není celý otvor zakrytý. Na Špulce potká obchodnici, která stejným znakem označuje přístaviště. Doma přibude její stánek s vlajkou. Hráč roztočí korouhev a ta se zastaví směrem k Ozvěně.
 
 ### Co si svět pamatuje
 
@@ -67,7 +67,9 @@ Po první výpravě stačí jeden samostatný objev. Pip připne důkaz k přís
 
 Pro #14 rozlišit odchod ze hry a vědomý návrat k molu. Po přerušení obnovit náklad, trasu a rozpracovaný úsek. Návrat odloží rozpracovanou plavbu, připíše 0 nákladů a zachová objevy. Při novém vyplutí se začíná prvním úsekem. Dokončení posledního úseku uloží jedním krokem odměnu a první dokončenou trasu, pokud dosud chybí. Pomoc, opakování i návrat po výpadku mají stejný výsledek. Každý objev existuje jednou a první dokončená cesta se nikdy nepřepíše.
 
-`node check-expedition.mjs` ověřuje katalog proti tabulce, obě pořadí nákladu, cenu obou pořadí výprav (1 + 0 + 2 + 0 i 2 + 0 + 1 + 0), různé odměny a překlady. V #14 ověřit ve hře navíc návrat ze všech úseků, obnovení před i po zisku odměny, opakované doručení výsledku a oba směry přepnutí trasy. Při pilotu se zeptat „Co bys vzal, kdybys chtěl plout jinudy?“ a „Co se doma změnilo kvůli tvojí cestě?“
+`node check-expedition.mjs` porovnává náklady v tabulce s katalogem a ověřuje obě pořadí nákladu, cenu obou pořadí výprav (1 + 0 + 2 + 0 i 2 + 0 + 1 + 0), jedinečná ID úseků a odměn a překlady. V #14 ověřit ve hře navíc návrat ze všech úseků, obnovení před i po zisku odměny, opakované doručení výsledku a oba směry přepnutí trasy.
+
+Při pilotu se zeptat „Co bys vzal, kdybys chtěl plout jinudy?“ a „Co se doma změnilo kvůli tvojí cestě?“ Pokud hráč získá nejdřív otisk, zeptat se po zmínce o vlajce a před návštěvou Špulky „Kde bys hledal vlajku?“ Sledovat, zda si hráč spojí Špulku s druhým ostrovem na mapě.
 
 ## Ověření
 

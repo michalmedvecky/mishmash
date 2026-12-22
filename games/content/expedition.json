@@ -61,18 +61,18 @@
       "name": { "cs": "Objížďka", "en": "The long way round" },
       "island": { "cs": "Špulka", "en": "Spool" },
       "requires": ["sail", "kit"],
-      "forecast": { "cs": "Za útesy kotví obchodnice. Ostré skály trhají plachty.", "en": "A trader is moored beyond the cliffs. Sharp rocks tear sails." },
+      "forecast": { "cs": "Větrná brána vede mezi útesy. Ostré skály tam trhají plachty. Za útesy kotví obchodnice.", "en": "The Wind Gate leads between the cliffs. Sharp rocks there tear sails. A trader has moored her boat beyond the cliffs." },
       "trial": { "cs": "Záplata drží. Ještě foukni! Plachta se napnula.", "en": "The patch holds. One more puff! The sail fills up." },
       "hint": { "cs": "Přibal k plachtě i záplaty z opravné sady.", "en": "Pack the sail and the patches from the repair kit." },
       "legs": [
         {
           "id": "wind",
-          "goal": { "cs": "Natoč plachtu, ať tě vítr protáhne mezi útesy.", "en": "Turn the sail so the wind carries you between the cliffs." },
+          "goal": { "cs": "Natoč plachtu, ať tě vítr protáhne Větrnou bránou mezi útesy.", "en": "Turn the sail so the wind carries you through the Wind Gate between the cliffs." },
           "hint": { "cs": "Podívej, kam míří stužky na stěžni.", "en": "Look where the ribbons on the mast point." }
         },
         {
           "id": "patch",
-          "goal": { "cs": "Zakryj novou trhlinu jedinou záplatou.", "en": "Cover the new tear with one patch." },
+          "goal": { "cs": "Ostré skály roztrhly plachtu. Zakryj trhlinu jedinou záplatou.", "en": "Sharp rocks tore the sail. Cover the tear with one patch." },
           "hint": { "cs": "Zkus záplatu otočit, aby zakryla i ten úzký cíp.", "en": "Try turning the patch to cover the narrow tip too." }
         }
       ],

@@ -46,7 +46,7 @@ pipVoice.speak(['sleeping.call'])        // v obsluze dotyku
 pipVoice.needsText('sleeping.call')      // true: ukaž text; změny hlásí pipVoice.watch(fn)
 ```
 
-Příprava nahrávek: `node scripts/voice.mjs plan` vypíše jen nové a změněné repliky. Hotové soubory `ID.mp3` uloží `node scripts/voice.mjs import SLOŽKA` (potřebuje ffmpeg), který sjednotí hlasitost, zmenší je a zapíše manifest. Hlas, model, oprávnění k užití a případný fonetický přepis jsou v `scripts/voice-pip.json`. Změna hlasu znamená nahrát vše znovu.
+Příprava nahrávek: `node scripts/voice.mjs plan` vypíše jen nové a změněné repliky. Hotové soubory `ID.mp3` uloží `node scripts/voice.mjs import SLOŽKA` (potřebuje ffmpeg), který sjednotí hlasitost, zmenší je a zapíše manifest. Hlas, model, herecké pokyny (`direction`, `tags`), posun výšky (`filter`), oprávnění k užití a případný fonetický přepis jsou v `scripts/voice-pip.json`. ElevenLabs dostane pole `prompt` z výpisu, import pak posune hlas do klučičí polohy, takže do složky patří neupravené soubory. Změna hlasu znamená nahrát vše znovu.
 
 ## Pozdější platforma
 

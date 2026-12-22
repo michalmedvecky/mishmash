@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "id": "expedition",
+  "locales": ["cs", "en"],
+  "title": { "cs": "Ostrovy, které si odpovídají", "en": "The Islands That Answer" },
+  "opening": { "cs": "Dvě odpovědi. Dvě stejné značky. Mimo, nakreslil jsem jeden ostrov dvakrát?", "en": "Two replies. Two identical marks. Mimo, did I draw the same island twice?" },
+  "goal": { "cs": "Zjisti, odkud přišly odpovědi.", "en": "Find out where the replies came from." },
+  "capacity": 2,
+  "returnCost": 0,
+  "items": {
+    "lamp": {
+      "name": { "cs": "Lampa", "en": "Lamp" },
+      "alone": { "cs": "Cvak! Ve dně lampy je prázdná jamka.", "en": "Click! There's an empty slot under the lamp." }
+    },
+    "cell": {
+      "name": { "cs": "Článek", "en": "Battery" },
+      "alone": { "cs": "Na konci je výstupek. Kam zapadne?", "en": "A little bump on one end. Where does it fit?" }
+    },
+    "sail": {
+      "name": { "cs": "Plachta", "en": "Sail" },
+      "alone": { "cs": "Foukni měchem. Vidíš, kudy uniká vítr?", "en": "Try the bellows. See where the wind gets through?" }
+    },
+    "kit": {
+      "name": { "cs": "Opravná sada", "en": "Repair kit" },
+      "alone": { "cs": "Záplata má tvar hvězdy. Co bychom s ní spravili?", "en": "A star-shaped patch. What could we mend with it?" }
+    }
+  },
+  "actions": {
+    "try": { "cs": "Vyzkoušet u mola", "en": "Try at the pier" },
+    "repack": { "cs": "Přebalit vor", "en": "Repack the raft" },
+    "depart": { "cs": "Vyplout", "en": "Set sail" },
+    "return": { "cs": "Zpátky zdarma", "en": "Return for free" },
+    "help": { "cs": "Zeptat se Pipa", "en": "Ask Pip" },
+    "compare": { "cs": "Přiložit otisk k vlajce", "en": "Hold the rubbing against the flag" }
+  },
+  "routes": [
+    {
+      "id": "fog",
+      "name": { "cs": "Mlha", "en": "Through the fog" },
+      "island": { "cs": "Ozvěna", "en": "Echo" },
+      "requires": ["lamp", "cell"],
+      "forecast": { "cs": "Za mlhou je vytesaný znak. Čím si na něj posvítíme?", "en": "There's a carving in the fog. How can we light it up?" },
+      "trial": { "cs": "Lampa svítí! Pod molem se objeví tři zářezy.", "en": "The lamp works! Three notches appear under the pier." },
+      "hint": { "cs": "Zkus zasunout článek do lampy.", "en": "Try sliding the battery into the lamp." },
+      "legs": [
+        {
+          "id": "beam",
+          "goal": { "cs": "Namiř světlo tak, aby se ukázaly všechny tři zářezy.", "en": "Aim the beam to reveal all three notches." },
+          "hint": { "cs": "Zkus svítit ze strany. Stíny se protáhnou.", "en": "Try lighting it from the side. The shadows will stretch." }
+        }
+      ],
+      "reward": {
+        "id": "rubbing",
+        "name": { "cs": "Otisk znaku", "en": "Rubbing of the mark" },
+        "home": { "cs": "Otisk sedí na páku majáku. Zatáhni a vyšleme odpověď!", "en": "The rubbing fits the lighthouse lever. Pull it to send a reply!" },
+        "next": { "cs": "Ze Špulky nám mává někdo s vlajkou. Co je na ní?", "en": "Someone on Spool is waving a flag. What's on it?" }
+      }
+    },
+    {
+      "id": "detour",
+      "name": { "cs": "Objížďka", "en": "The long way round" },
+      "island": { "cs": "Špulka", "en": "Spool" },
+      "requires": ["sail", "kit"],
+      "forecast": { "cs": "Za útesy kotví obchodnice. Ostré skály trhají plachty.", "en": "A trader is moored beyond the cliffs. Sharp rocks tear sails." },
+      "trial": { "cs": "Záplata drží. Ještě foukni! Plachta se napnula.", "en": "The patch holds. One more puff! The sail fills up." },
+      "hint": { "cs": "Přibal k plachtě i záplaty z opravné sady.", "en": "Pack the sail and the patches from the repair kit." },
+      "legs": [
+        {
+          "id": "wind",
+          "goal": { "cs": "Natoč plachtu, ať tě vítr protáhne mezi útesy.", "en": "Turn the sail so the wind carries you between the cliffs." },
+          "hint": { "cs": "Podívej, kam míří stužky na stěžni.", "en": "Look where the ribbons on the mast point." }
+        },
+        {
+          "id": "patch",
+          "goal": { "cs": "Zakryj novou trhlinu jedinou záplatou.", "en": "Cover the new tear with one patch." },
+          "hint": { "cs": "Zkus záplatu otočit, aby zakryla i ten úzký cíp.", "en": "Try turning the patch to cover the narrow tip too." }
+        }
+      ],
+      "reward": {
+        "id": "stall",
+        "name": { "cs": "Stánek s vlajkou", "en": "Market stall with a flag" },
+        "home": { "cs": "Obchodnice si u nás otevřela stánek. Roztoč korouhev!", "en": "The trader set up shop on our pier. Spin the weather vane!" },
+        "next": { "cs": "Korouhev ukazuje do mlhy. Co se tam skrývá?", "en": "The vane points into the fog. What's hiding there?" }
+      }
+    }
+  ],
+  "ending": { "cs": "Dva ostrovy! A ta stejná značka… Mimo, ukaž mi svůj amulet.", "en": "Two islands! And that same mark… Mimo, let me see your amulet." }
+}

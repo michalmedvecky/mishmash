@@ -271,6 +271,11 @@ dialog::backdrop {background: #10263788;}
 .beacon-activity .story-help {width:100%;}
 .beacon-activity .story-help p {flex-basis:100%; margin:0; padding:0 8px 8px;}
 .beacon-activity .story-help p:empty {display:none;}
+@media (max-width:420px) and (orientation:portrait) {
+  .game.beacon-activity[data-game="raft"] {
+    grid-template-rows: auto auto min(40vw, 42dvh) auto auto;
+  }
+}
 @media (orientation:landscape) {
   .game.beacon-activity {
     grid-template: "line desk" auto "brief desk" auto "scene desk" min(44vw, 48dvh, 410px)

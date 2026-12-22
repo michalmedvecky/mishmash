@@ -3,6 +3,7 @@
 // and does not touch the pilot. The integrator maps intents to reducer events (docs/GAME_DESIGN.md).
 import { icon } from './icons.js'
 import { sceneSVG } from './scene.js'
+import { returnStage } from './return-stage.js'
 import { ornament } from '../story/state.js'
 
 const CSS = new URL('./home.css', import.meta.url).href
@@ -95,6 +96,8 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
   root.replaceChildren(view)
 
   const say = (text) => { status.textContent = text }
+  const mapChoice = phases.get('home').choices.find((choice) => choice.intent === 'view-map')
+  const stage = returnStage(view, { locale, onLines, say, solved: t(mapChoice.reaction) })
   const emit = (choice, extraFields = {}) => {
     reaction = choice.reaction ? t(choice.reaction) : ''
     onIntent({ intent: choice.intent, choice: choice.id, ...(choice.route ? { route: choice.route } : {}), ...extraFields })
@@ -103,6 +106,7 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
       if (choice.intent === 'view-map') {
         render()
         panel.querySelector('button')?.focus()
+        stage.openMap()
       }
       say(reaction)
     }
@@ -142,8 +146,10 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
     const phase = phases.get(current.phase) || phases.get('sleeping')
     const route = routes.get(current.route)
     const intro = phase.id === 'sleeping' || phase.id === 'signal'
-    view.toggleAttribute('data-intro', intro)
-    arrival.hidden = !intro
+    const home = phase.id === 'home'
+    // The return home happens in the same painted harbour as the intro (#59).
+    view.toggleAttribute('data-intro', intro || home)
+    arrival.hidden = !intro && !home
     view.dataset.phase = phase.id
     view.dataset.route = route ? route.id : 'none'
     view.dataset.ornament = ornament(current) || 'none'
@@ -152,6 +158,7 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
     for (const item of places.children) item.toggleAttribute('data-active', item.dataset.place === phase.place)
 
     if (lastPhase !== phase.id) { helpOpen = false; helpText = hintLine = ''; if (lastPhase !== null && !reaction) say('') }
+    const before = lastPhase
     const returning = lastPhase === null
     lastPhase = phase.id
 
@@ -256,7 +263,10 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
     }
     panel.replaceChildren(head, talk, choices)
     if (helpOpen) choices.querySelector('button')?.focus()
-    onLines(newLines(phase.id, lineIds, resultIds))
+    const ids = newLines(phase.id, lineIds, resultIds)
+    // At home the stage decides when each line comes.
+    if (home) stage.show(panel, before)
+    else { stage.stop(); onLines(ids) }
   }
 
   // Escape is a shortcut for the phase's own leave choice, never a hidden extra action.
@@ -275,6 +285,6 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
       extra = options
       render()
     },
-    destroy() { events.abort(); root.replaceChildren() },
+    destroy() { events.abort(); stage.stop(); root.replaceChildren() },
   }
 }

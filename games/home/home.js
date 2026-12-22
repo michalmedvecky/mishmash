@@ -3,6 +3,7 @@
 // and does not touch the pilot. The integrator maps intents to reducer events (docs/GAME_DESIGN.md).
 import { icon } from './icons.js'
 import { sceneSVG } from './scene.js'
+import { routeStage } from './route-stage.js'
 import { ornament } from '../story/state.js'
 
 const CSS = new URL('./home.css', import.meta.url).href
@@ -93,6 +94,7 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
   view.append(places, panel)
   view.append(status)
   root.replaceChildren(view)
+  const stage = routeStage(view, { arrival, pipIcon: bird, signal: events.signal })
 
   const say = (text) => { status.textContent = text }
   const emit = (choice, extraFields = {}) => {
@@ -255,6 +257,7 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
       }
     }
     panel.replaceChildren(head, talk, choices)
+    stage.sync({ phase: phase.id, route: route?.id, result: extra.result, helpOpen })
     if (helpOpen) choices.querySelector('button')?.focus()
     onLines(newLines(phase.id, lineIds, resultIds))
   }

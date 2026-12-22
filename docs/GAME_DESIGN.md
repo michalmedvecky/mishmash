@@ -89,3 +89,14 @@ zůstávají. Přístupná jména ovladačů jsou zachována. Další fáze př�
 používají své stávající obrazovky. Hratelné ověření: `node check-intro.cjs` s běžícím serverem.
 Při pilotu neříkat hráči, kam klepnout; sledujeme, zda objeví signál, pochopí problém a sám
 vybere prostředek. Plynulé pokračování po zisku čočky a přílet Pipa jsou samostatná další iterace.
+
+### Vyražení z mola (#57)
+
+Fáze `route` zůstává v přístavu. Zvolený prostředek stojí připravený a dotyk na něj spustí
+skutečnou aktivitu. Druhý prostředek v rohu vrací k volbě obou cest (dosavadní `switch-route`).
+Pip v druhém rohu nabídne radu, spolupráci nebo odmítnutí až na požádání. Nic nevyplouvá samo.
+
+Rozhodnutí: dotyk se počítá až po 0,8 s klidu od zobrazení ovladačů i od posledního ťuknutí,
+aby dvojí ťuknutí při volbě prostředku nespustilo cestu. Připravenost ukazuje rozsvícený rám
+a tlačítko přehrání. Klávesnice nečeká, ale opakovaný Enter se ignoruje a po volbě má focus
+Pip, ne vyražení. Ověření: `node check-route-stage.cjs` s běžícím serverem.

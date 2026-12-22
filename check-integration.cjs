@@ -822,6 +822,53 @@ async function main() {
     }
   })
 
+  await test('MAJOR-2b: Tab 2 zobrazí aktuální stav po změně v tab 1 (expeditionStore.watch)', async (page) => {
+    // Regresní test: předčasný return před expeditionStore.watch() způsoboval, že tab 2
+    // přestal zobrazovat aktuální stav, pokud se stav změnil během await queryOwnership.
+    const ctx = page.context()
+    await skipIntro(page)
+
+    // Tab 1: vyplout
+    await page.goto(BASE + '#expedition')
+    await page.waitForSelector('.exped-packing')
+    await page.locator('[data-item="lamp"]').tap()
+    await page.locator('[data-item="cell"]').tap()
+    await page.locator('[data-route="fog"]').tap()
+    await page.waitForSelector('.exped-sailing', { timeout: 6000 })
+
+    const claim = await page.evaluate(() => {
+      try { return sessionStorage.getItem('mishmash.expedition.v1.run') } catch { return null }
+    })
+    if (!claim) throw new Error('Claim nenalezen')
+
+    // Tab 2: injektovat claim → ownClaim === activeRun → queryOwnership → tab 1 odpoví → showObserver
+    const page2 = await ctx.newPage()
+    page2.setDefaultTimeout(10000)
+    const errors2 = []
+    page2.on('pageerror', e => errors2.push(e.message))
+    await page2.addInitScript(({ key, val }) => {
+      try { sessionStorage.setItem(key, val) } catch {}
+    }, { key: 'mishmash.expedition.v1.run', val: claim })
+    try {
+      await page2.goto(BASE + '#expedition')
+      await page2.waitForSelector('.exped-packing', { timeout: 6000 })  // showObserver renders .exped-packing
+
+      // Tab 1 opustí expedici (SPA navigace → cancel → phase=packing)
+      await page.goto(BASE + '#home')
+      await page.waitForTimeout(200)
+
+      // Tab 2 musí zaregistrovat změnu přes expeditionStore.watch() a přejít na showPacking
+      // (volná plavba bez aktivního runu → zobrazí se balení a ne observer)
+      await page2.waitForFunction(
+        () => document.querySelector('.exped-packing button[class*="primary"]') !== null,
+        { timeout: 4000 }
+      )
+      if (errors2.length) throw new Error(`JS chyby: ${errors2.join('; ')}`)
+    } finally {
+      await page2.close()
+    }
+  })
+
   await browser.close()
 }
 

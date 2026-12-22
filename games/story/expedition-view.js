@@ -377,9 +377,7 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
         const freshState = expedition.state
         if (freshState.phase !== 'sailing' || freshState.activeRun !== initState.activeRun) {
           freshState.phase === 'sailing' ? showObserver() : showPacking()
-          return
-        }
-        if (responded) {
+        } else if (responded) {
           showObserver()   // potvrzeno: jiná záložka aktivně pluje
         } else {
           showChoice()     // nelze bezpečně ověřit – nechá uživatele rozhodnout

@@ -1,6 +1,9 @@
 import { forgetTreasures } from './sea-life.js'
 import { clearAll as forgetStory, load as loadStory, watch as watchStory, validBatch } from './story/store.js'
 import { mountBeacon } from './story/view.js'
+import { mountExpedition } from './story/expedition-view.js'
+import { load as loadExpedition, watch as watchExpedition, clearAll as forgetExpedition } from './story/expedition-store.js'
+import { expeditionLinkLabel } from './world.js'
 import { fan } from './fan.js'
 import { tide } from './tide.js'
 import { initSound, ambience, sound } from './sound.js'
@@ -88,10 +91,19 @@ function home() {
       app.querySelector('.pip-call')?.remove()
     } else if (!app.querySelector('.pip-call')) invite(link.parentElement, batch, cards, signal)
   }
+  const labelExpedition = () => {
+    if (!validBatch(batch)) return
+    const el = app.querySelector('.expedition-link')
+    if (el) el.innerHTML = expeditionLinkLabel(loadExpedition(batch).state.rewards ?? [])
+  }
   const unwatch = watchStory(change => {
     if (change.batch === batch || change.type === 'cleared') labelStory()
   })
+  const unwatchExp = watchExpedition(change => {
+    if (change.batch === batch || change.type === 'cleared') labelExpedition()
+  })
   signal.addEventListener('abort', unwatch, { once: true })
+  signal.addEventListener('abort', unwatchExp, { once: true })
   $('#map').setAttribute('aria-pressed', !cards)
   $('#cards').setAttribute('aria-pressed', cards)
   if (!cards) {
@@ -100,6 +112,7 @@ function home() {
       location.hash = id
     })
     labelStory()
+    labelExpedition()
     return
   }
   tide(controller.signal)
@@ -380,9 +393,10 @@ function stats() {
       forgetTreasures()
       rememberInvitation(null)
       const story = forgetStory()
+      const expedition = forgetExpedition()
       rememberIsland(null, null)
       stats()
-      if (!story.cleared)
+      if (!story.cleared || !expedition.cleared)
         alert('Příběhové série se nepodařilo smazat, úložiště prohlížeče není dostupné. Zkus to znovu nebo smaž data webu v nastavení prohlížeče.')
     }
   }
@@ -429,9 +443,10 @@ function route(event) {
   const [id, n] = location.hash.slice(1).split('/')
   const game = games.find((g) => g[0] === id)
   const story = id === 'beacon'
+  const expedition = id === 'expedition'
   if (story && validBatch(batch)) rememberInvitation(batch)
-  const atHome = !game && !story && id !== 'stats'
-  ambience((atHome && !cards) || story || id === 'post')
+  const atHome = !game && !story && !expedition && id !== 'stats'
+  ambience((atHome && !cards) || story || expedition || id === 'post')
   $('#view-mode').hidden = !atHome
   document.body.classList.toggle('exploring', atHome && !cards)
   document.body.classList.toggle('choosing', atHome && cards)
@@ -441,8 +456,8 @@ function route(event) {
   $('#parents').hidden = !game
   $('#nav').href = atHome ? '#stats' : '#home'
   const storyReturn = cards ? 'Karty' : 'Mapa'
-  $('#nav').textContent = atHome ? 'Pro rodiče' : story ? `← ${storyReturn}` : '← Všechny hry'
-  document.title = 'MishMash · ' + (game?.[1] || (id === 'stats' ? 'Pro rodiče' : story ? 'Tři záblesky' : 'Hřiště'))
+  $('#nav').textContent = atHome ? 'Pro rodiče' : (story || expedition) ? `← ${storyReturn}` : '← Všechny hry'
+  document.title = 'MishMash · ' + (game?.[1] || (id === 'stats' ? 'Pro rodiče' : story ? 'Tři záblesky' : expedition ? 'Expedice' : 'Hřiště'))
   let level
   if (game) {
     const first = firstUnsolved(id, completed())
@@ -462,13 +477,17 @@ function route(event) {
     returnLabel: cards ? 'Vrátit se ke kartám' : 'Vrátit se na mapu',
     onLeave: () => { location.hash = 'home' },
   })
+  else if (expedition) closeBeacon = mountExpedition(app, { batch, signal: controller.signal,
+    returnLabel: cards ? 'Vrátit se ke kartám' : 'Vrátit se na mapu',
+    onLeave: () => { location.hash = 'home' },
+  })
   else home()
   lastGame = game?.[0]
   window.scrollTo(0, 0)
 }
 addEventListener('hashchange', route)
 addEventListener('storage', (event) => {
-  if (event.key !== 'mishmash.play.v1' && event.key !== null) return
+  if (event.key !== 'mishmash.play.v1' && !event.key?.startsWith('mishmash.expedition.v1.') && event.key !== null) return
   if (historyData().batch !== activeBatch || event.newValue === null) route()
   else if (refreshLevels) refreshLevels()
   else if (!closeBeacon && location.hash !== '#stats') route()

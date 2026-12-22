@@ -25,6 +25,17 @@ export function beaconLink() {
   return `<a class="beacon-link" href="#beacon">${beaconLinkLabel('sleeping')}</a>`
 }
 
+export function expeditionLinkLabel(rewards = []) {
+  const raftIcon = `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h18l-3 4H6Zm8 0V3l8 8h-8M3 21q2 2 5 0 4 2 8 0 3 2 5 0"/></svg>`
+  const count = rewards.length
+  const sub = count === 0 ? 'Ostrovy čekají' : count === 1 ? '1 odměna nalezena' : `${count} odměny nalezeny`
+  return `${raftIcon}<span>Expedice · <small>${sub}</small></span>`
+}
+
+export function expeditionLink() {
+  return `<a class="expedition-link" href="#expedition">${expeditionLinkLabel()}</a>`
+}
+
 export function world(root, games, levels, solved, batch, signal, launch) {
   const sites = stops.map(([id, x, y]) => {
     const [, title, goal] = games.find(game => game[0] === id)
@@ -50,6 +61,7 @@ export function world(root, games, levels, solved, batch, signal, launch) {
       <div class="pawn"><img src="games/mimo.webp" alt="Mimo" draggable="false"></div>
     </div></div>
     ${beaconLink()}
+    ${expeditionLink()}
     <div class="harbour">
       <button class="prev" aria-label="Předchozí ostrov">${arrow}</button>
       <div class="destination" aria-live="polite"><strong></strong><span></span></div>

@@ -80,6 +80,7 @@ async function journey(browser, { size, route, motion, broken }) {
   assert.equal(await start.locator(broken ? '.rs-vehicle > svg' : '.rs-picture').isVisible(), true, 'prostředek je vidět')
   const animation = await start.locator('.rs-vehicle').evaluate(node => getComputedStyle(node).animationName)
   assert.equal(animation, motion === 'reduce' ? 'none' : 'rs-ready')
+  await page.waitForTimeout(400) // let the ready glow fade in
   await shot(page, `${tag}-ready`)
   await page.waitForTimeout(2500)
   await stayed(page, route, 'bez dotyku se nic nespustí')

@@ -39,6 +39,16 @@ async function checkWorld(browser, viewport, isMobile, reducedMotion, fallback =
 
   try {
     await page.goto(url)
+    const listen = page.getByRole('button', { name: 'Poslechnout Pipa' })
+    await listen.waitFor()
+    const bounds = await listen.boundingBox()
+    assert.ok(bounds.width >= 150 && bounds.y >= 0 && bounds.y + bounds.height <= viewport.height)
+    if (reducedMotion === 'reduce') {
+      assert.equal(await listen.locator('svg > g').first().evaluate(el => getComputedStyle(el).animationName), 'none')
+    }
+    if (fallback) await listen.press('Escape')
+    else await page.getByRole('button', { name: 'Prozkoumat mapu' }).tap()
+    assert.equal(await listen.count(), 0)
     await current('flight').waitFor()
     assert.equal(await page.locator('.stop:visible').count(), games.length)
     for (const game of games) {
@@ -66,6 +76,8 @@ async function checkWorld(browser, viewport, isMobile, reducedMotion, fallback =
     assert.equal(await page.locator('#sound').getAttribute('aria-pressed'),'false')
     await goTo('water')
     await page.reload()
+    await page.locator('.beacon-link').waitFor()
+    assert.equal(await listen.count(), 0)
     await current('water').waitFor()
     assert.equal(await page.locator('#sound').getAttribute('aria-pressed'),'false')
     await tap('#sound')

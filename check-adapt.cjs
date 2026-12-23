@@ -66,7 +66,7 @@ async function solveTogether(page, route) {
         }
       }
       // Two skills of different difficulty: experiment up, spatial down.
-      const events = [pilot('flight', 4, true), pilot('raft', 2, false), pilot('raft', 3, false)]
+      const events = [pilot('flight', 6, true), pilot('raft', 2, false), pilot('raft', 3, false)]
       for (const [route, harder, easier] of [['flight', false, true], ['raft', true, false]]) {
         await session(browser, viewport, events, async (page) => {
           await start(page, route)

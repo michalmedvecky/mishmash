@@ -50,13 +50,15 @@ Samotný model nic neukládá a stupně jsou abstraktní. Prahy jsou hypotézy o
 
 | Oblast | Hra (první úloha stupňů) | Mise, která ji používá |
 |---|---|---|
-| Plánování | Pošťák (1, 4, 7) | zatím žádná |
-| Kombinatorika | Ostrov vynálezců (1, 4, 7) | zatím žádná |
-| Experimentování | Létající dílna (1, 2, 4), Kuličková dráha (1, 4, 7) | Tři záblesky, cesta vzduchem |
-| Prostorové vztahy | Vor (1, 2, 6), Most (1, 4, 7) | Tři záblesky, cesta po vodě |
-| Pracovní paměť | Ozvěna (1, 4, 7) | zatím žádná |
-| Přizpůsobení pravidlu | Větrný vozík (1, 4, 7) | zatím žádná |
+| Plánování | Pošťák (1, 4, 9) | zatím žádná |
+| Kombinatorika | Ostrov vynálezců (1, 4, 9) | zatím žádná |
+| Experimentování | Létající dílna (1, 2, 6), Kuličková dráha (1, 4, 9) | Tři záblesky, cesta vzduchem |
+| Prostorové vztahy | Vor (1, 2, 6), Most (1, 4, 9) | Tři záblesky, cesta po vodě |
+| Pracovní paměť | Ozvěna (1, 4, 9) | zatím žádná |
+| Přizpůsobení pravidlu | Větrný vozík (1, 4, 9) | zatím žádná |
 
+- Prostřední stupeň má v každé hře aspoň čtyři různá zadání, takže postup nahoru nevyžaduje dobrovolný skok. U letu a voru jsou právě čtyři (úlohy 2–5), takže tam k postupu z okna nesmí být ani jeden nezdar. U ostatních her je jich pět (4–8).
+- Zotavení ze stupně 1: pilot odemyká úlohy popořadě, lehké úlohy už proto bývají spotřebované. Zpět na stupeň 2 vrátí samostatný úspěch napoprvé v další odemčené úloze vyššího stupně. Nápověda a opakování nevrátí.
 - Bez měření dostane hráč stupeň 2, tedy původní úlohu lens-1. Model v misích začíná na stupni 2 a má nejvýš stupeň 3.
 - Tlačítka **Lehčí krok** a **Těžší výzva** jsou dobrovolná. Volba platí pro otevřenou misi. Každý stupeň dá stejný příběh a stejnou odměnu.
 - Doporučení se počítá v prohlížeči z pilotních pokusů aktivní série a z výsledků misí (klíč `mishmash.adapt.v1`). Server ani síťový dotaz nepotřebuje. Když se modul nebo záznam nenačte, mise použije původní úlohu a poškozený záznam zůstane beze změny.

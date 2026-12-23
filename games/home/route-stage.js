@@ -4,9 +4,9 @@
 import { icon } from './icons.js'
 
 const CSS = new URL('./route-stage.css', import.meta.url).href
-// A child's double tap on a vehicle must not carry on into the trip: pointer taps count only after this long
-// a pause since the controls appeared and since the last tap.
-export const ARM_MS = 800
+// A child's double tap on a vehicle must not carry on into the trip: touch and mouse reach the controls only
+// this long after they appear. Further taps do not extend it. The keyboard is never locked.
+export const LOCK_MS = 800
 // One figure: "I'll try on my own", next to the two figures of "together".
 const SOLO = 'M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 21c0-4 3-6.500 7-6.500s7 2.500 7 6.500'
 
@@ -26,7 +26,7 @@ function el(className, html = '') {
   return node
 }
 
-const vehicle = route => el(`rs-vehicle rs-${route}`, `<span class="rs-picture"></span>${icon(route, 72)}`)
+const vehicle = route => el(`rt-vehicle rt-${route}`, `<span class="rt-picture"></span>${icon(route, 72)}`)
 
 /**
  * routeStage(view, { arrival, pipIcon, signal }).sync({ phase, route, result, helpOpen })
@@ -34,64 +34,52 @@ const vehicle = route => el(`rs-vehicle rs-${route}`, `<span class="rs-picture">
  */
 export function routeStage(view, { arrival, pipIcon, signal }) {
   ensureStyle()
-  const parked = el('rs-parked')
+  const parked = el('rt-parked')
   arrival.append(parked)
-  let armed = false
-  let pressedArmed = false
+  let locked = false
   let timer
   let shown
 
-  const gated = () => view.querySelectorAll('.hm-choice:not(.hm-leave)')
+  // data-pointer-locked only takes the pointer away (route-stage.css); the buttons stay enabled.
   function mark() {
-    view.toggleAttribute('data-armed', armed)
-    for (const node of gated()) {
-      if (armed) node.removeAttribute('aria-disabled')
-      else node.setAttribute('aria-disabled', 'true')
-    }
+    for (const node of view.querySelectorAll('.hm-choice:not(.hm-leave)')) node.toggleAttribute('data-pointer-locked', locked)
   }
-  function wait() {
-    armed = false
+  function unlock() {
     clearTimeout(timer)
-    timer = setTimeout(() => { armed = true; mark() }, ARM_MS)
+    locked = false
+    mark()
+  }
+  function lock() {
+    clearTimeout(timer)
+    locked = true
+    timer = setTimeout(unlock, LOCK_MS)
   }
 
-  const listen = (type, handler) => view.addEventListener(type, handler, { capture: true, signal })
-  listen('pointerdown', () => {
-    pressedArmed = armed
-    if (shown && !armed) wait()
-  })
-  listen('click', event => {
-    const pointer = event.detail > 0 || event.pointerType === 'touch'
-    if (!shown || !pointer || (armed && pressedArmed)) return
-    if (!event.target.closest?.('.hm-choice:not(.hm-leave)')) return
-    event.preventDefault()
-    event.stopPropagation()
-  })
   // A held Enter would otherwise run through the choice of vehicle into the trip.
-  listen('keydown', event => {
+  view.addEventListener('keydown', event => {
     if (shown && event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault()
-  })
+  }, { capture: true, signal })
   signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
 
   function dress(route, other) {
     const choices = view.querySelector('.hm-choices')
     const start = choices.querySelector('[data-intent=start-activity]')
     if (start) {
-      start.classList.add('rs-start')
-      start.prepend(vehicle(route), el('rs-go', icon('go', 34)))
+      start.classList.add('rt-start')
+      start.prepend(vehicle(route), el('rt-go', icon('go', 34)))
     }
     const change = choices.querySelector('[data-intent=switch-route]')
     if (change) {
-      change.classList.add('rs-switch')
+      change.classList.add('rt-switch')
       change.dataset.other = other
-      change.prepend(vehicle(other), el('rs-badge', icon('switch', 22)))
+      change.prepend(vehicle(other), el('rt-badge', icon('switch', 22)))
     }
     const help = choices.querySelector('[data-intent=ask-help]')
     if (help) {
-      help.classList.add('rs-help')
-      const bird = el('rs-bird')
+      help.classList.add('rt-help')
+      const bird = el('rt-bird')
       bird.append(pipIcon.cloneNode(true))
-      help.prepend(bird, el('rs-badge', icon('help', 22)))
+      help.prepend(bird, el('rt-badge', icon('help', 22)))
       // First in order, so that it gets the focus after a choice: a second Enter only opens help.
       choices.prepend(help)
     }
@@ -101,13 +89,12 @@ export function routeStage(view, { arrival, pipIcon, signal }) {
   return {
     sync({ phase, route, result, helpOpen }) {
       const active = phase === 'route' && Boolean(route)
-      view.toggleAttribute('data-stage', active)
+      view.toggleAttribute('data-route-stage', active)
       view.toggleAttribute('data-help', active && helpOpen)
       if (!active) {
         shown = undefined
-        armed = false
         clearTimeout(timer)
-        view.removeAttribute('data-armed')
+        locked = false
         view.removeAttribute('data-result')
         return
       }
@@ -117,7 +104,7 @@ export function routeStage(view, { arrival, pipIcon, signal }) {
       parked.replaceChildren(vehicle(route))
       dress(route, route === 'flight' ? 'raft' : 'flight')
       const key = `${route}/${helpOpen}`
-      if (key !== shown) { shown = key; wait() }
+      if (key !== shown) { shown = key; lock() }
       mark()
     },
   }

@@ -94,7 +94,7 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
   view.append(places, panel)
   view.append(status)
   root.replaceChildren(view)
-  const stage = routeStage(view, { arrival, pipIcon: bird, signal: events.signal })
+  const routeScene = routeStage(view, { arrival, pipIcon: bird, signal: events.signal })
 
   const say = (text) => { status.textContent = text }
   const emit = (choice, extraFields = {}) => {
@@ -257,7 +257,7 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
       }
     }
     panel.replaceChildren(head, talk, choices)
-    stage.sync({ phase: phase.id, route: route?.id, result: extra.result, helpOpen })
+    routeScene.sync({ phase: phase.id, route: route?.id, result: extra.result, helpOpen })
     if (helpOpen) choices.querySelector('button')?.focus()
     onLines(newLines(phase.id, lineIds, resultIds))
   }

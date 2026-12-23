@@ -14,7 +14,8 @@ const other = route => route === 'flight' ? 'raft' : 'flight'
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const tap = (page, name) => button(page, name).tap()
 const phase = (page, id) => page.locator(`.hm[data-phase="${id}"]`).waitFor()
-const ready = page => page.locator('.hm[data-stage][data-armed]').waitFor()
+const ready = page => page.waitForFunction(() => document.querySelector('.hm[data-route-stage] .hm-choice:not(.hm-leave)') &&
+  !document.querySelector('.hm[data-route-stage] [data-pointer-locked]'))
 const state = page => page.evaluate(() => JSON.parse(localStorage.getItem('mishmash.story.v1.1')))
 const activity = page => page.locator('.beacon-activity #controls .primary').waitFor()
 const centre = async locator => {
@@ -77,9 +78,9 @@ async function journey(browser, { size, route, motion, broken }) {
   if (!broken) await page.locator('.hm[data-painted][data-transports]').waitFor()
   const start = button(page, 'Vyrazit')
   assert.ok((await start.boundingBox()).width >= 150, 'prostředek je velký cíl')
-  assert.equal(await start.locator(broken ? '.rs-vehicle > svg' : '.rs-picture').isVisible(), true, 'prostředek je vidět')
-  const animation = await start.locator('.rs-vehicle').evaluate(node => getComputedStyle(node).animationName)
-  assert.equal(animation, motion === 'reduce' ? 'none' : 'rs-ready')
+  assert.equal(await start.locator(broken ? '.rt-vehicle > svg' : '.rt-picture').isVisible(), true, 'prostředek je vidět')
+  const animation = await start.locator('.rt-vehicle').evaluate(node => getComputedStyle(node).animationName)
+  assert.equal(animation, motion === 'reduce' ? 'none' : 'rt-ready')
   await page.waitForTimeout(400) // let the ready glow fade in
   await shot(page, `${tag}-ready`)
   await page.waitForTimeout(2500)
@@ -98,10 +99,11 @@ async function journey(browser, { size, route, motion, broken }) {
   // Help only on demand; declining changes nothing.
   assert.equal(await page.locator('.hm-offer').count(), 0)
   await tap(page, 'Zeptat se Pipa')
-  await page.locator('.hm[data-help][data-armed]').waitFor()
+  await page.locator('.hm[data-help]').waitFor()
+  await ready(page)
   await checkStage(page, size, route)
   for (const kind of ['hint', 'together', 'decline']) assert.ok(await page.locator(`.hm-help-${kind} svg`).isVisible(), `obrázek ${kind}`)
-  assert.ok(await page.locator('.rs-parked').isVisible(), 'prostředek čeká i během nabídky')
+  assert.ok(await page.locator('.rt-parked').isVisible(), 'prostředek čeká i během nabídky')
   await shot(page, `${tag}-help`)
   await tap(page, 'Zkusím to bez pomoci')
   await ready(page)
@@ -173,25 +175,31 @@ async function doubleTaps(browser, size, route) {
       await page.touchscreen.tap(second.x, second.y)
       await stayed(page, route, `dvojí ťuknutí po ${gap} ms na ${Math.round(second.x)},${Math.round(second.y)}`)
       if (await page.locator('.hm[data-help]').count()) await page.keyboard.press('Escape').catch(() => {})
-      if (!await page.locator('.hm[data-stage]').count()) await page.locator('a[href="#beacon"]').tap()
+      if (!await page.locator('.hm[data-route-stage]').count()) await page.locator('a[href="#beacon"]').tap()
       await ready(page)
       await tap(page, 'Zkusit jinou cestu')
       await phase(page, 'signal')
       await page.waitForTimeout(400)
     }
   }
-  // Eager tapping keeps waiting; after a pause one tap is enough.
+  // The lock is a fixed 0.8 s: a child who keeps tapping is let through, not held back for ever.
   await tap(page, choose)
+  const chosen = Date.now()
   await phase(page, 'route')
-  const at = await centre(button(page, 'Vyrazit'))
-  for (let i = 0; i < 6; i++) {
+  const start = button(page, 'Vyrazit')
+  assert.equal(await start.getAttribute('data-pointer-locked'), '')
+  assert.equal(await start.getAttribute('aria-disabled'), null)
+  assert.equal(await start.isEnabled(), true, 'klávesnice a čtečka nevidí vypnuté tlačítko')
+  const at = await centre(start)
+  let taps = 0
+  while (Date.now() - chosen < 3000 && !await page.locator('.beacon-activity').count()) {
     await page.touchscreen.tap(at.x, at.y)
-    await page.waitForTimeout(300)
+    taps++
+    await page.waitForTimeout(150)
   }
-  await stayed(page, route, 'bušení do prostředku hned po volbě')
-  await ready(page)
-  await page.touchscreen.tap(at.x, at.y)
   await activity(page)
+  const waited = Date.now() - chosen
+  assert.ok(taps >= 3 && waited >= 750 && waited < 2000, `vyrazil po ${waited} ms a ${taps} ťuknutích`)
   // A double tap on "Odejít" in the activity must not start the next run.
   await button(page, 'Odejít').scrollIntoViewIfNeeded()
   const leave = await centre(button(page, 'Odejít'))

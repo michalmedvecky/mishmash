@@ -96,7 +96,7 @@ Fáze `route` zůstává v přístavu. Zvolený prostředek stojí připravený 
 skutečnou aktivitu. Druhý prostředek v rohu vrací k volbě obou cest (dosavadní `switch-route`).
 Pip v druhém rohu nabídne radu, spolupráci nebo odmítnutí až na požádání. Nic nevyplouvá samo.
 
-Rozhodnutí: dotyk se počítá až po 0,8 s klidu od zobrazení ovladačů i od posledního ťuknutí,
-aby dvojí ťuknutí při volbě prostředku nespustilo cestu. Připravenost ukazuje rozsvícený rám
-a tlačítko přehrání. Klávesnice nečeká, ale opakovaný Enter se ignoruje a po volbě má focus
-Pip, ne vyražení. Ověření: `node check-route-stage.cjs` s běžícím serverem.
+Rozhodnutí: dotyk a myš ovladače dosáhnou až 0,8 s po jejich zobrazení (`data-pointer-locked`),
+aby dvojí ťuknutí při volbě prostředku nespustilo cestu. Další ťuknutí tuto dobu neprodlužují.
+Připravenost ukazuje rozsvícený rám a tlačítko přehrání. Klávesnice nečeká, ale opakovaný Enter
+se ignoruje a po volbě má focus Pip, ne vyražení. Ověření: `node check-route-stage.cjs` s běžícím serverem.

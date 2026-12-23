@@ -101,3 +101,15 @@ Test `node check-story-state.mjs` prověří čistý reducer stavu majáku (obě
 `node check-voice.mjs` ověří manifest Pipových nahrávek a přehrávač bez prohlížeče, s `--uplne` vyžaduje nahrávku každé repliky. `node check-voice.cjs` (Playwright, běžící server) projde obě trasy s podvrženými tichými soubory: titulky, přeskočení, chybějící klip, offline a zákaz přehrávání. Znění nahrávek je potřeba poslechnout. Postup přípravy je v [architektuře](docs/ARCHITECTURE.md#pipův-hlas).
 
 Adaptér lens-1 Létající dílny ověří `node check-flight-story.mjs` (logika bez DOM) a `node check-flight-story.cjs` (Playwright, 3D i bez WebGL 2, vlastní server). Viz [rozhraní aktivit](docs/ACTIVITY_SDK.md).
+
+## UpRush pro iPhone
+
+[Spustit UpRush](http://127.0.0.1:8197/games/uprush/) na místním serveru. Arkáda má vlastní vstup a manifest, aby šla spustit přímo z plochy bez změny rozcestníku, příběhu a výsledků deseti her.
+
+Pro iPhone ve stejné důvěryhodné Wi-Fi spusť v kořeni projektu `python3 -m http.server 8369 --bind IP_MACU --directory games/uprush`. Za `IP_MACU` dosaď místní síťovou adresu počítače. V Safari otevři `http://IP_MACU:8369/`, zvol **Sdílet → Přidat na plochu** a spusť hru z ikony. Během hraní nech server běžet. Zastavíš ho pomocí Ctrl+C. K této složce mají po dobu běhu přístup i další zařízení v síti.
+
+Tahem do stran posouvej dílek, ťuknutím ho otoč a švihem nahoru ho pošli do vyznačeného obrysu. Na klávesnici použij ←, →, ↑ a mezerník. Esc hru pozastaví. První výstřel bez posunu ukáže, jak zmizí hotový řádek. Body přidává délka výstřelu, více dokončených řádků najednou a jejich dokončování v po sobě jdoucích tazích. Po každých pěti řádcích supernova odklidí nejnižší rozestavěný řádek a tempo se zvýší.
+
+Hra používá Canvas 2D a zvuky syntetizuje po dotyku. Pouze rekord a volbu zvuku ukládá do `mishmash.uprush.v1`. Smazání dat webu je vynuluje. Při blokovaném úložišti platí do obnovení stránky.
+
+Při běžícím serveru na portu 8197 spusť `node check-uprush.cjs` se stejným Playwrightem jako u `check-games.cjs`. První argument může být úplná URL hry. Kontroluje pravidla, dotyková gesta, celou obrazovku a její náhradu, pauzu, restart, volbu zvuku a místní ukládání na čtyřech rozměrech bez WebGL 2 včetně omezeného pohybu.

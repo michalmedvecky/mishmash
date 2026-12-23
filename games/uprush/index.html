@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#100e36">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>UpRush</title>
+  <link rel="icon" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="speaker" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M3 9h4l6-5v16l-6-5H3z"/>
+      <path class="waves" d="M16 8q3.5 4 0 8m3-11q6 7 0 14"/>
+      <path class="mute" d="m17 10 5 5m0-5-5 5"/>
+    </symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+    <symbol id="cup" viewBox="0 0 24 24">
+      <path stroke="#ffb01a" d="M6 6H2q0 7 7 7m9-7h4q0 7-7 7m-3 1v6m-4 1h8"/>
+      <path fill="#ffe452" stroke="#ffe452" d="M6 4h12q0 11-6 11T6 4"/>
+      <path stroke="#fffbd2" d="M9 6l.4 3"/>
+    </symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M5 4q0-2 2-1l14 8q2 1 0 2L7 21q-2 1-2-1z"/></symbol>
+    <symbol id="drag" viewBox="0 0 24 24"><path d="M2 12h20m-5-5 5 5-5 5M7 7l-5 5 5 5"/></symbol>
+    <symbol id="turn" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 7m-4-7h5V5"/></symbol>
+    <symbol id="launch" viewBox="0 0 24 24"><path d="m5 11 7-7 7 7M5 20l7-7 7 7"/></symbol>
+  </svg>
+  <main>
+    <section id="home" aria-label="UpRush">
+      <header>
+        <button class="round audio" aria-label="Zvuk"><svg><use href="#speaker"/></svg></button>
+        <div class="record"><svg><use href="#cup"/></svg>Rekord <b id="best">0</b></div>
+        <button class="round" id="full" aria-label="Celá obrazovka"><svg><use href="#expand"/></svg></button>
+      </header>
+      <div class="intro">
+        <img src="uprush.webp" alt="UpRush" draggable="false">
+        <div class="actions">
+          <button class="primary" id="start"><svg><use href="#play"/></svg>Hrát</button>
+          <button class="secondary" id="help"><span>?</span> Jak hrát</button>
+        </div>
+      </div>
+      <canvas id="decor" aria-hidden="true"></canvas>
+    </section>
+    <section id="run" hidden aria-label="Hra">
+      <header>
+        <div>Skóre<strong id="score">0</strong></div>
+        <div>Úroveň<strong id="level">1</strong><span id="stars"></span></div>
+        <div>Další<canvas id="next" width="144" height="90"></canvas></div>
+        <button class="round" id="pause" aria-label="Pauza"><svg viewBox="0 0 24 24"><path stroke-width="5" d="M8 5v14m8-14v14"/></svg></button>
+      </header>
+      <div class="arena">
+        <div id="frame">
+          <canvas id="board" aria-label="Hrací pole, devět sloupců a patnáct řádků"></canvas>
+          <div id="reward" role="status"></div>
+        </div>
+      </div>
+      <footer>
+        <span><svg><use href="#drag"/></svg>Táhni</span>
+        <span><svg><use href="#turn"/></svg>Ťukni</span>
+        <span><svg><use href="#launch"/></svg>Švihni</span>
+      </footer>
+    </section>
+  </main>
+  <dialog aria-labelledby="heading">
+    <h1 id="heading"></h1>
+    <div id="rules">
+      <p>Poskládej u stropu celé řádky, aby zmizely. Nenech dílky zaplnit start dole!</p>
+      <p><svg><use href="#drag"/></svg>Tahem posouvej do stran.</p>
+      <p><svg><use href="#turn"/></svg>Ťuknutím dílek otoč.</p>
+      <p><svg><use href="#launch"/></svg>Švihem vzhůru ho vystřel.</p>
+      <p>Za každý řádek získáš hvězdu. Po pěti přijde supernova a smaže i nejnižší rozestavěný řádek. Další úroveň je rychlejší.</p>
+      <small>Klávesnice · ← → posun, ↑ otočení, mezerník výstřel, Esc pauza</small>
+    </div>
+    <p id="install">Na iPhonu otevři hru v Safari, klepni na Sdílet a vyber Přidat na plochu. Hru pak spusť z její ikony.</p>
+    <div id="summary"></div>
+    <button class="primary" id="proceed"></button>
+    <div id="options">
+      <button class="secondary" id="menu">Do menu</button>
+      <button class="round audio" aria-label="Zvuk"><svg><use href="#speaker"/></svg></button>
+    </div>
+  </dialog>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

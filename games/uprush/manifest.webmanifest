@@ -1,0 +1,11 @@
+{
+  "name": "UpRush",
+  "short_name": "UpRush",
+  "lang": "cs",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#100e36",
+  "theme_color": "#100e36",
+  "icons": [{"src":"icon.png","sizes":"180x180","type":"image/png"}]
+}

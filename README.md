@@ -46,13 +46,17 @@ Při běžícím serveru spusť `node check-games.cjs`. Vyžaduje Playwright a j
 
 `node check-beacon.mjs` ověří tok první kapitoly se skutečným úložištěm nad náhradou localStorage v Node. Při běžícím serveru `node check-beacon.cjs` prověří stejnou kapitolu přes dotyk v mobilní a tabletové emulaci, včetně Karet, plavby, pokladu, exportu a reakce druhé karty na změnu série a výmaz.
 
+Celou první kapitolu od nové hry po Pipovu mapu a zpět, jen klepáním a bez připraveného úložiště, projde na sedmi rozměrech `node check-chapter.cjs`. Hlídá návaznost scén: stejný obraz majáku, celou šířku a ovladače, které se nepřekrývají.
+
 Při běžícím serveru `node check-story.cjs` prověří odchod a obnovení v každé fázi, samostatné vyřešení obou cest a průchod se starou sérií bez označení vydání. Na mobilu i tabletu s omezeným pohybem ověří signál, čočku a ovládání po volbě **Spolu** v obou trasách ve 3D i bez WebGL 2. S argumentem `--vse` spustí i kontroly `check-beacon.cjs`. Anonymní scénář pilotu je v [pilot/KAPITOLA-1.md](pilot/KAPITOLA-1.md).
+
+Scénu zasazení čočky (klepnutí, tah, klávesnice, přerušení, obě trasy) prověří při běžícím serveru `node check-lens-stage.cjs`.
 
 `node check-content.mjs` ověří texty první kapitoly bez serveru. `node check-routes.mjs` prověří všech 90 tras mezi moly. Test `node check-world.cjs` kontroluje dotykové cestování po mapě, návrat ze hry, přepínání zobrazení a režim omezeného pohybu.
 
 Test `node check-colors.cjs` ve stejném prostředí kontroluje všech patnáct úrovní Míchačky. Po úspěchu porovnává přímo pixely vzoru a směsi, v posledních třech úlohách u obou dvojic. V prvních šesti prověřuje i záměnu jedné kapky.
 
-Test `node check-bridge.cjs` prověří oba způsoby řešení finále včetně záměny podpěr. Výpočet ukazatelů zájmu ověříš příkazem `node check-engagement.mjs`. Kontrakt příběhových aktivit prověří `node check-activity-contract.mjs`. Při běžícím serveru `node check-raft-lens.cjs` prověří adaptér lens-1 pro vor (řešení, nevyvážený náklad, pomoc, odchod, nedostupnost a odpojení posluchačů). Detail domova u mola (maják, dílna, Pipův přístřešek) prověří při běžícím serveru `node check-home.cjs`; stavy lze prohlédnout v `games/home/preview.html`. Při běžícím serveru `node check-returns.cjs` prověří i chování v prohlížeči a export. Význam metrik najdeš v [pravidlech měření](pilot/README.md).
+Test `node check-bridge.cjs` prověří oba způsoby řešení finále včetně záměny podpěr. Výpočet ukazatelů zájmu ověříš příkazem `node check-engagement.mjs`. Kontrakt příběhových aktivit prověří `node check-activity-contract.mjs`. Při běžícím serveru `node check-raft-lens.cjs` prověří adaptér lens-1 pro vor (řešení, nevyvážený náklad, pomoc, odchod, nedostupnost a odpojení posluchačů). Detail domova u mola (maják, dílna, Pipův přístřešek) prověří při běžícím serveru `node check-home.cjs`; stavy lze prohlédnout v `games/home/preview.html`. Rozsvícení majáku, přílet Pipa, jeho mapu a zabydlený přístav při návratu prověří `node check-return-stage.cjs`. Při běžícím serveru `node check-returns.cjs` prověří i chování v prohlížeči a export. Význam metrik najdeš v [pravidlech měření](pilot/README.md).
 
 ## Hosting
 

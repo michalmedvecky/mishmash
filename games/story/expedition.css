@@ -257,3 +257,109 @@
 @media (max-width: 540px) {
   .exped-items { grid-template-columns: 1fr 1fr; }
 }
+
+/* ── Tikova dílna (issue #19) ── */
+.exped-item.lent { border-style: dashed; opacity: .6; cursor: default; }
+.exped-missing { margin: 6px 0; font-size: 15px; font-weight: 700; color: var(--exped-gold); }
+.tik {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border-radius: 16px;
+  border: 2px solid #a6724a;
+  background: linear-gradient(#10394b 0 58%, #6b452e 58% 60%, #4a2f22 60%);
+}
+.tik h3 { margin: 0; font-size: 17px; color: var(--exped-gold); }
+.tik-line {
+  display: flex;
+  justify-content: space-around;
+  gap: 8px;
+  border-top: 3px solid #d9b98a;
+}
+.tik-paper {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  padding: 4px;
+  border: 2px solid #8fd0ff;
+  border-top-width: 6px;
+  border-radius: 3px;
+  background: #1d5b9c;
+  font: inherit;
+  cursor: pointer;
+}
+.tik-paper.empty { border: 2px dashed #a6d9cd55; border-top-width: 6px; background: none; color: var(--exped-gold); font-size: 26px; cursor: default; }
+.tik-paper[aria-expanded=true] { border-color: var(--exped-gold); }
+.tik-open {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: #1d5b9c;
+}
+.tik-open .tik-art { width: 96px; flex: none; }
+.tik-open p { margin: 0; font-size: 17px; font-weight: 700; color: #fff; }
+.tik-say {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fff6d8;
+  color: var(--exped-deep);
+  font-size: 17px;
+  font-weight: 750;
+}
+.tik-room { display: grid; grid-template-columns: 1fr minmax(120px, 34%); gap: 10px; align-items: end; }
+.tik-shelf { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
+.tik-thing {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 96px;
+  padding: 6px 4px;
+  border: 2px solid #d9b98a;
+  border-radius: 14px;
+  background: #0a2335;
+  color: var(--exped-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.15;
+  cursor: pointer;
+}
+.tik-thing:disabled { opacity: .55; cursor: default; }
+.tik-thing.drawn { border-color: #8fd0ff; }
+.tik-thing.gone { border-style: dashed; background: none; }
+.tik-thing.held { width: 100%; border-color: var(--exped-gold); }
+.tik-thing small { font-size: 12px; color: var(--exped-gold); }
+.tik-bench { display: grid; justify-items: center; }
+.tik-play { justify-self: start; text-decoration: none; }
+.tik button:focus-visible, .tik-play:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.tik .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.tik-art { width: 60px; fill: none; stroke: #082735; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.tik-thing .metal { fill: #9fb4bd; }
+.tik-thing .glow { fill: #ffd36b; }
+.tik-thing .cloth { fill: #f3dcb4; }
+.tik-thing .key { fill: #ff9d5c; }
+.tik-thing .hole { fill: #0a2335; }
+.tik-paper .tik-art, .tik-open .tik-art { stroke: #d8efff; }
+.tik-paper .tik-art { width: 100%; }
+.tik-paper .key, .tik-open .key { stroke: #ffd36b; stroke-width: 3; }
+
+.tik-robot { width: 116px; }
+.tik-robot .shell { fill: #4fa8a0; stroke: #0a2335; stroke-width: 3; }
+.tik-robot .face { fill: #0a2335; }
+.tik-robot .eye { fill: #ffd36b; }
+.tik-robot .wire { fill: none; stroke: #0a2335; stroke-width: 3; }
+.tik-robot .bulb { fill: #7c8f97; stroke: #0a2335; stroke-width: 2; }
+.tik.working .tik-robot .bulb { fill: #ffd36b; }
+.tik-robot .arm { fill: none; stroke: #9fb4bd; stroke-width: 7; stroke-linecap: round; }
+.tik-robot .lead { fill: #ff9d5c; stroke: #0a2335; stroke-width: 2; }
+.tik:not(.working) .lead { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .tik.working .pencil { animation: tik-draw .7s ease-in-out infinite alternate; transform-origin: 84px 84px; }
+  @keyframes tik-draw { to { transform: rotate(9deg); } }
+}

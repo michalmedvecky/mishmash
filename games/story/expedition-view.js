@@ -2,6 +2,7 @@
 // Vzor: view.js (mountBeacon). Nečte pilot, neukládá mimo expedition-store.
 import { createExpedition, queryOwnership } from './expedition.js'
 import * as expeditionStore from './expedition-store.js'
+import { tikPanel } from './tik.js'
 
 const CLAIM_KEY = 'mishmash.expedition.v1.run'
 
@@ -17,17 +18,20 @@ function ensureStyle() {
   document.head.append(link)
 }
 
+const loadJson = name => fetch(new URL(`../content/${name}`, import.meta.url))
+  .then(r => { if (!r.ok) throw new Error(name); return r.json() })
+
 let chapterRequest
 function loadChapter() {
-  return chapterRequest ??= fetch(new URL('../content/expedition.json', import.meta.url))
-    .then(async r => { if (!r.ok) throw new Error('expedition.json'); return r.json() })
+  return chapterRequest ??= Promise.all([loadJson('expedition.json'), loadJson('tik.json')])
     .catch(e => { chapterRequest = undefined; throw e })
 }
 
 export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
   ensureStyle()
   root.innerHTML = '<p class="notice" role="status">Načítáme expedici…</p>'
-  let expedition, chapter, run, sailingKey
+  let expedition, chapter, tikText, run, sailingKey
+  let openDrawing = null  // rozbalený nákres, jen v této obrazovce
   let forceNextStart = false
 
   const content = document.createElement('div')
@@ -68,7 +72,7 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
     sailingKey = null
     stopActivity()
     const state = expedition.state
-    const { cargo, rewards } = state
+    const { cargo, rewards, tik } = state
     const available = expedition.availableRoutes()
     const allRoutes = chapter.routes
 
@@ -96,16 +100,19 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
         <ul class="exped-items">
           ${Object.entries(chapter.items).map(([id, item]) => {
             const loaded = cargo.includes(id)
+            const lent = tik.job === id
             return `<li>
-              <button type="button" class="exped-item ${loaded ? 'loaded' : ''}" data-item="${id}"
+              <button type="button" class="exped-item ${loaded ? 'loaded' : ''} ${lent ? 'lent' : ''}" ${lent ? 'disabled' : ''} data-item="${id}"
                 aria-pressed="${loaded}" title="${item.alone.cs}">
                 <span class="exped-item-name">${item.name.cs}</span>
-                <span class="exped-item-status">${loaded ? '✓ Na voru' : '+ Přidat'}</span>
+                <span class="exped-item-status">${loaded ? '✓ Na voru' : lent ? tikText.lent.cs : '+ Přidat'}</span>
               </button>
             </li>`
           }).join('')}
         </ul>
       </div>
+
+      ${tikPanel({ tik, cargo, items: chapter.items, text: tikText, open: openDrawing })}
 
       <div class="exped-routes">
         <h3>Trasy</h3>
@@ -113,6 +120,7 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
           const done = rewards.includes(route.reward?.id)
           const canDepart = available.some(r => r.id === route.id)
           const reward = route.reward
+          const missing = route.requires.includes(tik.job)
           return `<div class="exped-route ${done ? 'done' : canDepart ? 'ready' : ''}">
             <div class="exped-route-head">
               <strong>${route.name.cs}</strong>
@@ -124,7 +132,9 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
               <button type="button" class="exped-btn primary exped-depart" data-route="${route.id}">
                 ${chapter.actions.depart.cs} →
               </button>` : ''}
-            ${!canDepart && !done ? `<p class="exped-hint">${route.hint.cs}</p>` : ''}
+            ${!canDepart && !done && !missing ? `<p class="exped-hint">${route.hint.cs}</p>` : ''}
+            ${missing && !done ? `<p class="exped-missing">${chapter.items[tik.job].name.cs}: ${tikText.missing.cs}</p>
+              <button type="button" class="exped-btn" data-tik-take>${tikText.take.cs}</button>` : ''}
             ${done && reward?.home ? `<p class="exped-reward-note">${reward.home.cs}</p>` : ''}
           </div>`
         }).join('')}
@@ -146,6 +156,25 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
         showPacking()
       })
     })
+
+    // Překreslení zahodí prvek s fokusem, klávesnice i čtečka proto pokračují na Tikově odpovědi.
+    const tikAction = act => {
+      act()
+      showPacking()
+      content.querySelector('.tik-say').focus({ preventScroll: true })
+    }
+    content.querySelectorAll('[data-tik-give]').forEach(btn => btn.addEventListener('click', () => tikAction(() => {
+      openDrawing = null
+      expedition.delegate(btn.dataset.tikGive)
+    })))
+    content.querySelectorAll('[data-tik-take]').forEach(btn =>
+      btn.addEventListener('click', () => tikAction(() => expedition.recall())))
+    content.querySelectorAll('[data-tik-drawing]').forEach(btn => btn.addEventListener('click', () => {
+      const id = btn.dataset.tikDrawing
+      openDrawing = openDrawing === id ? null : id
+      showPacking()
+      content.querySelector(`.tik-line [data-tik-drawing="${id}"]`).focus({ preventScroll: true })
+    }))
 
     content.querySelectorAll('[data-route]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -345,7 +374,7 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
 
   const ready = async () => {
     try {
-      chapter = await loadChapter()
+      ;[chapter, tikText] = await loadChapter()
       if (signal.aborted) return
       expedition = createExpedition({ chapter, batch, store: expeditionStore })
     } catch {

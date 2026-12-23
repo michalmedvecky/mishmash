@@ -16,11 +16,18 @@ export function initialState() {
     lastApplied: null,  // id naposledy dokončeného běhu (chrání před duplikáty)
     rewards: [],        // id sebraných odměn (přetrvává přes návraty)
     assisted: false,    // posledni dokončení bylo asistované
+    tik: { job: null, drawings: [] },  // job: věc půjčená Tikovi, drawings: hotové nákresy (issue #19)
   }
 }
 
 function next(state, patch) {
   return { ...state, ...patch, revision: state.revision + 1 }
+}
+
+// Herní den končí dokončenou herní akcí, nikdy hodinami. Tik odevzdá nákres a věc je zpátky.
+// Bez práce se nic nemění, takže další akce nemůže přidat druhý nákres.
+function endDay({ job, drawings }) {
+  return { job: null, drawings: job === null || drawings.includes(job) ? drawings : [...drawings, job] }
 }
 
 /**
@@ -34,6 +41,10 @@ function next(state, patch) {
  *  nextLeg {runId, assisted}            sailing: dokončí úsek, pokračuje dalším
  *  finishRoute {runId, assisted, rewardId}  sailing -> packing: dokončí poslední úsek trasy
  *  returnHome                           sailing -> packing: bezplatný návrat k molu
+ *  delegate {item}                      packing: půjčí věc Tikovi (z mola i z voru), do konce herního dne chybí
+ *  recall                               packing: vezme věc zpátky, práce se zruší bez nákresu
+ *  endDay                               vyřešená úloha mimo expedici ukončí herní den
+ *                                       (nextLeg a finishRoute ho končí samy, stejným zápisem)
  */
 export function reduce(state, event) {
   switch (event?.type) {
@@ -41,7 +52,7 @@ export function reduce(state, event) {
       if (state.phase !== 'packing') return state
       const { item } = event
       if (typeof item !== 'string' || !item) return state
-      if (state.cargo.includes(item)) return state
+      if (state.cargo.includes(item) || state.tik.job === item) return state
       if (state.cargo.length >= CAPACITY) return state
       return next(state, { cargo: [...state.cargo, item] })
     }
@@ -89,6 +100,7 @@ export function reduce(state, event) {
         leg: state.leg + 1,
         activeRun: nextRunId ?? null,
         lastApplied: event.runId,
+        tik: endDay(state.tik),
         assisted: event.assisted === true,
       })
     }
@@ -105,6 +117,7 @@ export function reduce(state, event) {
         leg: 0,
         activeRun: null,
         lastApplied: event.runId,
+        tik: endDay(state.tik),
         rewards,
         assisted: event.assisted === true,
       })
@@ -112,6 +125,23 @@ export function reduce(state, event) {
     case 'returnHome': {
       if (state.phase !== 'sailing') return state
       return next(state, { phase: 'packing', route: null, leg: 0, activeRun: null })
+    }
+    case 'delegate': {
+      if (state.phase !== 'packing' || state.tik.job !== null) return state
+      const { item } = event
+      if (typeof item !== 'string' || !item || state.tik.drawings.includes(item)) return state
+      return next(state, {
+        cargo: state.cargo.filter(id => id !== item),
+        tik: { ...state.tik, job: item },
+      })
+    }
+    case 'recall': {
+      if (state.phase !== 'packing' || state.tik.job === null) return state
+      return next(state, { tik: { ...state.tik, job: null } })
+    }
+    case 'endDay': {
+      if (state.tik.job === null) return state
+      return next(state, { tik: endDay(state.tik) })
     }
     default:
       return state

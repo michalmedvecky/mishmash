@@ -14,6 +14,8 @@ Fáze a přechody popisuje [kapitola](GAME_DESIGN.md). lens má hodnotu 0 nebo 1
 
 Nová série otevře nový domov. Úplné smazání odstraní všechny místní příběhové série i rozpracované akce. Jiná karta musí reagovat na změnu série či výmaz. Při blokaci úložiště pokračuj v paměti s upozorněním. Neznámou novější verzi ani poškozený záznam nepřepisuj automaticky.
 
+Tikova práce (issue #19) je součást záznamu expedice `mishmash.expedition.v1.<batch>` jako `tik: {job, drawings}`. `job` je půjčená věc nebo null, `drawings` hotové nákresy bez opakování. Společný záznam dovolí uložit dokončený úsek i nákres jedním zápisem a smaže se spolu s expedicí. Čas se neukládá. Události reduceru jsou delegate, recall a endDay, poslední vznikne po vyřešené úloze mimo expedici. Verze záznamu zůstává 1: starší záznam bez `tik` se načte s prázdnou dílnou. Starší vydání hry pole ignoruje a při dalším zápisu expedice ho zahodí, náklad a odměny zůstanou.
+
 Trvalost řeší games/story/store.js (issue #5): `load(batch)` vrací `{state, status, stored?}`, `save(batch, state)` vrací `{saved, status}`, dále `resolve(batch, 'mine'|'stored')`, `clearAll()` a `watch(fn)`. Záznam je přímo stav reduceru. Stavy načtení: stored, new, memory (neuložený postup), conflict, corrupt, newer. Stavy zápisu: saved, unchanged, memory, conflict, protected, invalid.
 
 - Zápis projde, jen když se uložená revize od posledního `load` nezměnila. Jiná karta, výmaz nebo zápis bez `load` vrátí conflict a nic nepřepíše.

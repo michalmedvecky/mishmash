@@ -37,6 +37,19 @@ Na stole jsou čtyři předměty, na voru dvě místa. Každý předmět existuj
 3. Smíšená dvojice ukáže obě jednotlivé reakce z `alone`. Kombinace, která funguje pro druhou trasu, předvede svůj pokus a ukáže odpovídající čáru na mapě. Rozhodnutí přepnout zůstane hráči. Pip na požádání ukáže konkrétní dvojici.
 4. Než hráč vypluje, uvidí oba kusy, počet úseků jako uzly na provázku, náhled objevu a tlačítko bezplatného návratu. Při neúplné výbavě ukáže pokus, co ještě nefunguje. Přebalení nic nestojí a pokus není povinný.
 
+### Tikova dílna u mola (issue #19)
+
+Hráč půjčí Tikovi jednu ze čtyř věcí v Expedici. Tik bere pokyn doslova a nakreslí přesně jeden nákres. Do konce herního dne věc chybí na molu, takže trasa, která ji potřebuje, nejde vyplout. Druhá trasa zůstává volná.
+
+| Situace | Co se stane |
+|---|---|
+| Půjčení | Věc přejde k Tikovi, i kdyby byla na voru. Karta trasy řekne, co chybí. |
+| Náprava | **Vzít zpátky** vrátí věc hned a zdarma. Nákres nevznikne, práci lze zadat znovu. |
+| Konec herního dne | Dokončený úsek expedice nebo vyřešená úloha v kterékoli z deseti her. Neúspěch, návrat k molu ani volná plavba den nekončí. |
+| Odměna | Nákres na šňůře. Klepnutí ukáže nápovědu, k čemu věc pasuje. Každá věc má jediný nákres. |
+
+Rozhodnutí: herní den nemá hodiny. Návrat za minutu i za týden najde stejnou dílnu. Příběh Tika nepotřebuje a bez něj se nic nezamkne. Pravidla ověřuje `node check-tik.mjs`, hru v prohlížeči `node check-tik.cjs` při běžícím serveru.
+
 ### Cena a průchodnost
 
 Cena je počet herních úseků, které hráč projede. Jeden uzel odpovídá jednomu cíli v `legs`. Neúspěšný pokus nepřidá úsek. Neplatí se měnou, nečeká se na doplnění zásob. Pomlčka znamená, že daná cesta není s tímto nákladem připravená. Návrat i z rozjeté plavby stojí vždy 0 a na molu jsou opět všechny čtyři předměty.

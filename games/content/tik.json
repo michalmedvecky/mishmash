@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "id": "tik",
+  "locales": ["cs", "en"],
+  "title": { "cs": "Tikova dílna", "en": "Tik's workshop" },
+  "lent": { "cs": "U Tika", "en": "With Tik" },
+  "take": { "cs": "Vzít zpátky", "en": "Take it back" },
+  "play": { "cs": "Vybrat hru", "en": "Pick a game" },
+  "missing": { "cs": "teď u Tika. Vezmi si věc zpátky, nebo vyřeš jednu hru.", "en": "Tik has it now. Take it back, or solve one game." },
+  "say": {
+    "idle": { "cs": "Půjč mi jednu věc. Nakreslím přesně jednu věc.", "en": "Lend me one thing. I will draw exactly one thing." },
+    "working": { "cs": "Kreslím. Vyřeš jednu hru nebo dopluj jeden úsek a bude hotovo.", "en": "Drawing. Solve one game or sail one leg and it will be done." },
+    "done": { "cs": "Hotovo. Nákres visí nahoře, věc je zpátky na molu.", "en": "Done. The drawing hangs above, the thing is back on the pier." },
+    "all": { "cs": "Čtyři věci, čtyři nákresy. Úkol splněn.", "en": "Four things, four drawings. Task complete." }
+  },
+  "drawings": {
+    "lamp": { "cs": "Lampa má ve dně jamku. Co má výstupek stejného tvaru?", "en": "The lamp has a slot in its base. What has a bump of the same shape?" },
+    "cell": { "cs": "Článek má nahoře výstupek. Hledej jamku, kam zapadne.", "en": "The battery has a bump on top. Look for the slot it fits." },
+    "sail": { "cs": "Dírka v plachtě má tvar hvězdy. Čím ji zakryješ?", "en": "The hole in the sail is star-shaped. What could cover it?" },
+    "kit": { "cs": "Záplata je hvězda. Hledej stejně velkou dírku.", "en": "The patch is a star. Look for a hole of the same size." }
+  }
+}

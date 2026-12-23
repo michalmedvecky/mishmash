@@ -100,3 +100,22 @@ Rozhodnutí: dotyk a myš ovladače dosáhnou až 0,8 s po jejich zobrazení (`d
 aby dvojí ťuknutí při volbě prostředku nespustilo cestu. Další ťuknutí tuto dobu neprodlužují.
 Připravenost ukazuje rozsvícený rám a tlačítko přehrání. Klávesnice nečeká, ale opakovaný Enter
 se ignoruje a po volbě má focus Pip, ne vyražení. Ověření: `node check-route-stage.cjs` s běžícím serverem.
+
+### Návrat Pipa domů (#59)
+
+Fáze `home` se po skutečném přechodu z `lens` jednou přehraje v malovaném přístavu (`games/home/return-stage.js`).
+Stav je v té chvíli už uložený, scéna nic nezapisuje ani neuděluje. Pořadí: ticho a tma, tři pomalé záblesky
+(každý 1,5 s, mlha se s každým rozestoupí a Pipův stín je zřetelnější), „Vidím světlo!“, let po paprsku k Mimovi,
+chvíle ticha a teprve potom mapa s poděkováním. Amulet na záblesky odpovídá, aby bylo znát, komu světlo patří.
+
+Rozhodnutí:
+- Tři stávající repliky zazní jednotlivě ve své chvíli. Otázka na značku čeká, až hráč mapu sám otevře.
+- Na mapě je pět ostrovů, dva mají ptáčka z amuletu. Mapa pár předem nezvýrazní. Jiný ostrov jen zakývá značkou,
+  bez chyby a bez počítání pokusů. Nalezení se neukládá a nic nepodmiňuje, odplout lze kdykoli.
+- Přeskočení vede rovnou k poděkování a mapě. Skrytá stránka scénu pozastaví. Odchod a obnovení ji ukončí.
+- Každá další návštěva ukáže zabydlený přístav: Pip mává u domku a zůstala stopa trasy, letadlo s větrným rukávem,
+  nebo vor na úvazu. Zazní jen pozdrav „Vidím světlo! Mimo, už tě vidím!“.
+- Při omezeném pohybu je hned konečný obraz bez animací. Bez zvuku jsou repliky napsané a mají čas na přečtení.
+
+Ověření: `node check-return-stage.cjs` s běžícím serverem. V pilotu sledujeme, zda dítě řekne, kdo Pipa přivedl,
+a zda pár značek najde bez pomoci.

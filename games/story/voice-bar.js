@@ -34,6 +34,7 @@ export function voiceBar(root, voice, signal) {
   let shown
   function sync() {
     bar.hidden = !voice.available
+    root.querySelector('.hm')?.toggleAttribute('data-speaking', voice.speaking)
     if (shown !== voice.speaking) {
       shown = voice.speaking
       replay.innerHTML = shown ? ICONS.skip : ICONS.replay

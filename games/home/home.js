@@ -4,6 +4,7 @@
 import { icon } from './icons.js'
 import { sceneSVG } from './scene.js'
 import { routeStage } from './route-stage.js'
+import { lensStage } from './lens-stage.js'
 import { ornament } from '../story/state.js'
 
 const CSS = new URL('./home.css', import.meta.url).href
@@ -95,6 +96,7 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
   view.append(status)
   root.replaceChildren(view)
   const routeScene = routeStage(view, { arrival, pipIcon: bird, signal: events.signal })
+  const lens = lensStage(view, events.signal)
 
   const say = (text) => { status.textContent = text }
   const emit = (choice, extraFields = {}) => {
@@ -258,6 +260,7 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
     }
     panel.replaceChildren(head, talk, choices)
     routeScene.sync({ phase: phase.id, route: route?.id, result: extra.result, helpOpen })
+    lens.sync(phase.id)
     if (helpOpen) choices.querySelector('button')?.focus()
     onLines(newLines(phase.id, lineIds, resultIds))
   }

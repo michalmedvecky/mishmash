@@ -88,6 +88,23 @@ async function main() {
     assert.equal(await page.locator('.tik').innerHTML(), html)
     const storageState = await page.context().storageState()
     await done(page)
+    // Zablokujeme pouze zápis expedice. Úloha uspěje, trvalou odměnu neslibujeme.
+    page = await open(config, storageState)
+    await page.goto(BASE + '#colors')
+    await page.evaluate(key => {
+      const write = Storage.prototype.setItem
+      Storage.prototype.setItem = function (k, v) {
+        if (k === key) throw new DOMException('Full', 'QuotaExceededError')
+        return write.call(this, k, v)
+      }
+    }, KEY)
+    await solveColors(page)
+    assert.match(await page.locator('.tik-note').innerText(), /neuložil/)
+    assert.deepEqual(await tik(page), { job: 'lamp', drawings: [] })
+    await page.reload()
+    await dock(page)
+    assert.equal(await page.locator('[data-tik-take]').count(), 1)
+    await done(page)
     const outcomes = []
     for (const delay of [60_000, WEEK]) {
       page = await open(config, storageState)

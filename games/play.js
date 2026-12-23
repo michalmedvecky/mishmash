@@ -284,10 +284,13 @@ function play(game, level, signal, entered, entry) {
     feedback.textContent =
       text +
       (tip === null ? '' : tip === success ? ' Odhad vyšel.' : ' Dopadlo to jinak, než jsi čekal/a.')
-    if (success && endTikDay(activeBatch)) {
+    const drawing = success && endTikDay(activeBatch)
+    if (drawing) {
       const note = document.createElement('span')
       note.className = 'tik-note'
-      note.textContent = ' Tik dokreslil nákres. Visí u mola v Expedici. '
+      note.textContent = drawing.saved
+        ? ' Tik dokreslil nákres. Visí u mola v Expedici. '
+        : ' Tikův nákres se neuložil. Zatím je jen v této kartě. '
       feedback.append(note)
     }
     if (success) feedback.append(document.createElement('a'))

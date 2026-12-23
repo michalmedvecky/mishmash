@@ -5,6 +5,7 @@ import { initialState, reduce } from './games/story/expedition-state.js'
 import { createExpeditionStore, isValidState, PREFIX } from './games/story/expedition-store.js'
 import { createExpedition } from './games/story/expedition.js'
 import { endTikDay } from './games/story/tik.js'
+import { parseContent, toContent } from './games/story/world-parts.js'
 
 const read = name => JSON.parse(readFileSync(new URL(`./games/content/${name}`, import.meta.url)))
 const chapter = read('expedition.json'), text = read('tik.json')
@@ -85,7 +86,7 @@ const tests = {
     assert.equal(endTikDay(1, store), null)
     assert.equal(storage.writes, 0, 'bez práce se nic neukládá')
     exp.delegate('cell')
-    assert.equal(endTikDay(1, store), 'cell')
+    assert.deepEqual(endTikDay(1, store), { item: 'cell', saved: true, status: 'saved' })
     const saved = storage.getItem(PREFIX + 1), writes = storage.writes
     assert.equal(endTikDay(1, store), null)
     assert.equal(storage.getItem(PREFIX + 1), saved)
@@ -107,7 +108,7 @@ const tests = {
         const back = open()
         assert.deepEqual(back.exp.state.tik, { job: 'lamp', drawings: [] })
         assert.equal(storage.getItem(PREFIX + 1), before)
-        assert.equal(endTikDay(1, back.store), 'lamp')
+        assert.equal(endTikDay(1, back.store).saved, true)
         return storage.getItem(PREFIX + 1)
       } finally { Date.now = realNow }
     }
@@ -132,8 +133,48 @@ const tests = {
     const store = createExpeditionStore({ storage, target: null })
     const exp = createExpedition({ chapter, batch: 1, store })
     exp.delegate('lamp')
-    assert.equal(endTikDay(1, store), 'lamp')
+    assert.deepEqual(endTikDay(1, store), { item: 'lamp', saved: false, status: 'memory' })
     assert.deepEqual(store.load(1).state.tik.drawings, ['lamp'])
+  },
+  'plné úložiště: jeden dočasný nákres a obnovení zápisu bez duplikátu'() {
+    const { exp, store, storage, open } = setup()
+    exp.delegate('lamp')
+    const write = storage.setItem
+    storage.setItem = () => { throw new Error('quota') }
+    assert.deepEqual(endTikDay(1, store), { item: 'lamp', saved: false, status: 'memory' })
+    assert.deepEqual(open().exp.state.tik, { job: 'lamp', drawings: [] })
+    assert.equal(endTikDay(1, store), null)
+    storage.setItem = write
+    exp.reload()
+    exp.loadItem('lamp')
+    assert.deepEqual(open().exp.state.tik, { job: null, drawings: ['lamp'] })
+    assert.equal(endTikDay(1, store), null)
+  },
+  'cizí změna ani chráněný záznam se při dokončení nepřepíšou'() {
+    for (const status of ['conflict', 'protected']) {
+      const { exp, store, storage, open } = setup()
+      exp.delegate('lamp')
+      let other
+      const racing = { load: store.load, save(batch, state) {
+        if (status === 'conflict') open().exp.recall()
+        else storage.setItem(PREFIX + 1, JSON.stringify({ version: 999 }))
+        other = storage.getItem(PREFIX + 1)
+        return store.save(batch, state)
+      } }
+      assert.deepEqual(endTikDay(1, racing), { item: 'lamp', saved: false, status })
+      assert.equal(storage.getItem(PREFIX + 1), other)
+      assert.deepEqual(store.load(1).state.tik.drawings, ['lamp'])
+      assert.equal(endTikDay(1, store), null)
+    }
+  },
+  'přenos přijme starou expedici a sjednotí pořadí polí dílny'() {
+    const fresh = toContent('expedition', initialState())
+    const { tik, ...old } = fresh
+    assert.deepEqual(parseContent('expedition', old), fresh)
+    const reversed = { ...old, tik: { drawings: [], job: null } }
+    assert.equal(JSON.stringify(parseContent('expedition', reversed)), JSON.stringify(fresh))
+    assert.equal(parseContent('expedition', { ...old, unknown: true }), null)
+    assert.equal(parseContent('expedition', { ...old, tik: { ...tik, extra: true } }), null)
   },
   'neznámé události a věci stav nemění'() {
     const { exp } = setup()

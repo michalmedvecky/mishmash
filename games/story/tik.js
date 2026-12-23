@@ -4,14 +4,13 @@ import { reduce } from './expedition-state.js'
 import * as expeditionStore from './expedition-store.js'
 import { validBatch } from './store.js'
 
-/** Vrátí věc, jejíž nákres Tik touto akcí dokončil, jinak null. */
+/** Vrátí věc a výsledek zápisu. Bez nové práce vrací null. */
 export function endTikDay(batch, store = expeditionStore) {
   if (!validBatch(batch)) return null
   const { state } = store.load(batch)
   const after = reduce(state, { type: 'endDay' })
   if (after === state) return null
-  store.save(batch, after)
-  return state.tik.job
+  return { item: state.tik.job, ...store.save(batch, after) }
 }
 
 const star = 'M32 21l3.4 7 7.6 1-5.6 5.3 1.4 7.7-6.8-3.7-6.8 3.7 1.4-7.7-5.6-5.3 7.6-1z'

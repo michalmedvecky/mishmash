@@ -79,7 +79,7 @@ const tap = (page, name, options) => page.getByRole('button', { name, exact: tru
     assert.equal(conflict.status, 'conflict')
     assert.deepEqual([conflict.conflicts.beacon.mine.route, conflict.conflicts.beacon.server.route], ['raft', 'flight'])
     const decided = await tablet.call(worker, 'resolve',
-      { batch: 1, part: 'beacon', revision: conflict.conflicts.beacon.revision, keep: 'server' })
+      { batch: 1, part: 'beacon', revision: conflict.conflicts.beacon.revision, mine: conflict.conflicts.beacon.mine, keep: 'server' })
     assert.equal(decided.status, 'synced')
     assert.equal(world().variants[0].content.route, 'raft')
 

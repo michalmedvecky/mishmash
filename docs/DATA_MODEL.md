@@ -86,7 +86,7 @@ Operace nese `opId`, `profileId`, `part`, `baseRevision` a úplný `content`. Se
 
 - `importSeries({batch, profileId})` je jediný začátek přenosu. Bez něj se nic neposílá. Na zařízení patří k profilu jedna série. Stejně se připojí i druhé zařízení, do prázdné série se svět stáhne.
 - `sync(batch)` ověří profil, zopakuje nepotvrzenou operaci, pošle místní změny a stáhne cizí. Operaci uloží dřív, než ji odešle.
-- `resolve({batch, part, revision, keep})` platí jen pro revizi, kterou rodič viděl. Pokud hra mezitím pokračovala, nový postup se nepřepíše a vznikne nový dotaz.
+- `resolve({batch, part, revision, mine, keep})` platí jen pro konflikt, který rodič viděl: `revision` a `mine` jsou hodnoty ze zobrazeného `conflicts`. Když se mezitím změnil server nebo místní svět, nic se nepřepíše a volání vrátí aktualizovaný konflikt. Totéž platí pro postup vzniklý během čekání na odpověď.
 - Rozehraná aktivita odloží stažení (`busy`). Poškozený, novější nebo nedostupný místní záznam se nepřepíše (`blocked`), novější obsah serveru také ne (`newer`).
 - Po odmítnutí relace nebo spárování s jiným profilem se vazba změní na `detached`. Fronta i kopie serveru se zahodí, místní svět zůstane a pokračovat jde jen novým výslovným importem.
 - „Smazat všechny série“ odstraní i vazby a fronty. Odpověď, která dorazí po výmazu, nic neobnoví. Svět na serveru maže jen rodič smazáním profilu.

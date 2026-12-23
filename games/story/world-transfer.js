@@ -19,7 +19,8 @@ class Stop extends Error {
  *
  * importSeries({ batch, profileId })  výslovně přiřadí sérii k profilu a poprvé ji přenese
  * sync(batch)                         dokončí frontu, pošle místní změny a stáhne cizí
- * resolve({ batch, part, revision, keep })  rozhodnutí 'mine' | 'server' o zobrazené revizi
+ * resolve({ batch, part, revision, mine, keep })  rozhodnutí 'mine' | 'server' o zobrazeném konfliktu;
+ *                                     revision a mine jsou hodnoty z conflicts, které rodič viděl
  * unlink(batch)                       zruší vazbu, místní svět nechá beze změny
  *
  * Výsledek: { status, parts, applied, conflicts }
@@ -210,16 +211,18 @@ export function createTransfer({ api, storage, newId = randomId }) {
     return sync(batch)
   }
 
-  const resolve = ({ batch, part, revision, keep }) => {
+  const resolve = ({ batch, part, revision, mine: seen, keep }) => {
     if (!Object.hasOwn(PARTS, part) || !['mine', 'server'].includes(keep)) throw new TypeError('neznámá část nebo volba')
     return enqueue(batch, async run => {
       const { conflict, outbox } = slot(linkOf(batch, run.id), part)
-      // Rozhodnutí platí jen pro variantu, kterou rodič viděl, a odejde jen jednou.
+      // Rozhodnutí platí jen pro obě varianty, které rodič viděl, a odejde jen jednou.
+      // Jinak exchange vrátí aktualizovaný konflikt a místní postup zůstane.
       if (conflict && !outbox && conflict.revision === revision) {
         const mine = local(batch, part)
         if (!mine.ok) throw new Stop('blocked')
-        await send(run, part, operation(run, part, { type: 'resolve', conflictId: conflict.id,
-          baseRevision: revision, keep, content: mine.content }))
+        if (same(mine.content, parseContent(part, seen)))
+          await send(run, part, operation(run, part, { type: 'resolve', conflictId: conflict.id,
+            baseRevision: revision, keep, content: mine.content }))
       }
       await exchange(run)
     })

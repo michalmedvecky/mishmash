@@ -167,7 +167,7 @@ const tests = {
     assert.equal(b.sent.length, sent)
     // Hra během čekání pokračuje dál a rozhodnutí se týká aktuálního stavu.
     b.play('expedition', load('lamp'))
-    const done = await b.transfer.resolve({ batch: 1, part: 'beacon', revision: r.conflicts.beacon.revision, keep: 'mine' })
+    const done = await b.transfer.resolve({ batch: 1, part: 'beacon', revision: r.conflicts.beacon.revision, mine: r.conflicts.beacon.mine, keep: 'mine' })
     assert.equal(done.status, 'synced')
     world = exported()
     assert.deepEqual([world.parts.beacon.content.phase, world.parts.beacon.content.route], ['home', 'raft'])
@@ -181,7 +181,7 @@ const tests = {
     a.play('beacon', choose('flight')); b.play('beacon', choose('raft'))
     await a.transfer.sync(1)
     const { conflicts } = await b.transfer.sync(1)
-    const done = await b.transfer.resolve({ batch: 1, part: 'beacon', revision: conflicts.beacon.revision, keep: 'server' })
+    const done = await b.transfer.resolve({ batch: 1, part: 'beacon', revision: conflicts.beacon.revision, mine: conflicts.beacon.mine, keep: 'server' })
     assert.deepEqual([done.status, done.applied], ['synced', ['beacon']])
     assert.equal(b.state('beacon').route, 'flight')
     assert.deepEqual([exported().variants[0].status, exported().variants[0].content.route], ['server', 'raft'])
@@ -192,18 +192,45 @@ const tests = {
     const { a, b, exported } = await twoDevices()
     a.play('beacon', choose('flight')); b.play('beacon', choose('raft'))
     await a.transfer.sync(1)
-    const seen = (await b.transfer.sync(1)).conflicts.beacon.revision
+    const { revision: seen, mine } = (await b.transfer.sync(1)).conflicts.beacon
     a.play('beacon', ...deliver('r3')); await a.transfer.sync(1)
     // Server zjistí novější revizi až při odeslání rozhodnutí.
-    const r = await b.transfer.resolve({ batch: 1, part: 'beacon', revision: seen, keep: 'mine' })
+    const r = await b.transfer.resolve({ batch: 1, part: 'beacon', revision: seen, mine, keep: 'mine' })
     assert.equal(r.status, 'conflict')
     assert.equal(r.conflicts.beacon.server.phase, 'home')
     assert.equal(exported().parts.beacon.content.phase, 'home')
     // Stejné staré číslo už neprojde ani na zařízení.
     const sent = b.sent.length
-    assert.equal((await b.transfer.resolve({ batch: 1, part: 'beacon', revision: seen, keep: 'mine' })).status, 'conflict')
+    assert.equal((await b.transfer.resolve({ batch: 1, part: 'beacon', revision: seen, mine, keep: 'mine' })).status, 'conflict')
     assert.equal(b.sent.length, sent)
     assert.equal(b.state('beacon').route, 'raft')
+  },
+
+  async 'postup po zobrazení konfliktu se rozhodnutím nepřepíše'() {
+    for (const keep of ['mine', 'server']) {
+      const { a, b, exported } = await twoDevices()
+      a.play('beacon', choose('flight')); b.play('beacon', choose('raft'))
+      await a.transfer.sync(1)
+      const shown = (await b.transfer.sync(1)).conflicts.beacon
+      b.play('beacon', ...deliver('won')) // rodič má stále otevřený starý dotaz
+      const before = b.storage.getItem(STORY + 1), sent = b.sent.length
+      for (const mine of [shown.mine, undefined]) { // chybějící varianta se bere jako neviděná
+        const r = await b.transfer.resolve({ batch: 1, part: 'beacon', revision: shown.revision, mine, keep })
+        assert.deepEqual([r.status, r.applied], ['conflict', []])
+        assert.deepEqual([r.conflicts.beacon.mine.phase, r.conflicts.beacon.server.route], ['home', 'flight'])
+        assert.equal(b.storage.getItem(STORY + 1), before)
+      }
+      assert.equal(b.sent.length, sent, 'neplatné rozhodnutí neodejde')
+      assert.equal(exported().parts.beacon.content.route, 'flight')
+      // Rozhodnutí o aktualizovaném dotazu projde a odložená varianta obsahuje dokončený domov.
+      const now = (await b.transfer.sync(1)).conflicts.beacon
+      const done = await b.transfer.resolve({ batch: 1, part: 'beacon', revision: now.revision, mine: now.mine, keep })
+      assert.equal(done.status, 'synced')
+      const { parts, variants } = exported()
+      const [kept, other] = keep === 'mine' ? [parts.beacon.content, variants[0].content] : [variants[0].content, parts.beacon.content]
+      assert.deepEqual([kept.phase, kept.route, other.route], ['home', 'raft', 'flight'])
+      assert.equal(b.state('beacon').phase, keep === 'mine' ? 'home' : 'route')
+    }
   },
 
   async 'rozhodnutí se ztracenou odpovědí se uplatní jednou'() {
@@ -213,7 +240,7 @@ const tests = {
       await a.transfer.sync(1)
       const { conflicts } = await b.transfer.sync(1)
       b.loseResponse = true
-      assert.equal((await b.transfer.resolve({ batch: 1, part: 'beacon', revision: conflicts.beacon.revision, keep })).status, 'offline')
+      assert.equal((await b.transfer.resolve({ batch: 1, part: 'beacon', revision: conflicts.beacon.revision, mine: conflicts.beacon.mine, keep })).status, 'offline')
       assert.equal(b.state('beacon').route, 'raft')
       if (keep === 'server') b.play('beacon', ...deliver('r4')) // hra mezitím pokračuje
       b.online = true

@@ -3,6 +3,7 @@
 import { createExpedition, queryOwnership } from './expedition.js'
 import * as expeditionStore from './expedition-store.js'
 import { tikPanel } from './tik.js'
+import { harbor } from './harbor.js'
 
 const CLAIM_KEY = 'mishmash.expedition.v1.run'
 
@@ -88,6 +89,13 @@ export function mountExpedition(root, { batch, signal, returnLabel, onLeave }) {
 
     // Obě odměny
     const allDone = allRoutes.every(r => rewards.includes(r.reward?.id))
+
+    if (new URLSearchParams(location.search).get('pristav') === '1') {
+      harbor(content, { expedition, chapter, tikText, showPacking, showSailing, onLeave,
+        message: [resultMsg, allDone && chapter.ending.cs].filter(Boolean).join(' ') })
+      storageNotice()
+      return
+    }
 
     content.innerHTML = `<section class="exped-packing">
       ${allDone ? `<div class="exped-ending"><p>${chapter.ending.cs}</p></div>` : ''}

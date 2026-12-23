@@ -1,0 +1,61 @@
+body:has(.harbor) { overflow: hidden; }
+body:has(.harbor) header { display: none; }
+body:has(.harbor) .beacon-notice:not([hidden]) {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 31;
+  color: white; background: #103446; padding: 10px;
+}
+.harbor {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center;
+  background: #092435; isolation: isolate; overflow: hidden;
+}
+.harbor::before {
+  content: ''; position: absolute; inset: -35px; z-index: -1;
+  background: center / cover url('./harbor.webp'); filter: blur(26px) brightness(.53);
+}
+.hb-world {
+  position: relative; width: min(100vw, 64dvh); height: 100dvh;
+  box-shadow: 0 0 45px #04182788;
+}
+.hb-pier { width: 100%; height: 100%; display: block; pointer-events: none; }
+.harbor button[class^="hb-"] {
+  position: absolute; transform: translate(-50%, -50%); padding: 0; border: 0;
+  background: transparent; color: white; min-width: 44px; min-height: 44px;
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+}
+.harbor button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.harbor .hb-world img { pointer-events: none; }
+.hb-prop { touch-action: none; z-index: 2; }
+.hb-prop img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 5px 4px #251208ac); }
+.hb-hint img, .hb-paired img { filter: drop-shadow(0 0 3px #fffed1) drop-shadow(0 0 9px #ffae26); }
+.hb-paired[data-prop=lamp]::after {
+  content: ''; position: absolute; inset: 22% 0 10%; background: radial-gradient(circle,#fffbd4,#ffe1579e 25%,transparent 68%);
+}
+.hb-tik { left: 12%; top: 22%; width: 21%; height: 13%; }
+.hb-tik img { position: absolute; top: 67%; left: 8%; width: 85%; height: 68%; object-fit: contain; }
+.hb-tik, .hb-island { font-size: 32px; text-shadow: 0 2px 6px #002; }
+.hb-raft { position: absolute; inset: 27% 3% 62% 34%; border-radius: 50%; pointer-events: none; }
+.hb-signal {
+  position: absolute; top: 11%; left: 87%; width: 18%; aspect-ratio: 1;
+  transform: translate(-50%,-50%); background: radial-gradient(circle,#fff8ab,transparent 65%);
+  animation: hb-pulse 2.4s infinite ease-in-out; pointer-events: none;
+}
+.hb-ready::after {
+  content: ''; position: absolute; left: 40%; top: 65%; width: 22%; aspect-ratio: 1;
+  border: 3px solid #ffefae; border-radius: 50%; box-shadow: 0 0 14px gold;
+  animation: hb-pulse 1.65s ease-out infinite;
+}
+.hb-call { outline: 3px solid #ffe484; box-shadow: 0 0 18px #ffa731; animation: hb-call .7s ease-out 2 forwards; }
+@keyframes hb-call { to { box-shadow: none; outline-color: transparent; } }
+@keyframes hb-pulse { 0%,100% { opacity: .3; scale: .86; } 50% { opacity: 1; scale: 1.28; } }
+.harbor button.hb-back, .harbor button.hb-close {
+  top: max(10px,env(safe-area-inset-top)); left: max(10px,env(safe-area-inset-left));
+  transform: none; background: #092536bd; border: 1px solid #ffedbe9c; border-radius: 50%; font-size: 25px;
+}
+.harbor dialog { padding: 0; background: #133749; color: white; border: 0; border-radius: 18px; width: min(94vw,540px); max-height: 90dvh; }
+.harbor dialog::backdrop { background: #001b2cb8; }
+.harbor button.hb-close { left: auto; right: 5px; top: 4px; }
+.hb-status { position: absolute; left: 5%; right: 5%; bottom: 4%; opacity: 0; pointer-events: none; }
+.hb-visible { opacity: 1; background: #092536ef; padding: 12px; border-radius: 14px; z-index: 4; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .hb-signal, .hb-ready::after, .hb-call { animation: none; }
+}

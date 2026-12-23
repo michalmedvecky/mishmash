@@ -12,6 +12,8 @@ Komunikuj česky. GitHub Issues je jediný backlog. Nápady, chyby, rozhodnutí 
 
 ## Co zachovat
 
+U změn dětské herní obrazovky začni schválenou výtvarnou předlohou. Před sloučením přilož skutečné snímky hry z telefonu a tabletu, označ emulaci, porovnej výsledek s předlohou a zaznamenej první akci hráče bez nápovědy dospělého. Bez vizuálního ověření nech PR rozpracovaný. Cíl i následky ukaž přímo ve světě. Základní průchod musí fungovat bez čtení a posouvání stránky. Zachovej volitelné titulky, přístupné ovládání a omezený pohyb.
+
 - Aktuální aplikace je index.html a games/. Původní dilna.html a demo/ jsou oddělené. Deset her, volná plavba, poklady, režim Karty a místní výsledky musí dál fungovat.
 - Obtížnost určují důkazy o zvládnutí jednotlivých dovedností. Žádné věkové stropy, nucené série, tresty za pauzu ani blokace příběhu jedním typem úlohy.
 - Používej syntetická data. Do Gitu, issues, logů ani screenshotů nevkládej přístupy nebo skutečná data dětí. Stávající pilotní data zůstávají místní.

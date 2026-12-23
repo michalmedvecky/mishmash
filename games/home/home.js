@@ -101,7 +101,7 @@ export function homeView(root, { chapter, state, locale = 'cs', onIntent = () =>
 
   const say = (text) => { status.textContent = text }
   const mapChoice = phases.get('home').choices.find((choice) => choice.intent === 'view-map')
-  const returnScene = returnStage(view, { locale, onLines, say, solved: t(mapChoice.reaction) })
+  const returnScene = returnStage(view, { locale, onLines, say, solved: t(mapChoice.reaction), signal: events.signal })
   const emit = (choice, extraFields = {}) => {
     reaction = choice.reaction ? t(choice.reaction) : ''
     onIntent({ intent: choice.intent, choice: choice.id, ...(choice.route ? { route: choice.route } : {}), ...extraFields })

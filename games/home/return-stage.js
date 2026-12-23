@@ -104,13 +104,13 @@ function ensureStyle() {
 }
 
 /**
- * returnStage(view, { locale, onLines, say, solved })
+ * returnStage(view, { locale, onLines, say, solved, signal })
  *   onLines(ids)  asks for Pip's lines; the voice may speak them or leave them written
  *   say(text)     status for screen readers; solved is the chapter's own sentence about the two islands
  * stage.show(panel, before)  after every render of the home phase; before is the previous phase, null on return
  * stage.openMap()   stage.stop() when the phase or the whole view goes away
  */
-export function returnStage(view, { locale, onLines, say, solved }) {
+export function returnStage(view, { locale, onLines, say, solved, signal }) {
   ensureStyle()
   const words = WORDS[locale] ?? WORDS.cs
   const layer = document.createElement('div')
@@ -300,11 +300,15 @@ export function returnStage(view, { locale, onLines, say, solved }) {
     layer.append(map)
   }
 
-  // The second tap of a double tap lands on whatever has just opened or closed under the finger.
-  const repeated = event => event.detail > 0 && performance.now() - mapTurned < 400
+  // The second tap of a double tap lands on whatever has just opened or closed under the finger. The time of the tap
+  // itself decides: a busy device may deliver it much later.
+  const repeated = event => event.detail > 0 && event.timeStamp - mapTurned < 400
+  view.addEventListener('click', event => {
+    if (active && repeated(event) && event.target.closest?.('[data-intent=view-map]')) event.stopImmediatePropagation()
+  }, { capture: true, signal })
 
   function openMap() {
-    if (!active || view.hasAttribute('data-map') || performance.now() - mapTurned < 400) return
+    if (!active || view.hasAttribute('data-map')) return
     if (view.dataset.beat !== 'settled') rest('ready')
     if (!map) buildMap()
     mapTurned = performance.now()

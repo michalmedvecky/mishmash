@@ -5,7 +5,17 @@ const { chromium } = require('playwright')
 const url = process.argv[2] || 'http://127.0.0.1:8197/'
 const KEY = 'mishmash.story.v1.1'
 const button = (page, name) => page.getByRole('button', { name, exact: true })
-const beat = (page, name) => page.locator(`.hm[data-beat="${name}"]`).waitFor({ timeout: 25000 })
+// Beats pass by themselves, so a slow machine may ask for one that is already over. The page keeps the record
+// (window.beats); waiting for the current state would then wait forever.
+const beat = (page, name) => page.waitForFunction(name => window.beats.some(({ beat }) => beat === name), name, { timeout: 25000 })
+const during = (page, name) => page.evaluate(name => window.beats.find(({ beat }) => beat === name), name)
+// Stops the scene in the given beat as a locked screen does. Its own waiting for the page to be visible holds it there.
+const holdAt = (page, name) => page.evaluate(name => { window.holdAt = name }, name)
+const release = (page, wake) => page.evaluate(wake => {
+  window.holdAt = null
+  delete document.hidden
+  if (wake) document.dispatchEvent(new Event('visibilitychange'))
+}, wake)
 const now = page => page.locator('.hm').getAttribute('data-beat')
 const saved = page => page.evaluate(key => localStorage.getItem(key), KEY)
 const written = page => page.locator('.hm-line:not(.voiced)').evaluateAll(rows => rows.filter(row => row.getClientRects().length).map(row => row.dataset.line))
@@ -18,12 +28,16 @@ async function open(browser, { size = [375, 667], route = 'raft', motion = 'no-p
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 1, revision: 5, quest: 'beacon',
       phase: 'lens', route, activeRun: null, lens: 1, lastApplied: 'run', assisted: false }))
     if (!voice) localStorage.setItem('mishmash:voice', JSON.stringify({ on: false, captions: false }))
-    // Every beat with its time, and every spoken clip with its start and end.
+    // Every beat with its time and what was on screen when it began, and every spoken clip with its start and end.
     window.beats = []
     window.clips = []
     new MutationObserver(() => {
       const beat = document.querySelector('.hm')?.dataset.beat
-      if (beat && window.beats.at(-1)?.beat !== beat) window.beats.push({ beat, at: performance.now() })
+      if (!beat || window.beats.at(-1)?.beat === beat) return
+      window.beats.push({ beat, at: performance.now(),
+        written: [...document.querySelectorAll('.hm-line:not(.voiced)')].filter(row => row.getClientRects().length).map(row => row.dataset.line),
+        map: getComputedStyle(document.querySelector('.hm [data-intent=view-map]')).visibility === 'visible' })
+      if (window.holdAt === beat) Object.defineProperty(document, 'hidden', { configurable: true, value: true })
     }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-beat'] })
     const start = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function (...args) {
@@ -61,6 +75,31 @@ async function checkFrame(page, tag) {
   }
 }
 
+// A busy tablet delivers the second tap of a double tap late. What counts is when the finger came down.
+async function checkSlowTaps(browser) {
+  const { page, place, done } = await open(browser, { size: [844, 390], motion: 'reduce', voice: true })
+  await place()
+  await beat(page, 'ready')
+  const twice = async name => {
+    const { x, y, width, height } = await button(page, name).boundingBox()
+    await page.evaluate(() => document.addEventListener('click', () => {
+      setTimeout(() => { const from = performance.now(); while (performance.now() - from < 900); })
+    }, { once: true }))
+    const cdp = await page.context().newCDPSession(page)
+    const touches = []
+    for (const type of ['touchStart', 'touchEnd', 'touchStart', 'touchEnd']) {
+      touches.push(cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchStart' ? [{ x: x + width / 2, y: y + height / 2 }] : [] }))
+      await new Promise(done => setTimeout(done, 40))
+    }
+    await Promise.all(touches)
+    await page.waitForTimeout(600)
+  }
+  await twice('Prohlédnout mapu')
+  assert.ok(await page.locator('.rs-map').isVisible())
+  assert.equal(await page.locator('.rs-nod').count(), 0, 'opožděné druhé ťuknutí nic nevybere')
+  await done()
+}
+
 async function checkMap(page, tag, shot = () => {}) {
   const before = await saved(page)
   // The second tap of a double tap lands on the map that has just opened and must not choose anything.
@@ -92,7 +131,7 @@ async function checkMap(page, tag, shot = () => {}) {
 }
 
 async function checkSettled(page, route, tag) {
-  await beat(page, 'settled')
+  await page.locator('.hm[data-beat=settled]').waitFor()
   const [ornament, shown, other] = PIECES[route]
   assert.equal(await page.locator('.hm').getAttribute('data-ornament'), ornament)
   assert.ok(await page.locator(shown).isVisible(), `${tag}: stopa trasy`)
@@ -116,21 +155,21 @@ async function checkArrival(browser, options) {
   await place()
   await beat(page, 'pulse-1')
   assert.equal(JSON.parse(await saved(page)).phase, 'home', 'stav je uložený ještě před příletem')
-  assert.deepEqual(await written(page), [], 'nejdřív ticho')
-  assert.equal(await button(page, 'Prohlédnout mapu').isVisible(), false)
+  assert.deepEqual((await during(page, 'pulse-1')).written, [], 'nejdřív ticho')
+  assert.equal((await during(page, 'pulse-1')).map, false, 'mapa se objeví až s Pipem')
   await checkFrame(page, `${tag}/přílet`)
   await page.waitForTimeout(500)
   await shot('1-zablesk')
   await beat(page, 'seen')
-  assert.deepEqual(await written(page), ['home.light'])
+  assert.deepEqual((await during(page, 'seen')).written, ['home.light'])
   await page.waitForTimeout(1500)
   await shot('2-svetlo')
   await beat(page, 'fly')
   await page.waitForTimeout(1400)
-  assert.deepEqual(await written(page), [], 'let nic nezakrývá')
+  assert.deepEqual((await during(page, 'fly')).written, [], 'let nic nezakrývá')
   await shot('3-prilet')
   await beat(page, 'map')
-  assert.deepEqual(await written(page), ['home.map'])
+  assert.deepEqual((await during(page, 'map')).written, ['home.map'])
   await beat(page, 'ready')
   await page.waitForTimeout(900)
   await checkFrame(page, `${tag}/mapa čeká`)
@@ -179,14 +218,17 @@ async function checkSkip(browser) {
 
 async function checkInterrupted(browser) {
   const { page, place, done } = await open(browser, { voice: true, route: 'flight' })
-  await place()
   // Another tab or a locked screen: the scene waits instead of playing to nobody.
+  await holdAt(page, 'pulse-1')
+  await place()
   await beat(page, 'pulse-1')
-  await page.evaluate(() => Object.defineProperty(document, 'hidden', { configurable: true, value: true }))
   await page.waitForTimeout(3300)
   assert.equal(await now(page), 'pulse-1')
-  await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')) })
+  await release(page, true)
+  await holdAt(page, 'fly')
   await beat(page, 'fly')
+  await release(page)
+  assert.equal(await now(page), 'fly')
   const clips = await page.evaluate(() => window.clips.length)
   await leaveAndReturn(page)
   await checkSettled(page, 'flight', 'odchod během letu')
@@ -196,6 +238,7 @@ async function checkInterrupted(browser) {
   await done()
 
   const other = await open(browser)
+  await holdAt(other.page, 'pulse-2')
   await other.place()
   await beat(other.page, 'pulse-2')
   assert.equal(await other.page.locator(':focus').textContent(), 'Přeskočit přílet')
@@ -253,6 +296,7 @@ async function checkReduced(browser, size, route) {
       ['přeskočení a klávesnice', () => checkSkip(browser)],
       ['přerušení, odchod a obnovení', () => checkInterrupted(browser)],
       ['hlas', () => checkVoice(browser)],
+      ['opožděné dvojí ťuknutí', () => checkSlowTaps(browser)],
       ['omezený pohyb, mobil', () => checkReduced(browser, [375, 667], 'raft')],
       ['omezený pohyb, na šířku', () => checkReduced(browser, [844, 390], 'flight')],
     ].filter(([name]) => name.includes(process.argv[3] ?? ''))

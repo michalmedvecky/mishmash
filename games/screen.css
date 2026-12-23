@@ -299,3 +299,27 @@ dialog::backdrop {background: #10263788;}
 .voice-bar button[aria-pressed=true] {color:#162c3f; background:#ffd36b; border-color:#fff1b1;}
 .voice-bar button:disabled {opacity:.45; cursor:default;}
 .voice-bar button:focus-visible {outline:3px solid #fff; outline-offset:2px;}
+
+/* The first tap on the amulet stays inside the world even while its chapter and voice load. */
+body:has(#app > .beacon-loading) {
+  width: 100%; height: 100vh; height: 100dvh;
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  padding-bottom: env(safe-area-inset-bottom); background: #082735;
+}
+body:has(#app > .beacon-loading) > header { padding: 8px max(12px, 3%); box-shadow: none; }
+.beacon-loading {
+  height: 100%; display: grid; place-items: center;
+  background: linear-gradient(#06223844, #08273599), #123647 url('./home/pier-twilight.webp') 68% 72% / cover no-repeat;
+}
+.beacon-loading span {
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; white-space: nowrap; clip-path: inset(50%);
+}
+.beacon-loading::before {
+  content: ''; width: 72px; height: 72px; border: 3px solid #adfff4; border-radius: 50%;
+  box-shadow: 0 0 25px #58fadd, inset 0 0 25px #58fadd;
+  background: radial-gradient(circle, #dffff0, #58fadd 20%, #04799055 70%);
+  animation: beacon-arrival-glow 1.8s ease-in-out infinite;
+}
+@keyframes beacon-arrival-glow { 50% { transform: scale(1.13); opacity: .7; } }
+@media (prefers-reduced-motion: reduce) { .beacon-loading::before { animation: none; } }

@@ -6,12 +6,13 @@
 export const SKILLS = Object.freeze(['planning', 'combinatorics', 'experiment', 'spatial', 'memory', 'rule-shift'])
 export const OUTCOMES = Object.freeze(['success', 'failure', 'abandoned', 'control-error'])
 export const HELP = Object.freeze(['none', 'hint', 'together'])
-export const MODES = Object.freeze(['story', 'free'])
+export const MODES = Object.freeze(['story', 'pilot', 'free'])
 
 // Tunable hypotheses (LEARNING_MODEL rule v0.5).
 export const RULES = Object.freeze({
   minLevel: 1,
   maxLevel: 5,
+  startLevel: 1, // offered before any observation
   window: 5, // last distinct tasks at the offered level
   promote: 4, // independent successes in the window to offer a step up
   demote: 2, // consecutive independent failures on distinct tasks to offer a step down
@@ -29,7 +30,7 @@ const emptyCounts = () => ({ success: 0, failure: 0, hint: 0, together: 0, free:
 
 function skillState(rules) {
   return {
-    offered: rules.minLevel, // what we propose now
+    offered: rules.startLevel, // what we propose now
     demonstrated: 0, // highest level solved alone on a first attempt; never goes down
     window: [], // [{task, ok}] first independent results at the offered level since the last change
     tasks: {}, // key task|level|rules -> {first, fails}
@@ -46,6 +47,7 @@ export function createModel(options = {}) {
   for (const k of Object.keys(options)) if (k !== 'rules') throw new TypeError(`unknown-option:${k}`)
   const rules = Object.freeze({ ...RULES, ...(options.rules ?? {}) })
   for (const [k, v] of Object.entries(rules)) if (!Number.isSafeInteger(v) || v < 0) throw new TypeError(`rule:${k}`)
+  if (rules.startLevel < rules.minLevel || rules.startLevel > rules.maxLevel) throw new TypeError('rules')
   if (rules.minLevel < 1 || rules.maxLevel < rules.minLevel || rules.promote > rules.window || rules.demote < 1) throw new TypeError('rules')
   const skills = {}
   for (const s of SKILLS) skills[s] = skillState(rules)

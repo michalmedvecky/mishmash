@@ -48,6 +48,17 @@ pipVoice.needsText('sleeping.call')      // true: ukaž text; změny hlásí pip
 
 Příprava nahrávek: `node scripts/voice.mjs plan` vypíše jen nové a změněné repliky. Hotové soubory `ID.mp3` uloží `node scripts/voice.mjs import SLOŽKA` (potřebuje ffmpeg), který sjednotí hlasitost, zmenší je a zapíše manifest. Hlas, model, herecké pokyny (`direction`, `tags`), posun výšky (`filter`), oprávnění k užití a případný fonetický přepis jsou v `scripts/voice-pip.json`. ElevenLabs dostane pole `prompt` z výpisu, import pak posune hlas do klučičí polohy, takže do složky patří neupravené soubory. Změna hlasu znamená nahrát vše znovu.
 
+## Přenos světa
+
+| Soubor | Úloha |
+|---|---|
+| games/story/world-parts.js | Přenosný obsah majáku a expedice a jeho kontrola. Používá ho i testovací API. |
+| games/story/world-link.js | Vazba série na profil a nepotvrzená operace. Jediná část načtená se hrou, kvůli úplnému výmazu. |
+| games/story/world-transfer.js | Import, synchronizace a rozhodnutí o konfliktu. Zatím ho hra nevolá, obrazovku přidá #16. |
+| testapi/server.mjs | Syntetické API pro testy. Není ve webu ani v obrazu. |
+
+Pravidla jsou v [datovém modelu](DATA_MODEL.md#synchronizace-světa-issue-15). Volající dodá `api` s relací zařízení a časovým limitem požadavku.
+
 ## Pozdější platforma
 
 Od v0.4 samostatné rozhraní pro rodiče a jeden modulární backend s databází. Doporučený výchozí návrh je PostgreSQL. Konkrétní stack potvrď rozhodnutím v issue. Odděl ověřování rodin, synchronizaci, agregace a doporučení. Použij verzované požadavky a testy oddělení rodin. Služba nemá vyžadovat síť pro každý tah.

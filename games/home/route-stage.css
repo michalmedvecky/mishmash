@@ -1,0 +1,146 @@
+/* Issue #57: the route phase in the same pier as the arrival (#55). Everything hangs on .hm[data-route-stage]. */
+body:has(#app .hm[data-route-stage]) {
+  height: 100vh; height: 100dvh; min-height: 0;
+  padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+#app:has(.hm[data-route-stage]) > div:has(> .hm) { min-height: 0; }
+.hm[data-route-stage] {
+  --art-width: clamp(177.68cqh, 100cqw, 202cqh);
+  --art-height: calc(var(--art-width) * .5628);
+  --art-x: min(calc((100cqw - var(--art-width)) * .68), calc((100cqw - var(--art-width)) * .50));
+  --art-y: calc((100cqh - var(--art-height)) * .72);
+  --mimo-x: 12%;
+  --mimo-size: clamp(80px, 19cqh, 160px);
+  --side: clamp(80px, min(25cqw, 17cqh), 150px);
+  --ride: clamp(170px, min(62cqw, 40cqh), 400px);
+  --ride-bottom: calc(var(--side) + 6%);
+  display: block; position: relative; isolation: isolate; overflow: hidden; container-type: size;
+  max-width: none; height: 100%; min-height: max(360px, calc(100dvh - 76px)); padding: 0; margin: 0;
+  background: #123647;
+}
+#app .hm[data-route-stage] { max-width: none; height: auto; min-height: 0; }
+.hm[data-route-stage] .hm-scene {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; border-radius: 0; pointer-events: none;
+}
+.hm[data-route-stage][data-painted] .hm-scene { opacity: 0; }
+.hm[data-route-stage]:not([data-painted]) .hm-arrival-art,
+.hm[data-route-stage]:not([data-painted]) .hm-arrival-mimo { display: none; }
+.hm[data-route-stage] .hm-arrival-mist { opacity: .15; }
+.hm[data-route-stage] .hm-arrival-mimo { bottom: 24%; z-index: 3; }
+.hm[data-route-stage][data-painted] .hm-arrival-pip { opacity: .86; }
+.hm[data-route-stage] .hm-places { display: none; }
+.hm[data-route-stage] .hm-panel, .hm[data-route-stage] .hm-choices { display: contents; }
+
+/* Words stay for screen readers and captions; the pictures carry the choice. */
+.hm[data-route-stage] .hm-goal, .hm[data-route-stage] .hm-return,
+.hm[data-route-stage] .hm-choice:is(.rt-start, .rt-switch, .rt-help, .hm-leave) > span:not([aria-hidden]) {
+  position: absolute !important; width: 1px !important; height: 1px !important;
+  overflow: hidden !important; clip-path: inset(50%); white-space: nowrap;
+}
+.hm[data-route-stage] .hm-lines {
+  position: absolute; z-index: 4; left: 50%; top: 66px; transform: translateX(-50%);
+  width: min(94%, 660px); max-height: 30%; overflow: auto; gap: 5px;
+  font-size: clamp(14px, 2.6cqh, 19px); line-height: 1.3;
+}
+.hm[data-route-stage] .hm-lines > :not(.voiced, .hm-return) {
+  margin: 0; background: #071d2de8; border: 1px solid #a1c9d35c; border-radius: 12px; padding: 8px 13px;
+}
+.hm[data-route-stage] .hm-lines > .hm-note { border-left: 4px solid var(--hm-gold); }
+.hm[data-route-stage] .hm-lines > .hm-result:not(.voiced) { border: 2px dashed #81e7cd; }
+.hm[data-route-stage] .hm-lines:not(:has(> :not(.voiced, .hm-return))) { pointer-events: none; }
+.hm[data-route-stage] .voice-bar { position: absolute; top: 8px; right: 8px; margin: 0; z-index: 5; }
+.hm[data-route-stage] .voice-bar button { min-width: 46px; min-height: 46px; }
+
+.hm[data-route-stage] .hm-choice { position: absolute; z-index: 3; justify-content: center; margin: 0; }
+.hm[data-route-stage] .hm-choice[data-pointer-locked] { pointer-events: none; }
+.hm[data-route-stage] .hm-choice:focus-visible { outline: 3px solid #fff; outline-offset: 5px; }
+.hm[data-route-stage] .hm-leave {
+  left: 12px; top: 10px; width: 48px; height: 48px; min-height: 0; padding: 0; border-radius: 50%;
+  border: 1px solid #bbd5dc8c; background: #0a2335b8;
+}
+.hm[data-route-stage] .hm-leave svg { width: 27px; height: 27px; }
+
+.hm[data-route-stage] .hm-choice:is(.rt-start, .rt-switch, .rt-help) > svg { display: none; }
+
+/* The chosen vehicle is the start button. */
+.hm[data-route-stage] .rt-start, .hm[data-route-stage] .rt-parked {
+  left: calc(50% - var(--ride) / 2); bottom: var(--ride-bottom); width: var(--ride); height: calc(var(--ride) * .83);
+  padding: 0; border-radius: 28px; border: 3px solid #ffdf9766;
+  background: radial-gradient(ellipse at 50% 31%, #52768899, #08283fdd 75%);
+}
+.hm[data-route-stage] .rt-start { transition: border-color .3s, box-shadow .3s; }
+.hm[data-route-stage] .rt-start:not([data-pointer-locked]) {
+  border-color: var(--hm-gold); box-shadow: 0 0 0 4px #ffd36b55, 0 0 45px 10px #ffb347aa;
+}
+.rt-vehicle { position: absolute; inset: 4%; display: grid; place-items: center; pointer-events: none; }
+.rt-picture {
+  position: absolute; inset: 0; background: url('./transport-sprites.webp') no-repeat; background-size: 200% 100%;
+}
+.rt-raft .rt-picture { background-position: right center; }
+.rt-flight .rt-picture { background-position: left center; }
+.rt-vehicle > svg { width: 55%; height: 55%; color: #ffe4a3; }
+.hm[data-transports] .rt-vehicle > svg, .hm:not([data-transports]) .rt-picture { display: none; }
+.hm[data-route-stage] .rt-go {
+  position: absolute; z-index: 1; right: -8px; bottom: -8px; display: grid; place-items: center;
+  width: clamp(56px, 24%, 92px); aspect-ratio: 1; border-radius: 50%; color: #162c3f; background: var(--hm-gold);
+  border: 3px solid #fff1b1; opacity: .25; transform: scale(.75); transition: opacity .3s, transform .3s;
+}
+.hm[data-route-stage] .rt-go svg { width: 55%; height: 55%; fill: currentColor; }
+.hm[data-route-stage] .rt-start:not([data-pointer-locked]) .rt-go { opacity: 1; transform: none; }
+
+/* The other vehicle stays on the side where it was offered; Pip takes the other corner. */
+.hm[data-route-stage] .rt-switch, .hm[data-route-stage] .rt-help {
+  bottom: 3%; width: var(--side); height: var(--side); min-height: 0; padding: 0; color: #fff0ba;
+  border: 2px solid #a6d9cdaa; border-radius: 22px; background: #08283fd9;
+}
+.hm[data-route-stage] .rt-switch[data-other=flight] { left: 4%; }
+.hm[data-route-stage] .rt-switch[data-other=raft] { right: 4%; }
+.hm[data-route-stage][data-route=flight] .rt-help { left: 4%; }
+.hm[data-route-stage][data-route=raft] .rt-help { right: 4%; }
+.rt-badge {
+  position: absolute; z-index: 1; right: -7px; top: -7px; display: grid; place-items: center;
+  width: 34px; height: 34px; border-radius: 50%; color: #162c3f; background: var(--hm-gold);
+}
+.rt-bird { width: 76%; height: 76%; }
+.rt-bird svg { display: block; width: 100%; height: 100%; }
+.rt-bird .hm-pip-body { filter: none; }
+
+/* Pip's offer: three picture cards in a row, the vehicle waits above them. */
+.hm .rt-parked { display: none; position: absolute; box-sizing: border-box; }
+.hm[data-route-stage][data-help] .rt-parked {
+  display: block; z-index: 2; --ride: clamp(130px, min(44cqw, 26cqh), 260px); --ride-bottom: calc(var(--side) + 20%);
+}
+.hm[data-route-stage][data-help] .hm-choice {
+  --card: min(30cqw, 160px);
+  bottom: 3%; width: var(--card); height: var(--side); min-height: 92px; flex-direction: column; gap: 4px;
+  padding: 6px; text-align: center; font-size: 14px; line-height: 1.15; border-radius: 20px;
+}
+.hm[data-route-stage][data-help] .hm-choice svg { width: 40px; height: 40px; flex: none; }
+.hm[data-route-stage][data-help] .hm-help-hint { left: calc(50% - var(--card) * 1.5 - 8px); }
+.hm[data-route-stage][data-help] .hm-help-together { left: calc(50% - var(--card) / 2); }
+.hm[data-route-stage][data-help] .hm-help-decline { left: calc(50% + var(--card) / 2 + 8px); }
+.hm[data-route-stage] .hm-offer:not(.voiced) {
+  position: absolute; z-index: 4; left: 50%; bottom: calc(max(var(--side), 92px) + 5%); transform: translateX(-50%);
+  width: min(94%, 520px); padding: 8px 13px; text-align: center; border-radius: 12px; background: #071d2de8;
+}
+
+/* A way that cannot be taken just now: the chosen one fades and the other one calls. */
+.hm[data-route-stage][data-result=unavailable] .rt-start .rt-vehicle { filter: grayscale(1); opacity: .55; }
+.hm[data-route-stage][data-result=unavailable] .rt-switch {
+  border-color: var(--hm-gold); box-shadow: 0 0 30px 8px #ffb347aa;
+}
+
+/* Only the picture bobs: the button itself stays where the finger aims. */
+.hm[data-route-stage] .rt-start:not([data-pointer-locked]) .rt-vehicle { animation: rt-ready 2.2s ease-in-out infinite; }
+@keyframes rt-ready { 50% { transform: translateY(-7px); } }
+@media (max-height: 520px) and (orientation: landscape) {
+  .hm[data-route-stage] { --ride: clamp(150px, min(34cqw, 50cqh), 260px); --ride-bottom: 4%; --side: clamp(76px, 24cqh, 110px); }
+  .hm[data-route-stage] .hm-lines { top: 6px; left: 46%; width: min(52%, 540px); max-height: 30%; font-size: 14px; }
+  .hm[data-route-stage] .hm-arrival-mimo { bottom: 34%; }
+  .hm[data-route-stage][data-help] .rt-parked { --ride: clamp(100px, 32cqh, 170px); --ride-bottom: 46%; }
+  .hm[data-route-stage] .hm-offer:not(.voiced) { bottom: calc(92px + 4%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm[data-route-stage] *, .hm[data-route-stage] *::before { animation: none !important; transition: none !important; }
+}

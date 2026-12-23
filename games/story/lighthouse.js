@@ -14,12 +14,12 @@ export function createBeacon({ chapter, batch, store, runId = () => `beacon-${cr
     return true
   }
 
-  function start() {
+  function start(difficulty = {}) {
     if (active || loaded.state.phase !== 'route') return null
     const route = chapter.routes.find(({ id }) => id === loaded.state.route)
     const checked = validateRequest({
       version: VERSION, runId: runId(), questId: chapter.id, stepId: 'route',
-      game: route.activity, variant: route.variant, mode: 'story', difficulty: {},
+      game: route.activity, variant: route.variant, mode: 'story', difficulty,
       seed: loaded.state.revision,
     })
     if (!checked.ok || !apply({ type: 'startRun', runId: checked.value.runId })) return null

@@ -24,6 +24,8 @@ Trvalost řeší games/story/store.js (issue #5): `load(batch)` vrací `{state, 
 - `watch` hlásí changed/removed pro sérii, cleared při `localStorage.clear()` a series při změně mishmash.play.v1. Smazání záznamu nebo pilotu v jiné kartě je výmaz a zruší i neuložený postup.
 - Tlačítko „Smazat všechny série“ volá i `clearAll()` a při `{cleared: false}` rodiče upozorní. Kontrola revize a zápis nejsou atomické napříč kartami, okno je jen mezi `getItem` a `setItem`. Test: `node check-story-store.mjs`.
 
+Klíč mishmash.adapt.v1 drží výsledky misí pro výběr obtížnosti: `{"version":1,"records":[{"batch":1,"after":12,"observation":{…}}]}`. observation má tvar ze [skills.js](../games/adapt/skills.js), after je počet pilotních událostí v okamžiku výsledku a určuje pořadí bez hodin. Drží se posledních 500 záznamů. Poškozený nebo novější záznam se nepřepíše. „Smazat všechny série“ ho odstraní. Test: `node check-adapt.mjs`.
+
 ## Server od v0.4
 
 | Objekt | Rozsah a pravidla |
@@ -66,6 +68,37 @@ Před ostrým sběrem schval v issue dobu uchování včetně záloh, obsah expo
 
 **Jednotná odpověď pro nedostupný kód:** `POST /pairings/redeem` vždy vrátí HTTP 410 pro kód, který nelze uplatnit (použitý, expirovaný, zrušený po výmazu profilu, nebo neznámý). Klient nedokáže rozlišit stav kódu, čímž se brání sondování.
 
+### Synchronizace světa (issue #15)
+
+Svět profilu má dvě části, `beacon` (maják) a `expedition` (expedice). Každá má na serveru vlastní revizi, stejně jako mají doma oddělené klíče. Dva offline zápisy do různých částí se proto zachovají oba bez dotazu. O konflikt jde, jen když obě zařízení změnila stejnou část.
+
+Přenáší se obsah části bez `revision`, `activeRun` a `lastApplied`. Ty patří zařízení. Rozehraná aktivita na druhém zařízení začne novým pokusem, trasa a úsek zůstanou. Pilotní pokusy a poklady se nepřenášejí.
+
+| Operace | Kdo | Výsledek |
+|---|---|---|
+| `GET /world` | spárované zařízení | `profileId`, `formatVersion` a části `{revision, content}` vlastního profilu |
+| `POST /world/ops` `write` | spárované zařízení | 200 s novou revizí, nebo 409 s aktuální variantou serveru a `conflictId` |
+| `POST /world/ops` `resolve` | spárované zařízení | uplatní volbu `keep: mine` nebo `server`, nebo 409, když mezitím přibyla novější revize |
+
+Operace nese `opId`, `profileId`, `part`, `baseRevision` a úplný `content`. Server v jedné transakci ověří profil relace, revizi i obsah a uloží odpověď.
+
+- **Opakovaný přenos:** stejné `opId` se stejným tělem vrátí původní odpověď, s jiným tělem 422. Zápis shodný s aktuálním obsahem revizi nezvýší.
+- **Konflikt:** server uloží odmítnutou variantu a aktuální svět nezmění. Po rozhodnutí uchová tu, která neplatí. Obě jsou v rodičovském exportu.
+- **Smazaný profil nebo odvolané zařízení:** 401, 403 nebo 410. Operace s jiným `profileId`, než má relace, dostane 403.
+
+**Zařízení** (`games/story/world-transfer.js`) drží vazbu v `mishmash.link.v1.<batch>`: profil, poslední potvrzený obsah a revizi, nejvýše jednu odeslanou nepotvrzenou operaci na část a otevřený konflikt. Relaci neukládá. Další místní změny čekají přímo v uloženém světě, takže fronta neroste.
+
+- `importSeries({batch, profileId})` je jediný začátek přenosu. Bez něj se nic neposílá. Na zařízení patří k profilu jedna série. Stejně se připojí i druhé zařízení, do prázdné série se svět stáhne.
+- `sync(batch)` ověří profil, zopakuje nepotvrzenou operaci, pošle místní změny a stáhne cizí. Operaci uloží dřív, než ji odešle.
+- `resolve({batch, part, revision, mine, keep})` platí jen pro konflikt, který rodič viděl: `revision` a `mine` jsou hodnoty ze zobrazeného `conflicts`. Když se mezitím změnil server nebo místní svět, nic se nepřepíše a volání vrátí aktualizovaný konflikt. Totéž platí pro postup vzniklý během čekání na odpověď.
+- Rozehraná aktivita odloží stažení (`busy`). Poškozený, novější nebo nedostupný místní záznam se nepřepíše (`blocked`), novější obsah serveru také ne (`newer`).
+- Po odmítnutí relace nebo spárování s jiným profilem se vazba změní na `detached`. Fronta i kopie serveru se zahodí, místní svět zůstane a pokračovat jde jen novým výslovným importem.
+- „Smazat všechny série“ odstraní i vazby a fronty. Odpověď, která dorazí po výmazu, nic neobnoví. Svět na serveru maže jen rodič smazáním profilu.
+
+Adaptér čte a zapisuje jako další karta. Otevřená hra v jiné kartě se překreslí. Ve stejné kartě musí volající po neprázdném `applied` zobrazení znovu načíst, jinak další tah ohlásí místní konflikt.
+
+Ostrý server ještě neexistuje. Smlouvu ověřuje `testapi/server.mjs` v paměti jednoho procesu, skutečný souběh vyžaduje databázovou transakci. Před provozem je potřeba schválit, jak dlouho uchovávat odpovědi operací a odložené varianty. Smazaná odpověď nezpůsobí ztrátu, opakování jen skončí shodou nebo konfliktem. Test: `node check-world-transfer.mjs` a `node check-world-transfer.cjs`.
+
 ### Uchování a výmaz (issue #13)
 
 Testovací úložiště zaniká po testu bez záloh. Před ostrým provozem je nutné v issue schválit:
@@ -74,4 +107,4 @@ Testovací úložiště zaniká po testu bez záloh. Před ostrým provozem je n
 - Termín dokončení výmazu a postup obnovy bez návratu smazaných profilů.
 - Srozumitelný popis pro rodiče i dítě.
 
-Test: `node check-identity.mjs`. Omezení: klientské úložiště (localStorage) zůstává po spárování neověřeno do #15 — bez klientského adaptéru ověřujeme jen serverový export.
+Test: `node check-identity.mjs`. Místní úložiště po spárování a importu ověřuje `node check-world-transfer.mjs`.

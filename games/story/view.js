@@ -6,6 +6,7 @@ import { validateChapter } from './content.js'
 import * as store from './store.js'
 import { pipLines } from './voice-lines.js'
 import { pipVoice as voice } from './voice.js'
+import { historyData } from '../metrics.js'
 import { voiceBar } from './voice-bar.js'
 
 let chapterRequest
@@ -22,8 +23,10 @@ function loadChapter() {
 }
 
 export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
-  root.innerHTML = '<p class="notice" role="status">Načítáme Tři záblesky…</p>'
+  root.innerHTML = '<div class="beacon-loading" role="status"><span>Načítáme Tři záblesky…</span></div>'
   let beacon, chapter, lines, home, run, pendingHelp
+  let adapt // difficulty suggestions; the story runs with the original tasks when they cannot load
+  let chosen = null // {route, step} picked by the player for this visit
   const content = document.createElement('div')
   const notice = document.createElement('div')
   notice.className = 'beacon-notice'
@@ -98,8 +101,31 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
     showHome(undefined, true)
   }
 
-  async function startActivity() {
-    const request = beacon.start()
+  // Suggested step for the chosen route, or the player's own pick. null = original task.
+  function difficulty() {
+    const route = chapter.routes.find(({ id }) => id === beacon.state.route)
+    if (!adapt || !route) return null
+    try {
+      const suggested = adapt.recommend({ game: route.activity, batch, events: historyData().events, mission: adapt.store.records() })
+      if (!suggested) return null
+      const step = chosen?.route === route.id ? chosen.step : suggested.step
+      return { route: route.id, step, max: suggested.max, level: adapt.levelAt(route.activity, step) }
+    } catch {
+      return null
+    }
+  }
+
+  // Measuring must never break the mission.
+  function measure(request, result) {
+    try {
+      const observation = adapt?.missionObservation(request, result)
+      if (observation) adapt.store.add({ batch, after: historyData().events.length, observation })
+    } catch {}
+  }
+
+  async function startActivity(changed = '') {
+    const task = difficulty()
+    const request = beacon.start(task ? { level: task.level } : {})
     if (!request) return
     const current = new AbortController()
     const options = { signal: current.signal }
@@ -107,7 +133,7 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
     const route = chapter.routes.find(({ id }) => id === beacon.state.route)
     const help = pendingHelp
     pendingHelp = null
-    home.destroy()
+    home?.destroy()
     home = null
     voice.stop()
     content.innerHTML = `<article class="game beacon-activity" data-game="${request.game}">
@@ -116,6 +142,8 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
       <div class="scene"><div id="stage"></div></div>
       <div class="desk"><div id="controls"></div></div>
       <div class="beacon-options">
+        <button type="button" data-action="easier" hidden>Lehčí krok</button>
+        <button type="button" data-action="harder" hidden>Těžší výzva</button>
         <button type="button" data-action="switch">Zkusit jinou cestu</button>
         <button type="button" data-action="leave">Odejít</button>
       </div>
@@ -142,6 +170,17 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
     title.focus()
     get('#brief p').textContent = route.goal.cs
     get('[data-action=switch]').addEventListener('click', switchRoute, options)
+    for (const [action, move, note] of [['easier', -1, 'Teď zkoušíš lehčí úkol.'], ['harder', 1, 'Teď zkoušíš těžší úkol.']]) {
+      const button = get(`[data-action=${action}]`)
+      button.hidden = !task || task.step + move < 1 || task.step + move > task.max
+      button.addEventListener('click', () => {
+        chosen = { route: task.route, step: task.step + move }
+        pendingHelp = null
+        stopActivity()
+        beacon.cancel()
+        startActivity(note)
+      }, options)
+    }
     let activity
     const exitActivity = () => {
       if (activity) {
@@ -161,6 +200,7 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
       if (run !== current || signal.aborted) return
       const accepted = beacon.receive(result)
       if (!accepted) return
+      measure(request, accepted)
       if (accepted.status === 'retry') {
         say(`${route.id}.retry`, attemptFeedback)
       } else showHome(accepted.status, true)
@@ -181,7 +221,7 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
         let locked = []
         function busy(on) {
           if (on) {
-            locked = [hint, together, ...controls.querySelectorAll('button:enabled,input:enabled,select:enabled')]
+            locked = [hint, together, ...actions.querySelectorAll('[data-action=easier],[data-action=harder]'), ...controls.querySelectorAll('button:enabled,input:enabled,select:enabled')]
             for (const control of locked) control.disabled = true
           } else {
             for (const control of locked) control.disabled = false
@@ -213,7 +253,7 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
       return
     }
     if (current.signal.aborted) return
-    say()
+    say(null, changed)
     const instructions = controls.querySelector(':scope > p')
     if (instructions) feedback.before(instructions)
     upgradeDials(controls, current.signal)
@@ -242,6 +282,9 @@ export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
       chapter = chapterData
       lines = pipLines(chapter)
       await voice.open(lines)
+      adapt = await Promise.all([import('../adapt/mission.js'), import('../adapt/catalog.js'), import('../adapt/store.js')])
+        .then(([mission, catalog, records]) => ({ ...mission, levelAt: catalog.levelAt, store: records.adaptStore }))
+        .catch(() => undefined)
       if (signal.aborted) return
       beacon = createBeacon({ chapter, batch, store })
     } catch {

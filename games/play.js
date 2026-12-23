@@ -3,6 +3,7 @@ import { clearAll as forgetStory, load as loadStory, watch as watchStory, validB
 import { mountBeacon } from './story/view.js'
 import { mountExpedition } from './story/expedition-view.js'
 import { load as loadExpedition, watch as watchExpedition, clearAll as forgetExpedition } from './story/expedition-store.js'
+import { clearAll as forgetLinks } from './story/world-link.js'
 import { expeditionLinkLabel } from './world.js'
 import { fan } from './fan.js'
 import { tide } from './tide.js'
@@ -393,12 +394,13 @@ function stats() {
       erase()
       forgetTreasures()
       rememberInvitation(null)
+      const links = forgetLinks()
       const story = forgetStory()
       const expedition = forgetExpedition()
       const adapted = adaptStore.clear()
       rememberIsland(null, null)
       stats()
-      if (!story.cleared || !expedition.cleared || !adapted)
+      if (!links.cleared || !story.cleared || !expedition.cleared || !adapted)
         alert('Příběhové série se nepodařilo smazat, úložiště prohlížeče není dostupné. Zkus to znovu nebo smaž data webu v nastavení prohlížeče.')
     }
   }

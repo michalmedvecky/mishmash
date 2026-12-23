@@ -92,6 +92,8 @@ Test `node check-screen.cjs` používá stejný Playwright a místní server jak
 
 Test `node check-story-state.mjs` prověří čistý reducer stavu majáku (obě trasy, změnu volby, dvojí odeslání, staré ID, zrušení a asistované dokončení) bez DOM. Test `node check-story-store.mjs` prověří ukládání domova po sériích: obnovu, novou sérii, druhou kartu, úplný výmaz, výpadek úložiště, poškozený záznam a novější verzi.
 
+`node check-identity.mjs` a `node check-world-transfer.mjs` ověří smlouvu testovacího API: oddělení rodin, párování, výslovný import série, offline zápisy ze dvou zařízení, opakovaný přenos, konflikt, výmaz a nedostupné úložiště. Při běžícím serveru `node check-world-transfer.cjs` projde stejnou cestu ve dvou oddělených prohlížečích. Hra zatím na žádný server nic neposílá.
+
 `node check-skills.mjs` simuluje model šesti dovedností (stejná historie u různých věků, nerovnoměrný profil, přestřelení, dvojí doručení, náhodné pokusy, pomoc a jiný kontext) bez DOM.
 
 `node check-adapt.mjs` ověří mapování oblastí na úlohy a výběr obtížnosti v misích bez DOM, `node check-adapt.cjs` (Playwright, běžící server) lehčí i těžší stupeň obou cest majáku. Viz [obtížnost uvnitř misí](docs/LEARNING_MODEL.md#obtížnost-uvnitř-misí).

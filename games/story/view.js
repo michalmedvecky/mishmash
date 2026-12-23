@@ -23,7 +23,7 @@ function loadChapter() {
 }
 
 export function mountBeacon(root, { batch, signal, returnLabel, onLeave }) {
-  root.innerHTML = '<p class="notice" role="status">Načítáme Tři záblesky…</p>'
+  root.innerHTML = '<div class="beacon-loading" role="status"><span>Načítáme Tři záblesky…</span></div>'
   let beacon, chapter, lines, home, run, pendingHelp
   let adapt // difficulty suggestions; the story runs with the original tasks when they cannot load
   let chosen = null // {route, step} picked by the player for this visit

@@ -224,7 +224,8 @@ body:has(#app .hm[data-intro]) { height: 100vh; height: 100dvh; min-height: 0; }
   animation: hm-signal-ring 1.8s ease-in-out infinite;
 }
 .hm-jewel::after { animation-delay: .6s; }
-.hm-tower-target {
+/* Keep the lighthouse centered even when play.css applies button:active. */
+.hm[data-intro] .hm-tower-target {
   left: clamp(12%, calc(var(--art-x) + var(--art-width) * .713), 89%);
   top: clamp(20%, calc(var(--art-y) + var(--art-height) * .20), 54%);
   width: clamp(66px, 11cqh, 126px); aspect-ratio: 1; transform: translate(-50%, -50%);

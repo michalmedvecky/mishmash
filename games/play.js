@@ -16,6 +16,7 @@ import { upgradeSwitches } from './switches.js'
 import { upgradeDials } from './dials.js'
 import { beginVisit } from './visit.js'
 import { levels } from './progress.js'
+import { adaptStore } from './adapt/store.js'
 import { report, renderReport, aiData } from './parents.js'
 import {
   historyData,
@@ -396,9 +397,10 @@ function stats() {
       const links = forgetLinks()
       const story = forgetStory()
       const expedition = forgetExpedition()
+      const adapted = adaptStore.clear()
       rememberIsland(null, null)
       stats()
-      if (!links.cleared || !story.cleared || !expedition.cleared)
+      if (!links.cleared || !story.cleared || !expedition.cleared || !adapted)
         alert('Příběhové série se nepodařilo smazat, úložiště prohlížeče není dostupné. Zkus to znovu nebo smaž data webu v nastavení prohlížeče.')
     }
   }

@@ -22,6 +22,8 @@ Trvalost řeší games/story/store.js (issue #5): `load(batch)` vrací `{state, 
 - `watch` hlásí changed/removed pro sérii, cleared při `localStorage.clear()` a series při změně mishmash.play.v1. Smazání záznamu nebo pilotu v jiné kartě je výmaz a zruší i neuložený postup.
 - Tlačítko „Smazat všechny série“ volá i `clearAll()` a při `{cleared: false}` rodiče upozorní. Kontrola revize a zápis nejsou atomické napříč kartami, okno je jen mezi `getItem` a `setItem`. Test: `node check-story-store.mjs`.
 
+Klíč mishmash.adapt.v1 drží výsledky misí pro výběr obtížnosti: `{"version":1,"records":[{"batch":1,"after":12,"observation":{…}}]}`. observation má tvar ze [skills.js](../games/adapt/skills.js), after je počet pilotních událostí v okamžiku výsledku a určuje pořadí bez hodin. Drží se posledních 500 záznamů. Poškozený nebo novější záznam se nepřepíše. „Smazat všechny série“ ho odstraní. Test: `node check-adapt.mjs`.
+
 ## Server od v0.4
 
 | Objekt | Rozsah a pravidla |

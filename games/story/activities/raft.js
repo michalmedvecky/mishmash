@@ -10,6 +10,13 @@ export const VARIANT = 'lens-1'
 export const PILOT_LEVEL = 1
 // One verified solution (crate 1, stone -3, basket 3): left 2*3 = 6, right 3*1 + 1*3 = 6.
 export const SOLUTION = Object.freeze({ crate: 1, stone: -3, basket: 3 })
+// Verified solutions per pilot level (1-based) that difficulty.level may ask for.
+export const SOLUTIONS = Object.freeze({
+  1: Object.freeze({ crate: 1, stone: -2, basket: 2 }),
+  2: SOLUTION,
+  6: Object.freeze({ crate: 2, stone: -2, basket: 3 }),
+})
+const SHARED_HINT = 'Spočítej body každé strany: váha krát číslo místa.'
 export const HINT = 'Kámen patří nalevo. Spočítej body každé strany: váha krát číslo místa.'
 export const ALTERNATIVE = 'Vor teď nejde spustit. Zkus druhou cestu, nebo se vrať k majáku.'
 
@@ -72,6 +79,8 @@ export async function mountRaftLens({ stage, controls, request, onResult, signal
   }
 
   if (!checked.ok || request.game !== GAME || request.variant !== VARIANT) return unavailable()
+  const level = checked.value.difficulty.level ?? PILOT_LEVEL + 1
+  if (!Object.hasOwn(SOLUTIONS, level)) return unavailable()
   if (signal?.aborted) { dispose(); return noop }
   signal?.addEventListener('abort', dispose, { once: true })
 
@@ -101,7 +110,7 @@ export async function mountRaftLens({ stage, controls, request, onResult, signal
 
   try {
     mount({
-      stage, controls, level: PILOT_LEVEL, signal: guard, busy, storyLens: true,
+      stage, controls, level: level - 1, signal: guard, busy, storyLens: true,
       change: () => {}, finish,
     })
   } catch {
@@ -120,11 +129,11 @@ export async function mountRaftLens({ stage, controls, request, onResult, signal
   controls.append(bar)
 
   const cancel = () => report('cancelled')
-  const hint = () => { raise('hint'); message(HINT, false, 'hint') }
+  const hint = () => { raise('hint'); message(level === PILOT_LEVEL + 1 ? HINT : SHARED_HINT, false, 'hint') }
   const together = () => {
     if (finished) return
     raise('together')
-    for (const [key, slot] of Object.entries(SOLUTION)) {
+    for (const [key, slot] of Object.entries(SOLUTIONS[level])) {
       const select = controls.querySelector(`select[name="${key}"]`)
       if (!select) continue
       select.value = String(slot)

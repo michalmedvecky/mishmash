@@ -41,6 +41,8 @@ export function mount({ stage, controls, level, change, finish, busy, signal, st
     'Kotva vpravo přidává 3 body. Bedna patří vlevo, kámen vpravo. Vyvaž vor přesně.',
     'Kotva vlevo přidává 5 bodů. Kámen patří na levé místo 2 a košík vpravo. Vyvaž vor přesně.',
   ][level]
+  // In the story the basket is the lens, so the task text has to name it that way.
+  const named = (text) => storyLens ? text.replace('Košík patří', 'Čočka patří').replace('a košík', 'a čočka').replace('Přesuň košík', 'Přesuň čočku') : text
   const render = raftScene(stage, signal, { cargo, slots, anchor, tank, shallow, limit, storyLens })
   let timer
   signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
@@ -103,7 +105,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal, st
     shallow && `Na mělčině ${side(shallow)} smí mít kusy dohromady váhu nejvýš ${limit}.`,
   ].filter(Boolean).join(' ')
   controls.innerHTML =
-    `<p style="flex-basis:100%;margin:0;text-align:center">${setup || `${objective} ${level >= 3 ? 'Každý kus patří na jiné místo. ' : ''}Vynásob hmotnost číslem místa. Sečti každou stranu zvlášť.`}</p>` +
+    `<p style="flex-basis:100%;margin:0;text-align:center">${setup || `${named(objective)} ${level >= 3 ? 'Každý kus patří na jiné místo. ' : ''}Vynásob hmotnost číslem místa. Sečti každou stranu zvlášť.`}</p>` +
     cargo
       .map(({ key, label, mass }) => {
         const lens = storyLens && key === 'basket'
@@ -220,7 +222,7 @@ export function mount({ stage, controls, level, change, finish, busy, signal, st
               : !distinct
                 ? 'Dva kusy jsou na stejném místě. Přesuň jeden z nich.'
                 : assignmentError
-                  ? assignmentError
+                  ? named(assignmentError)
                   : `Vor se sklání ${direction}. Na té straně zkus posunout náklad blíž ke středu.`),
           state,
           { vlevo: left, vpravo: right, rozdíl: Math.abs(moment), náklon: moment ? direction : 'rovně' },

@@ -25,10 +25,10 @@ export function beaconLink() {
   return `<a class="beacon-link" href="#beacon">${beaconLinkLabel('sleeping')}</a>`
 }
 
-export function expeditionLinkLabel(rewards = []) {
+export function expeditionLinkLabel(rewards = [], job = null) {
   const raftIcon = `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h18l-3 4H6Zm8 0V3l8 8h-8M3 21q2 2 5 0 4 2 8 0 3 2 5 0"/></svg>`
   const count = rewards.length
-  const sub = count === 0 ? 'Ostrovy čekají' : count === 1 ? '1 odměna nalezena' : `${count} odměny nalezeny`
+  const sub = job ? 'Tik kreslí' : count === 0 ? 'Ostrovy čekají' : count === 1 ? '1 odměna nalezena' : `${count} odměny nalezeny`
   return `${raftIcon}<span>Expedice · <small>${sub}</small></span>`
 }
 

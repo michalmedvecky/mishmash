@@ -8,6 +8,11 @@ export const PREFIX = 'mishmash.expedition.v1.'
 const text = (v) => v === null || (typeof v === 'string' && v.length > 0)
 const strArr = (v) => Array.isArray(v) && v.every(s => typeof s === 'string' && s.length > 0)
 
+// Záznam z doby před Tikem pole tik nemá a zůstává platný; read() ho doplní.
+const validTik = (t, cargo) => t === undefined || (!!t && typeof t === 'object' &&
+  text(t.job) && strArr(t.drawings) && new Set(t.drawings).size === t.drawings.length &&
+  (t.job === null || (!cargo.includes(t.job) && !t.drawings.includes(t.job))))
+
 export function isValidState(s) {
   return !!s && typeof s === 'object' && !Array.isArray(s) &&
     s.version === VERSION &&
@@ -20,6 +25,7 @@ export function isValidState(s) {
     text(s.activeRun) && text(s.lastApplied) &&
     strArr(s.rewards) &&
     typeof s.assisted === 'boolean' &&
+    validTik(s.tik, s.cargo) &&
     (s.phase === 'sailing') === (s.route !== null) &&
     (s.activeRun === null || s.phase === 'sailing')
 }
@@ -29,6 +35,7 @@ const pick = (s) => ({
   phase: s.phase, cargo: [...s.cargo], route: s.route, leg: s.leg,
   activeRun: s.activeRun, lastApplied: s.lastApplied,
   rewards: [...s.rewards], assisted: s.assisted,
+  tik: { job: s.tik?.job ?? null, drawings: [...(s.tik?.drawings ?? [])] },
 })
 
 export function createExpeditionStore({ storage, target } = {}) {

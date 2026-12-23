@@ -23,6 +23,13 @@ export const toState = (part, content, revision) => ({ ...PARTS[part].initial(),
 // Databáze může pořadí klíčů změnit, porovnání obsahu na něm proto nesmí záviset.
 export function parseContent(part, content) {
   if (!content || typeof content !== 'object' || Array.isArray(content)) return null
+  // Starší expedice verze 1 ještě neměly dílnu. Nové záznamy mají přesně dvě pole dílny.
+  if (part === 'expedition') {
+    const tik = Object.hasOwn(content, 'tik') ? content.tik : expeditionInitial().tik
+    if (!tik || !Object.hasOwn(tik, 'job') || !Object.hasOwn(tik, 'drawings') ||
+        Object.keys(tik).length !== 2) return null
+    content = { ...content, tik: { job: tik.job, drawings: tik.drawings } }
+  }
   const known = toContent(part, content)
   if (Object.keys(content).length !== Object.keys(known).length) return null
   return PARTS[part].valid(toState(part, known, 0)) ? known : null

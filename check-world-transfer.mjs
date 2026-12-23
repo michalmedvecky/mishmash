@@ -403,6 +403,18 @@ const tests = {
     assert.equal(b.state('beacon').route, 'flight')
   },
 
+  async 'Tikova půjčka a jediný hotový nákres se přenesou mezi zařízeními'() {
+    const { a, b } = await twoDevices()
+    a.play('expedition', load('lamp'), { type: 'delegate', item: 'lamp' })
+    await a.transfer.sync(1); await b.transfer.sync(1)
+    assert.deepEqual(b.state('expedition').cargo, [])
+    assert.deepEqual(b.state('expedition').tik, { job: 'lamp', drawings: [] })
+    b.play('expedition', { type: 'endDay' })
+    await b.transfer.sync(1); await a.transfer.sync(1)
+    assert.deepEqual(a.state('expedition').tik, { job: null, drawings: ['lamp'] })
+    assert.deepEqual((await a.transfer.sync(1)).applied, [])
+  },
+
   async 'expedice na trase pokračuje od stejného úseku'() {
     const { a, b } = await twoDevices()
     a.play('expedition', load('sail'), load('kit'), { type: 'depart', route: 'detour', runId: 'e1' },

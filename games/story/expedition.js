@@ -94,6 +94,12 @@ export function createExpedition({ chapter, batch, store = { load: defaultLoad, 
     return apply({ type: 'unloadItem', item })
   }
 
+  // Půjčí věc Tikovi. Ve hře chybí, dokud herní den neskončí nebo si ji hráč nevezme zpátky.
+  function delegate(item) {
+    if (!itemIds.has(item)) return false
+    return apply({ type: 'delegate', item })
+  }
+
   // Sestaví validovaný request pro aktuální stav sailing.
   function buildRequest(id) {
     const route = routeMap.get(loaded.state.route)
@@ -209,6 +215,8 @@ export function createExpedition({ chapter, batch, store = { load: defaultLoad, 
     availableRoutes,
     loadItem,
     unloadItem,
+    delegate,
+    recall: () => apply({ type: 'recall' }),
     depart,
     start,
     receive,

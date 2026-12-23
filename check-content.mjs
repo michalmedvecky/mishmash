@@ -24,6 +24,11 @@ for (const file of files) {
     await import('./check-expedition.mjs')
     continue
   }
+  if (file === 'tik.json') {
+    // Tik's workshop has its own schema, tied to the expedition cargo.
+    await import('./check-tik.mjs')
+    continue
+  }
   const { ok, errors } = validateChapter(JSON.parse(await readFile(new URL(file, dir), 'utf8')))
   assert.ok(ok, `${file}: ${errors.join('\n')}`)
   console.log(`✓ ${file} je platná kapitola`)

@@ -8,6 +8,7 @@ import { expeditionLinkLabel } from './world.js'
 import { fan } from './fan.js'
 import { tide } from './tide.js'
 import { initSound, ambience, sound } from './sound.js'
+import { endTikDay } from './story/tik.js'
 import { world, invite, rememberInvitation, rememberIsland, beaconLink, beaconLinkLabel } from './world.js'
 import { challenge } from './challenges.js'
 import { fitGame } from './screen.js'
@@ -96,7 +97,9 @@ function home() {
   const labelExpedition = () => {
     if (!validBatch(batch)) return
     const el = app.querySelector('.expedition-link')
-    if (el) el.innerHTML = expeditionLinkLabel(loadExpedition(batch).state.rewards ?? [])
+    if (!el) return
+    const { rewards, tik } = loadExpedition(batch).state
+    el.innerHTML = expeditionLinkLabel(rewards, tik.job)
   }
   const unwatch = watchStory(change => {
     if (change.batch === batch || change.type === 'cleared') labelStory()
@@ -281,6 +284,15 @@ function play(game, level, signal, entered, entry) {
     feedback.textContent =
       text +
       (tip === null ? '' : tip === success ? ' Odhad vyšel.' : ' Dopadlo to jinak, než jsi čekal/a.')
+    const drawing = success && endTikDay(activeBatch)
+    if (drawing) {
+      const note = document.createElement('span')
+      note.className = 'tik-note'
+      note.textContent = drawing.saved
+        ? ' Tik dokreslil nákres. Visí u mola v Expedici. '
+        : ' Tikův nákres se neuložil. Zatím je jen v této kartě. '
+      feedback.append(note)
+    }
     if (success) feedback.append(document.createElement('a'))
     refreshLevels()
     feedback.classList.toggle('hit', success)

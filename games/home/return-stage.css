@@ -217,6 +217,9 @@
 
 @media (max-aspect-ratio: 3/4) {
   .hm[data-beat] { --mimo-x: 24%; --mimo-size: clamp(120px, 27cqh, 300px); --land-x: 50%; --house-x: 74%; --house-size: clamp(120px, 40cqw, 300px); --pip-size: clamp(76px, 14cqh, 160px); --trace-x: 92%; --ride-x: 62%; --ride-size: clamp(84px, 26cqw, 200px); --park: 19%; }
+  /* The cross must not cover the caption button above it. */
+  .rs-map { top: 78px; }
+  .hm[data-map] .hm-lines { top: calc(86px + min(94cqw, 82cqh, 760px) * .75); }
   /* Captions stay below the light. */
   .hm[data-beat]:not([data-map]) .hm-lines { top: 51%; }
   .hm[data-beat] .hm-choice[data-intent=view-map] { left: 78%; width: clamp(92px, 27cqw, 200px); }
@@ -226,8 +229,9 @@
 @media (max-height: 520px) and (orientation: landscape) {
   .hm[data-beat] { --floor: 2%; --mimo-size: clamp(96px, 42cqh, 160px); --pip-size: clamp(64px, 25cqh, 100px); --mimo-x: 13%; --land-x: 28%; --ride-x: 44%; --ride-size: 88px; --park: 10%; --berth: 28%; --post: 17%; }
   .hm[data-beat=settled] { --land-x: 60%; }
-  .rs-map { --map-width: min(60cqw, 124cqh); top: 3%; left: 54%; }
-  .rs-close { top: 0; }
+  /* Between Mimo with the amulet and the voice buttons. */
+  .rs-map { --map-width: min(60cqw, 124cqh, 100cqw - 330px); top: 3%; left: calc(100cqw - 172px - var(--map-width) / 2); }
+  .rs-close { top: -8px; }
   .hm[data-map] .hm-lines { top: auto; bottom: 4px; left: 54%; width: min(56%, 420px); }
 }
 @media (prefers-reduced-motion: reduce) {

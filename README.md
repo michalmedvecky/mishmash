@@ -46,6 +46,8 @@ Při běžícím serveru spusť `node check-games.cjs`. Vyžaduje Playwright a j
 
 `node check-beacon.mjs` ověří tok první kapitoly se skutečným úložištěm nad náhradou localStorage v Node. Při běžícím serveru `node check-beacon.cjs` prověří stejnou kapitolu přes dotyk v mobilní a tabletové emulaci, včetně Karet, plavby, pokladu, exportu a reakce druhé karty na změnu série a výmaz.
 
+Celou první kapitolu od nové hry po Pipovu mapu a zpět, jen klepáním a bez připraveného úložiště, projde na sedmi rozměrech `node check-chapter.cjs`. Hlídá návaznost scén: stejný obraz majáku, celou šířku a ovladače, které se nepřekrývají.
+
 Při běžícím serveru `node check-story.cjs` prověří odchod a obnovení v každé fázi, samostatné vyřešení obou cest a průchod se starou sérií bez označení vydání. Na mobilu i tabletu s omezeným pohybem ověří signál, čočku a ovládání po volbě **Spolu** v obou trasách ve 3D i bez WebGL 2. S argumentem `--vse` spustí i kontroly `check-beacon.cjs`. Anonymní scénář pilotu je v [pilot/KAPITOLA-1.md](pilot/KAPITOLA-1.md).
 
 Scénu zasazení čočky (klepnutí, tah, klávesnice, přerušení, obě trasy) prověří při běžícím serveru `node check-lens-stage.cjs`.

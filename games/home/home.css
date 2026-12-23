@@ -308,7 +308,8 @@ body:has(#app .hm[data-intro]) { padding-bottom: env(safe-area-inset-bottom); }
 @media (prefers-reduced-motion: reduce) {
   .hm[data-painted] .hm-arrival-art { animation: none; }
 }
-.hm-jewel .hm-pip-body { filter: none; }
+/* The mark on the amulet stays sharp while Pip himself is only a blur in the fog. */
+.hm[data-phase] .hm-jewel .hm-pip-body { filter: none; }
 body:has(#app .hm[data-intro]) {
   padding-top: env(safe-area-inset-top);
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);

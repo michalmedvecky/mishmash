@@ -1,11 +1,14 @@
 import { tikPanel } from './tik.js'
 
-// Coordinates in the painted pier, relative to its width and height.
-const pier = { lamp: [60, 60, 24, 21], cell: [85, 65, 24, 13],
-  sail: [30, 82, 54, 20], kit: [76, 82, 39, 19] }
-const slots = [[49, 30, 24, 14], [77, 30, 24, 14]]
-const islands = { fog: [80, 11, 37, 15], detour: [36, 12, 24, 15] }
-const place = ([x,y,w,h]) => `left:${x}%;top:${y}%;width:${w}%;height:${h}%`
+// Centre and size in percent of each painting (portrait, landscape).
+const pier = {
+  lamp: [[61,60,21,19],[36,78,13,31]], cell: [[85,63,18,13],[50,81,12,22]],
+  sail: [[29,83,52,21],[66,79,19,29]], kit: [[77,83,39,19],[87,79,19,29]]
+}
+const slots = [[[50,27,23,13],[47,34,13,24]], [[77,27,23,13],[62.5,34,13,24]]]
+const islands = { fog: [[80,11,37,15],[79,19,22,22]], detour: [[36,12,24,15],[39,19,17,21]] }
+const place = pair => pair.map(([x,y,w,h], i) =>
+  `--box${i}:${y-h/2}% ${100-x-w/2}% ${100-y-h/2}% ${x-w/2}%`).join(';')
 const art = id => new URL(`./harbor-${id}.webp`, import.meta.url).href
 
 export function harbor(root, { expedition, chapter, tikText, showPacking, showSailing, onLeave, message }) {
@@ -18,12 +21,24 @@ export function harbor(root, { expedition, chapter, tikText, showPacking, showSa
   const full = cargo.length === chapter.capacity
   root.innerHTML = `<section class="harbor" aria-label="Připrav vor na cestu">
     <div class="hb-world">
-      <img class="hb-pier" src="${new URL('./harbor.webp', import.meta.url)}" alt="">
+      <picture>
+        <source media="(min-aspect-ratio: 1/1)" srcset="${art('wide')}">
+        <img class="hb-pier" src="${new URL('./harbor.webp', import.meta.url)}" alt="">
+      </picture>
+      <div class="hb-water" aria-hidden="true">${Array.from({length: 9}, (_,i) =>
+        `<i style="top:${i*11}%;left:${(i*37)%57}%;animation-delay:-${i*.73}s"></i>`).join('')}</div>
       <div class="hb-signal"></div>
       ${chapter.routes.map(r => `<button class="hb-island ${ready === r ? 'hb-ready' : ''}"
         style="${place(islands[r.id])}" data-island="${r.id}"
         aria-label="${done(r) ? r.reward.name.cs : r.name.cs + '. ' + r.forecast.cs}">${done(r) ? '✓' : ''}</button>`).join('')}
-      <button class="hb-tik" aria-label="Tikova dílna">${tik.job ? `<img src="${art(tik.job)}" alt="">` : tik.drawings.length ? '✎' : ''}</button>
+      <button class="hb-tik" aria-label="Tikova dílna" aria-haspopup="dialog">
+        <span aria-hidden="true">${tik.job ? `<img src="${art(tik.job)}" alt="">` :
+          `<svg viewBox="0 0 48 48" fill="#ffb331" stroke="#653315" stroke-width="2.5" stroke-linejoin="round">
+            <path d="M7 39h33" fill="none" stroke-dasharray="33"/>
+            <g><path d="M8 34l3-10L30 5q3-3 6 0l4 4q3 3 0 6L21 34l-13 3z"/>
+            <path d="M11 24l10 10-13 3z" fill="#ffe2aa"/><path d="M27 8l10 10M16 28l16-15"/></g>
+          </svg>`}</span>
+      </button>
       <div class="hb-raft"></div>
       ${Object.entries(chapter.items).filter(([id]) => id !== tik.job).map(([id,item]) => {
         const index = cargo.indexOf(id)
@@ -39,6 +54,10 @@ export function harbor(root, { expedition, chapter, tikText, showPacking, showSa
   </section>`
   const get = selector => root.querySelector(selector)
   const world = get('.hb-world')
+  const inside = (el, e) => {
+    const { left, right, top, bottom } = el.getBoundingClientRect()
+    return e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom
+  }
   const status = get('.hb-status')
   const dialog = get('dialog')
   get('.hb-back').onclick = onLeave
@@ -109,21 +128,22 @@ export function harbor(root, { expedition, chapter, tikText, showPacking, showSa
       const dx = e.clientX - start.clientX, dy = e.clientY - start.clientY
       if (!dragged && Math.hypot(dx, dy) < 9) return
       dragged = true
+      world.classList.add('hb-dragging')
       btn.style.translate = `${dx}px ${dy}px`
       btn.style.zIndex = '5'
     }
     btn.onpointerup = btn.onpointercancel = e => {
       if (start?.pointerId !== e.pointerId) return
       start = null
+      world.classList.remove('hb-dragging')
       btn.style.translate = btn.style.zIndex = ''
       if (!dragged || e.type === 'pointercancel') return
-      const box = world.getBoundingClientRect()
-      const x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / box.height
-      if (x < 0 || x > 1 || y < 0 || y > 1) return
-      if (x < .25 && y > .14 && y < .30) {
+      if (!inside(world, e)) return
+      const raft = get('.hb-raft')
+      if (inside(get('.hb-tik'), e) || inside(get('.hb-tik span'), e)) {
         if (expedition.delegate(id)) refresh('.hb-tik')
         else workshop(id)
-      } else if (loaded ? y > .44 : x > .22 && y > .22 && y < .43) move()
+      } else if (loaded ? e.clientY > raft.getBoundingClientRect().bottom : inside(raft, e)) move()
     }
   })
 }

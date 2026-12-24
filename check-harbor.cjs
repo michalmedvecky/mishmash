@@ -21,9 +21,16 @@ async function check() {
     function showPacking() {
       harbor(root, { expedition, chapter, tikText, showPacking, showSailing: () => sailed++, onLeave() {} })
     }
-    const drag = (id, x, y) => {
+    const drag = (id, x, y, wide = false) => {
       const el = prop(id)
-      get('.hb-world').getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800 })
+      const box = (selector, left, top, right, bottom) => {
+        get(selector).getBoundingClientRect = () => ({ left, top, right, bottom })
+      }
+      box('.hb-world', 0, 0, wide ? 800 : 400, wide ? 450 : 800)
+      box('.hb-tik', 0, 70, 96, 220)
+      box('.hb-tik span', 50, 70, 106, 126)
+      if (wide) box('.hb-raft', 256, 140, 616, 265)
+      else box('.hb-raft', 92, 200, 396, 336)
       el.setPointerCapture = () => {}
       const event = { pointerId: 1, isPrimary: true, button: 0, clientX: x, clientY: y }
       el.onpointerdown({ ...event, clientY: 620 })
@@ -43,6 +50,10 @@ async function check() {
     get('[data-tik-take]').click()
     drag(first, 200, 245)
     reload()
+    assert.deepEqual(expedition.state.cargo, [first])
+    drag(second, 480, 225, true)
+    assert.deepEqual(expedition.state.cargo, route.requires)
+    drag(second, 480, 370, true)
     assert.deepEqual(expedition.state.cargo, [first])
     prop(second).click()
     assert.ok(island().classList.contains('hb-ready'))

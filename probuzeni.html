@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Oria · Mimovo probuzení</title>
+<link rel="stylesheet" href="games/dawn/dawn.css">
+<main id="stage" data-phase="sleep" aria-label="Oria – Mimovo probuzení">
+  <div id="land">
+    <picture><source media="(orientation:portrait)" srcset="games/dawn/bay.webp"><img alt="" src="games/home/pier-twilight.webp"></picture>
+    <div id="shine"></div>
+    <button id="tower" aria-label="Maják"><span></span></button>
+  </div>
+  <div id="mist"></div>
+  <canvas aria-hidden="true"></canvas>
+  <div id="title" aria-hidden="true">
+    <svg viewBox="0 0 500 214">
+      <defs><linearGradient id="gold" x2="0" y2="1">
+        <stop stop-color="#fffad8"/><stop offset=".44" stop-color="#ffe999"/><stop offset="1" stop-color="#ed932e"/>
+      </linearGradient></defs>
+      <g fill="url(#gold)" text-anchor="middle" font-family="Georgia,serif">
+        <path d="M250 0q1 23 25 25-24 2-25 25-2-23-25-25 23-2 25-25M102 25l116-2v4zm296 0-116-2v4z"/>
+        <text x="255" y="156" font-size="154" letter-spacing="9" stroke="#ffe8a8" stroke-width="1.5">ORIA</text>
+        <text x="254" y="204" font-family="system-ui,sans-serif" font-weight="650" font-size="21" letter-spacing="6" fill="#fff2cb">MIMOVO PROBUZENÍ</text>
+      </g>
+    </svg>
+  </div>
+  <button id="fox" aria-label="Probudit Mima">
+    <img id="sleep" src="games/dawn/mimo0.webp" alt="">
+    <img id="awake" src="games/dawn/mimo1.webp" alt="">
+    <span id="amulet"></span>
+  </button>
+  <button id="shell" aria-label="Otevřít mušli" hidden>
+    <img src="games/dawn/closed.webp" alt=""><img src="games/dawn/open.webp" alt="" hidden>
+  </button>
+  <button id="gem" aria-label="Vzít čočku" hidden><img src="games/dawn/lens.webp" alt=""></button>
+  <button id="crab" aria-label="Krab" hidden><img src="games/dawn/crab.webp" alt=""></button>
+  <div id="sea" hidden>
+    <button id="whale" aria-label="Prosvítit levou část mlhy"><img src="games/dawn/whale.webp" alt=""></button>
+    <button id="boat" aria-label="Prosvítit pravou část mlhy"><img src="games/dawn/boat.webp" alt=""></button>
+    <button id="bird" aria-label="Posvítit Pipovi"><img src="games/dawn/up.webp" alt=""><img src="games/dawn/down.webp" alt=""></button>
+  </div>
+  <button id="pip" aria-label="Poslechnout Pipa" hidden><img src="games/dawn/pip.webp" alt=""></button>
+  <button id="map" aria-label="Prohlédnout Pipovu mapu" hidden><img src="games/dawn/map.webp" alt=""></button>
+  <output id="caption" aria-live="polite"></output>
+</main>
+<nav aria-label="Ovládání">
+  <button id="reset" aria-label="Od začátku"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+  <button id="cc" aria-label="Titulky" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 11h4m4 0h4M6 15h12"/></svg></button>
+  <button id="sound" aria-label="Zvuk" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path id="mute" d="m16 10 5 5m0-5-5 5"/></svg></button>
+</nav>
+<script src="games/dawn/music.js"></script>
+<script src="games/dawn/dawn.js"></script>
+</html>

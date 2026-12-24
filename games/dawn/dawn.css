@@ -1,0 +1,101 @@
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none }
+body { margin:0; background:#05152b; color:white; overflow:hidden; display:grid; height:100dvh; place-items:center }
+button { position:absolute; border:0; background:none; padding:0; color:inherit; cursor:pointer; touch-action:manipulation; min-width:44px; min-height:44px }
+button:focus-visible { outline:3px solid #fff3a1; border-radius:20px; outline-offset:3px }
+button:disabled { cursor:default }
+[hidden], #sound[aria-pressed=true] #mute, #sound[aria-pressed=false] #waves { display:none !important }
+#stage { width:min(100vw,215dvh); height:min(100dvh,225vw); position:relative; overflow:hidden; isolation:isolate; touch-action:none; container-type:size }
+#stage::after { content:''; position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 53%,transparent 55%,#010e2444 90%,#00112b99) }
+#land { width:max(100cqw,177.68cqh); aspect-ratio:1672/941; position:absolute; left:50%; top:50%; translate:-50% -50%; pointer-events:none }
+img { display:block; width:100%; pointer-events:none; -webkit-user-drag:none }
+#tower,#shine { position:absolute; left:71.3%; top:18.7%; translate:-50% -50%; width:7%; aspect-ratio:1; border-radius:50% }
+#tower { pointer-events:auto }
+#shine { background:radial-gradient(closest-side,white 4%,#fff5b2 13%,#ffb235ad 39%,transparent); opacity:0 }
+.lit #shine { opacity:1; animation:shine 3s ease-in-out infinite }
+#mist { position:absolute; inset:28% -25% 19%; pointer-events:none; opacity:.85; transition:opacity 1.4s; background:
+ radial-gradient(ellipse 32% 28% at 63% 46%,#adcddbde,transparent),
+ radial-gradient(ellipse 46% 34% at 37% 46%,#98c2d9e8,transparent),
+ radial-gradient(ellipse 28% 22% at 81% 40%,#d1e4ebde,transparent);
+ animation:mist 13s ease-in-out infinite alternate }
+#stage[data-phase=sleep] #mist { opacity:.28 }
+#stage[data-phase=home] #mist { opacity:0 }
+canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+#title { position:absolute; top:8%; left:44%; width:min(35%,62cqh); translate:-50%; filter:drop-shadow(0 3px 4px #071324) drop-shadow(0 0 18px #00102d); pointer-events:none; transition:opacity .7s,translate .8s }
+#stage:not([data-phase=sleep]) #title { opacity:0; translate:-50% -18% }
+#fox, #shell, #pip, #map, #crab { bottom:4%; translate:-50%; filter:drop-shadow(0 7px 5px #230e10ad) }
+#fox { width:min(40%,54cqh); left:32%; transition:width .55s; }
+#fox::before,#shell::before,#pip::before { content:''; position:absolute; inset:auto 0 -3%; height:14%; background:radial-gradient(ellipse,#230d09c4,transparent 70%); z-index:-1 }
+#sleep { position:absolute; bottom:-2%; left:0 }
+#awake { opacity:0 }
+#stage:not([data-phase=sleep]) #fox { width:min(33%,48cqh) }
+#stage:not([data-phase=sleep]) #sleep { display:none }
+#stage:not([data-phase=sleep]) #awake { opacity:1; animation:rise .52s ease-out }
+#amulet { position:absolute; left:73%; bottom:13%; width:24%; aspect-ratio:1; translate:-50% 50%; border-radius:50%; background:radial-gradient(closest-side,#fff 6%,#bbffff 13%,#1affea88 40%,transparent); animation:shine 2.2s ease-in-out infinite }
+#amulet::after, .guide::after, #sea button:not(.found)::after {
+  content:''; position:absolute; width:65%; aspect-ratio:1; top:50%; left:50%; translate:-50% -50%;
+  border-radius:50%; box-shadow:0 0 8px #fff3a6,inset 0 0 8px #ffe993; border:2px solid #fff4bd;
+  animation:ring 2.4s ease-out infinite; pointer-events:none
+}
+#stage:not([data-phase=sleep]) #amulet { bottom:35%; left:78%; width:18% }
+#stage:not([data-phase=sleep]) #amulet::after { display:none }
+#shell { left:63%; width:min(17%,24cqh); bottom:9% }
+#shell img { animation:rise .55s ease-out }
+#shell.guide img { filter:drop-shadow(0 0 10px #ffe899); animation:beckon 3s infinite }
+#gem { left:63%; bottom:19%; width:min(12%,16cqh); translate:-50%; touch-action:none; z-index:3; filter:drop-shadow(0 0 14px #ffe990) }
+#gem img { animation:rise .42s ease-out }
+#crab { left:87%; width:min(11%,16cqh); bottom:5%; animation:rise .5s }
+#sea button { top:56%; translate:-50% -50%; width:min(16%,22cqh); aspect-ratio:1; display:grid; place-items:center }
+#sea img { opacity:.27; filter:brightness(.5) saturate(.35); transition:opacity .4s,filter .4s; grid-area:1/1 }
+#sea .found img { opacity:1; filter:none }
+#whale { left:17% }
+#boat { left:84% }
+#bird { left:51%; top:39% !important }
+#sea #bird img { width:78%; }
+#bird img:nth-child(2) { visibility:hidden }
+#bird.flying img:first-child { animation:wings .52s steps(1) infinite }
+#bird.flying img:nth-child(2) { animation:wings .52s steps(1) -.26s infinite }
+#sea button:not(.found)::after { width:37%; animation-duration:3.2s }
+#sea #bird:not(.found)::after { box-shadow:0 0 20px #ffcb45; animation-delay:-.8s }
+#sea #boat:not(.found)::after { animation-delay:-1.6s }
+#pip { left:52%; width:min(15%,21cqh); bottom:9%; animation:rise .55s }
+#map { left:73%; width:min(24%,29cqh); bottom:3%; transition:width .45s,left .45s,bottom .45s; z-index:4 }
+#map img { animation:rise .7s }
+#map.large { width:min(84%,78cqh); left:50%; bottom:12%; filter:drop-shadow(0 8px 26px #001324); }
+#stage:has(.large)::after { background:#011a36bd; pointer-events:auto }
+nav { position:fixed; top:max(10px,env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right)); display:flex; gap:7px; z-index:6 }
+nav button { position:relative; display:grid; place-items:center; background:#061d36a8; border:1px solid #fff4c657; border-radius:50%; color:#fff5da; backdrop-filter:blur(8px) }
+nav svg { width:22px; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; fill:none }
+#cc[aria-pressed=true], nav button:active { background:#ffdf91; color:#062337 }
+#caption { position:absolute; top:16%; left:50%; translate:-50%; width:max-content; max-width:76%; z-index:5; text-align:center; font:600 clamp(15px,2.4vmin,24px)/1.35 system-ui; background:#001627eb; border-radius:16px; padding:.46em 1em; pointer-events:none }
+#caption:empty { display:none }
+@media (orientation:portrait) {
+  #land { width:max(100cqw,56.28cqh); aspect-ratio:941/1672; top:54%; translate:-50% -54% }
+  #tower,#shine { left:74.2%; top:32.4%; width:15% }
+  #title { left:47%; width:60%; top:max(62px,9%) }
+  #fox { width:63%; left:33%; bottom:10% }
+  #stage:not([data-phase=sleep]) #fox { width:49%; left:26% }
+  #shell { left:74%; width:32%; bottom:11% }
+  #gem { left:74%; width:23%; bottom:19% }
+  #crab { left:88%; width:19%; bottom:1% }
+  #sea button { width:25%; top:54% }
+  #whale { left:17% } #boat { left:82% }
+  #bird { top:46% !important }
+  #mist { inset:32% -25% 14% }
+  #pip { left:58%; width:23%; bottom:15% }
+  #map { left:76%; width:38%; bottom:3% }
+  #map.large { bottom:28% }
+}
+@media (max-aspect-ratio: 5/4) and (orientation:landscape) {
+  #tower,#shine { top:18.7% }
+  #fox { bottom:7% }
+  #title { left:42%; width:42%; top:13% }
+}
+@keyframes rise { from { opacity:0; transform:translateY(12%) } }
+@keyframes ring { from { opacity:1; scale:.6 } to { opacity:0; scale:1.6 } }
+@keyframes shine { 50% { scale:1.22; filter:brightness(1.3) } }
+@keyframes mist { from { translate:-5% } to { translate:5% } }
+@keyframes beckon { 8% { rotate:6deg } 16% { rotate:-6deg } 23% {rotate:0deg} }
+@keyframes wings { 0% { visibility:visible } 50% { visibility:hidden } }
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation:none !important; transition:none !important }
+}

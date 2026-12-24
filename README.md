@@ -1,5 +1,7 @@
 # MishMash · Deset her na zkoušení
 
+Pro [náhled přístavu](http://127.0.0.1:8270/?pristav=1#expedition) spusť na Macu dvojklikem `Spustit-pristav.command`. Spouštěč otevře rovnou Expedici. Po zavření okna serveru ho můžeš kdykoli spustit znovu. Náhled běží jen na tomto Macu a má vlastní místní postup.
+
 Na Macu můžeš dvakrát kliknout na `Spustit-MishMash.command`. Spouštěč otevře hřiště a podle potřeby spustí místní server. Pokud server běží v okně Terminálu, nech ho během hraní otevřené. Vyžaduje Python 3.
 
 V kořeni projektu spusť `python3 -m http.server 8197 --bind 127.0.0.1` a otevři [rozcestník](http://127.0.0.1:8197/). Moduly potřebují HTTP. Hry fungují bez externích služeb a instalace balíčků. Vydání pro věk 9–10 let nabízí 150 výzev, volitelný odhad a nápovědu na vyžádání. Rozcestník ukazuje splněné výzvy v aktuální sérii. Starší série se zachovají odděleně. První zpětná vazba od dítěte vedla k opravě zobrazení barev a rozšíření Mostu.

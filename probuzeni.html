@@ -26,7 +26,13 @@
     </svg>
   </div>
   <button id="fox" aria-label="Probudit Mima">
-    <img id="sleep" src="games/dawn/mimo0.webp" alt="">
+    <span id="sleep" aria-hidden="true">
+      <img src="games/dawn/doze0.webp" alt="">
+      <img src="games/dawn/doze1.webp" alt="">
+      <img src="games/dawn/doze2.webp" alt="">
+      <img src="games/dawn/doze3.webp" alt="">
+      <i></i><i></i>
+    </span>
     <img id="awake" src="games/dawn/mimo1.webp" alt="">
     <span id="amulet">✦</span>
   </button>
@@ -42,6 +48,18 @@
   </div>
   <button id="pip" aria-label="Poslechnout Pipa" hidden><img src="games/dawn/friends.webp" alt=""><span aria-hidden="true">✦</span></button>
   <button id="map" aria-label="Prohlédnout Pipovu mapu" hidden><img src="games/dawn/map.webp" alt=""></button>
+  <section id="pool" aria-label="Světelná cesta zátokou" hidden>
+    <img class="lagoon" src="games/dawn/pool.webp" alt="">
+    <div id="trail">
+      <div id="stones"></div>
+      <button id="parentCrab" aria-label="Zavolat krábě"><img src="games/dawn/crab.webp" alt=""><span>✦</span></button>
+      <button id="baby" aria-label="Malý krab"><img src="games/dawn/baby.webp" alt=""></button>
+      <img id="sibling" src="games/dawn/baby.webp" alt="" hidden>
+    </div>
+    <button id="backPier" aria-label="Zpátky na molo">←</button>
+    <button id="nextPool" aria-label="Najít druhé krábě" hidden>➜</button>
+    <output id="poolStatus" aria-live="polite"></output>
+  </section>
   <button id="again" hidden aria-label="Přehrát příběh znovu">↻</button>
   <dialog id="chart" aria-label="Najdi na mapě stejnou značku jako na amuletu">
     <img src="games/dawn/map.webp" alt="Tři ostrovy">
@@ -60,5 +78,6 @@
   <button id="sound" aria-label="Zvuk" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path id="mute" d="m16 10 5 5m0-5-5 5"/></svg></button>
 </nav>
 <script src="games/dawn/music.js"></script>
+<script src="games/dawn/pool.js"></script>
 <script src="games/dawn/dawn.js"></script>
 </html>

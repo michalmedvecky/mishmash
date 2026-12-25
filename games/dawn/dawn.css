@@ -163,3 +163,59 @@ nav svg { width:22px; stroke:currentColor; stroke-width:1.9; stroke-linecap:roun
 @media (prefers-reduced-motion:reduce) {
   #pip.talking img, #stage.speech #sample img { filter:drop-shadow(0 0 7px gold) }
 }
+
+/* Drawn sleep poses share a fixed paw/amulet anchor. */
+#sleep { width:100%; aspect-ratio:4/3; bottom:0 }
+#sleep img { position:absolute; inset:0 }
+#sleep img+img { opacity:0 }
+#stage[data-phase=sleep] #amulet { bottom:18.5%; left:72% }
+#sleep i { display:none }
+@media (prefers-reduced-motion:no-preference) {
+  #sleep img:first-child { animation:rest 4.4s steps(1) infinite, earBase 8.8s steps(1) infinite }
+  #sleep img:nth-child(2) { animation:inhale 4.4s infinite }
+  #sleep img:nth-child(3) { animation:exhale 4.4s infinite }
+  #sleep img:nth-child(4) { animation:twitch 8.8s steps(1) infinite }
+  #sleep i { display:block; position:absolute; left:86%; top:62%; width:3%; aspect-ratio:1; border-radius:50%; background:radial-gradient(closest-side,#fffbd4,transparent); animation:breath 4.4s ease-out infinite }
+  #sleep i+i { animation-delay:.33s; width:2% }
+}
+@keyframes rest { 0%,75%,100% { opacity:1 } 26%,70% { opacity:0 } }
+@keyframes inhale { 0%,13%,88%,100% { opacity:0 } 26%,75% { opacity:1 } }
+@keyframes exhale { 0%,36%,69%,100% { opacity:0 } 47%,59% { opacity:1 } }
+@keyframes earBase { 0%,93%,96%,100% { visibility:visible } 91%,95% { visibility:hidden } }
+@keyframes twitch { 0%,93%,96%,100% { opacity:0 } 91%,95% { opacity:1 } }
+@keyframes breath { 0%,51%,100% { opacity:0 } 52% { opacity:0; transform:translate(0,0) } 60% { opacity:1 } 96% { opacity:0; transform:translate(520%,-380%) } }
+
+#stage[data-phase=pool] > :not(#pool,#again) { visibility:hidden }
+#stage[data-phase=pool]::after { display:none }
+#pool { position:absolute; inset:0; background:#003246; overflow:hidden; animation:rise .45s ease-out }
+.lagoon { position:absolute; inset:0; height:100%; object-fit:cover }
+#trail { position:absolute; top:54%; left:50%; translate:-50% -50%; width:min(91cqw,123cqh); aspect-ratio:5/3 }
+#trail button, #sibling { left:var(--across); top:var(--down); translate:-50% -50%; width:18%; aspect-ratio:1; border-radius:50%; filter:drop-shadow(0 5px 5px #00232dba) }
+#trail img { height:100%; object-fit:contain }
+#trail .pebble { width:20%; display:grid; place-items:center }
+#trail .pebble img { width:92%; height:92% }
+.pebble svg { position:absolute; inset:0; width:100%; rotate:var(--turn); transition:rotate .28s ease-out; overflow:visible; pointer-events:none }
+.pebble path { fill:none; stroke:#06202c; stroke-width:16; stroke-linecap:round }
+.pebble path+path { stroke:#9edada; stroke-width:9; transition:stroke .3s }
+.pebble.on path+path { stroke:#fff8be; filter:drop-shadow(0 0 5px #ffae21) }
+.pebble.edge::before { content:''; position:absolute; inset:3%; border-radius:50%; border:3px dashed #ffdd89; animation:spin 14s linear infinite }
+@keyframes spin { to { rotate:360deg } }
+#parentCrab span { position:absolute; top:0; left:50%; translate:-50%; color:#ffe67b; font-size:clamp(26px,5vmin,68px); text-shadow:0 0 12px orange; animation:shine 2s infinite }
+#pool.crossing #baby { transition:top .36s ease-in-out,left .36s ease-in-out }
+#baby img { animation:talk 1.8s ease-in-out infinite }
+#pool.reunion #parentCrab { width:31%; left:38%; top:50% }
+#pool.reunion #baby { width:22%; left:66%; top:52%; transition:none }
+#pool.reunion #sibling { position:absolute; width:15%; height:auto; left:83%; top:18%; filter:hue-rotate(35deg) }
+#backPier,#nextPool,#again { width:clamp(44px,7vmin,74px); aspect-ratio:1; font-size:clamp(26px,4vmin,46px); border-radius:50%; border:2px solid #fff3be; background:#073e53da; color:#fff6c1; box-shadow:0 4px 12px #01233599 }
+#backPier { top:max(10px,env(safe-area-inset-top)); left:max(12px,env(safe-area-inset-left)) }
+#nextPool,#again { right:max(4%,env(safe-area-inset-right)); bottom:max(6%,env(safe-area-inset-bottom)); background:#ffdf88; color:#053249; animation:glow 2s infinite }
+#poolStatus { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+@media (orientation:portrait) {
+  #trail { width:min(92cqw,48cqh); aspect-ratio:3/5; top:53% }
+  #trail button { left:var(--down); top:var(--across); width:30% }
+  #trail .pebble { width:33.333% }
+  .pebble svg { rotate:calc(90deg - var(--turn)); transform:scaleY(-1) }
+  #pool.reunion #parentCrab { width:45%; left:25%; top:52% }
+  #pool.reunion #baby { width:33%; left:70%; top:55% }
+  #pool.reunion #sibling { width:26%; left:66%; top:30% }
+}

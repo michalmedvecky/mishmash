@@ -111,7 +111,7 @@
     })
     pen.globalAlpha=1
     pen.shadowBlur=0
-    if (stage.classList.contains('lit')) {
+    if (phase!=='pool' && stage.classList.contains('lit')) {
       const [x,y]=beamOrigin
       const [u,v]=target ? center(target) : [width*(.48+.38*Math.sin(t*.62)),height*.54]
       const d=Math.hypot(u-x,v-y), radius=Math.min(width,height)*.1
@@ -133,7 +133,7 @@
       pen.fillRect(u-radius,v-radius,radius*2,radius*2)
       if (now>rayTime && !reduced.matches) target=null
     }
-    if (!reduced.matches) frame=requestAnimationFrame(draw)
+    if (!reduced.matches && phase!=='pool') frame=requestAnimationFrame(draw)
   }
   function resize() {
     width=stage.clientWidth; height=stage.clientHeight
@@ -152,7 +152,7 @@
     clearTimeout(hintTimer)
     phase=stage.dataset.phase=next
     stage.querySelectorAll('.guide').forEach(el=>el.classList.remove('guide'))
-    const guide={search:'shell',glass:'gem',held:'tower',home:'map'}[phase]
+    const guide={search:'shell',glass:'gem',held:'tower',home:'map',done:'crab'}[phase]
     if (guide) $(guide).classList.add('guide')
     if (phase==='search') hintTimer=setTimeout(()=>speak('dark'),5600)
     $('fox').ariaLabel=phase==='sleep'?'Probudit Mima':'Zopakovat Pipův hlas'
@@ -161,7 +161,13 @@
     showText()
     drawOnce()
   }
+  const pool = createPool({ play, reduced, onExit:()=>{
+    change('done')
+    $('crab').focus({preventScroll:true})
+  } })
   function restart() {
+    pool.reset()
+    $('crab').ariaLabel='Krab'
     speak('')
     $('chart').close()
     $('again').hidden=true
@@ -169,7 +175,7 @@
     steps=0; target=drag=null; sparks=[]
     stage.getAnimations({subtree:true}).forEach(a=>{ if (!a.animationName) a.cancel() })
     for (const id of ['gem','shell','sea','pip','map','crab']) $(id).hidden=true
-    for (const el of $('sea').children) el.className=''
+    for (const el of $('sea').children) { el.className=''; el.hidden=false }
     $('whale').ariaLabel='Prosvítit levou část mlhy'
     $('boat').ariaLabel='Prosvítit pravou část mlhy'
     bird.removeAttribute('style')
@@ -199,6 +205,12 @@
     burst($('amulet'))
   }
   $('crab').onclick=()=>{
+    if(phase==='done') {
+      change('pool')
+      speak('')
+      pool.enter()
+      return
+    }
     play('crab'); burst($('crab'))
     if(!reduced.matches) $('crab').animate([{transform:'none'},{transform:'translate(-28%,-20%) rotate(-12deg)'},{transform:'none'}],{duration:570})
   }
@@ -282,7 +294,7 @@
     illuminate(bird)
     play('gem')
     if(!steps) speak('light')
-    const path=height>=width ? [[59,32],[50,44],[47,78]] : [[43,29],[59,36],[44,80]]
+    const path=height>=width ? [[59,30],[54,37],[47,78]] : [[43,29],[56,34],[44,80]]
     const destination=path[steps++]
     const [x,y]=center(bird)
     bird.style.left=destination[0]+'%'
@@ -302,6 +314,9 @@
     }
     if(reduced.matches) return land()
     bird.disabled=true
+    if(steps===3) {
+      $('whale').hidden=$('boat').hidden=true
+    }
     const [u,v]=center(bird)
     const fly=bird.animate([{transform:'translate('+(x-u)+'px,'+(y-v)+'px)'},{transform:'none'}],{duration:1050,easing:'ease-in-out'})
     fly.onfinish=()=>{ if (phase==='sea') land() }
@@ -333,8 +348,8 @@
     speak('')
     change('done')
     $('map').hidden=true
-    $('again').hidden=false
-    $('again').focus({preventScroll:true})
+    $('crab').ariaLabel='Následovat kraba do zátoky'
+    $('crab').focus({preventScroll:true})
     play('home'); burst($('crab')); burst($('pip'))
   }
   $('again').onclick=restart

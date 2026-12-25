@@ -12,6 +12,10 @@ Stav úkolů, závislosti a diskuse patří do [GitHub Issues](https://github.co
 | [v0.7 · Tajemství Orie](https://github.com/michalmedvecky/mishmash/milestone/6) | Výprava za drakem propojí civilizace a vrátí se k dřívějším rozhodnutím. |
 | [v1.0 · První veřejné vydání](https://github.com/michalmedvecky/mishmash/milestone/7) | Projdou herní scénáře, kontrola přístupnosti a soukromí i zkouška obnovy dat a návratu verze. Vydání schválí vlastník. |
 
+## Návrh dalšího rozvoje
+
+[Oria jako souvislá plošinovka, katalog her a každodenní vývoj](docs/oria/README.md) rozpracovává #74 a #75 pro společný pilot.
+
 ## Orientace pro agenty
 
 - [Jak pracovat s issue](AGENTS.md) a [jak spustit aplikaci](README.md)

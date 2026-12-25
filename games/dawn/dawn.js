@@ -15,8 +15,18 @@
   let phase, drag, steps, target, rayTime, width, height, frame, beamOrigin
   const voice = new Audio()
   const showText = () => {
-    $('caption').textContent = line && (subtitles || muted || voice.error) ? clips[line][1] : ''
+    const caption = line && (subtitles || muted || voice.error) ? 'Pip · '+clips[line][1] : ''
+    $('caption').textContent = $('chart').open ? '' : caption
+    $('mapCaption').textContent = $('chart').open ? caption : ''
+    const speaking=!!line && (muted || !voice.paused || !!caption)
+    stage.classList.toggle('speech',speaking)
+    $('caller').hidden=!speaking || !['search','glass','held'].includes(phase)
+    $('caller').classList.toggle('talking',speaking)
+    bird.classList.toggle('talking',speaking && phase==='sea')
+    $('pip').classList.toggle('talking',speaking && !$('chart').open && ['home','done'].includes(phase))
   }
+  voice.onplaying=showText
+  voice.onended=()=>{ line=''; showText() }
   function speak(id) {
     clearTimeout(captionTimer)
     voice.pause()
@@ -24,7 +34,7 @@
     if (line) {
       voice.src=clips[id][0]
       if (!muted) voice.play().catch(() => {
-        if (line === id) $('caption').textContent=clips[id][1]
+        if (line === id) { showText(); $($('chart').open?'mapCaption':'caption').textContent='Pip · '+clips[id][1] }
       })
       captionTimer=setTimeout(() => { line=''; showText() },5000)
     }
@@ -130,6 +140,9 @@
     const ratio=Math.min(devicePixelRatio,1.5,1600/width)
     canvas.width=width*ratio; canvas.height=height*ratio
     pen.setTransform(ratio,0,0,ratio,0,0)
+    const land=$('land').getBoundingClientRect()
+    const water=land.top-stage.getBoundingClientRect().top+land.height*(height>=width ? .579 : .644)
+    stage.style.setProperty('--water',Math.min(water,height*.66)+'px')
     beamOrigin=center(tower)
     drawOnce()
   }
@@ -145,14 +158,20 @@
     $('fox').ariaLabel=phase==='sleep'?'Probudit Mima':'Zopakovat Pipův hlas'
     tower.ariaLabel=phase==='held'?'Zasadit čočku do majáku':'Maják'
     tower.disabled=phase==='sleep'
+    showText()
     drawOnce()
   }
   function restart() {
     speak('')
+    $('chart').close()
+    $('again').hidden=true
+    $('chart').querySelectorAll('button').forEach(el=>el.className='')
     steps=0; target=drag=null; sparks=[]
     stage.getAnimations({subtree:true}).forEach(a=>{ if (!a.animationName) a.cancel() })
     for (const id of ['gem','shell','sea','pip','map','crab']) $(id).hidden=true
     for (const el of $('sea').children) el.className=''
+    $('whale').ariaLabel='Prosvítit levou část mlhy'
+    $('boat').ariaLabel='Prosvítit pravou část mlhy'
     bird.removeAttribute('style')
     bird.disabled=false
     bird.hidden=false
@@ -173,10 +192,10 @@
       speak(({search:'dark',glass:'fit',held:'fit',sea:'call',home:'map'})[phase])
       return
     }
-    play('wake'); speak('call')
+    play('wake')
     $('shell').hidden=false
     $('crab').hidden=false
-    change('search')
+    change('search'); speak('call')
     burst($('amulet'))
   }
   $('crab').onclick=()=>{
@@ -255,6 +274,7 @@
   for(const id of ['whale','boat']) $(id).onclick=()=>{
     illuminate($(id))
     play(id)
+    $(id).ariaLabel=id==='whale'?'Zpívající velryba':'Loďka se zvonkem'
     if(!reduced.matches) $(id).animate([{transform:'none'},{transform:'translateY(-21%) rotate(9deg)'},{transform:'none'}],{duration:950})
   }
   bird.onclick=()=>{
@@ -262,7 +282,7 @@
     illuminate(bird)
     play('gem')
     if(!steps) speak('light')
-    const path=height>=width ? [[34,37],[61,54],[58,78]] : [[36,28],[62,47],[52,79]]
+    const path=height>=width ? [[59,32],[50,44],[47,78]] : [[43,29],[59,36],[44,80]]
     const destination=path[steps++]
     const [x,y]=center(bird)
     bird.style.left=destination[0]+'%'
@@ -274,7 +294,8 @@
       change('home')
       target=null
       bird.hidden=true
-      $('shell').hidden=$('crab').hidden=true
+      $('shell').hidden=true
+      $('sea').hidden=true
       $('pip').hidden=$('map').hidden=false
       burst($('pip')); play('home'); speak('map')
       $('map').focus({preventScroll:true})
@@ -286,18 +307,37 @@
     fly.onfinish=()=>{ if (phase==='sea') land() }
     fly.oncancel=()=>{bird.disabled=false}
   }
-  stage.addEventListener('click',e=>{
-    if(e.target===stage && $('map').classList.contains('large')) $('map').click()
-  })
-  $('pip').onclick=()=>{ play('tap'); burst($('pip')); speak('map') }
+  $('pip').onclick=()=>{ play('tap'); burst($('pip')); speak(phase==='done'?'light':'map') }
+  const chart=$('chart')
   $('map').onclick=()=>{
-    const large=$('map').classList.toggle('large')
     $('map').classList.remove('guide')
-    $('map').ariaLabel=large?'Složit mapu':'Prohlédnout Pipovu mapu'
-    if(large) { play('map'); speak('mark') }
-    else speak('')
+    chart.showModal()
+    play('map'); speak('mark')
+    hintTimer=setTimeout(()=>$('secret').classList.add('guide'),6800)
   }
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape' && $('map').classList.contains('large')) $('map').click() })
+  function fold(){
+    clearTimeout(hintTimer)
+    chart.close()
+    speak('')
+    $('map').classList.add('guide')
+  }
+  $('fold').onclick=fold
+  chart.oncancel=e=>{ e.preventDefault(); fold() }
+  for(const id of ['village','beacon']) $(id).onclick=()=>{
+    play('shell')
+    $(id).classList.add('tried')
+    if(!reduced.matches) $('sample').animate([{translate:'0'},{translate:'0 -10%'},{translate:'0'}],{duration:500})
+  }
+  $('secret').onclick=()=>{
+    chart.close()
+    speak('')
+    change('done')
+    $('map').hidden=true
+    $('again').hidden=false
+    $('again').focus({preventScroll:true})
+    play('home'); burst($('crab')); burst($('pip'))
+  }
+  $('again').onclick=restart
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden) { ctx?.suspend(); voice.pause() }
     else if(!muted) { ctx?.resume(); if(line) speak(line) }

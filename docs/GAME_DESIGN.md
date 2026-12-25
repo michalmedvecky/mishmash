@@ -138,5 +138,7 @@ a zda pár značek najde bez pomoci.
 Tato zkouška zkracuje převoz čočky na přímé spojení mušle a majáku. Nezapisuje postup, nenahrazuje kapitolu Tři záblesky a nepřiděluje odměny. Ověřujeme, zda dítě bez čtení objeví první interakci a pochopí, komu pomáhá. Zkoušejte bez rady dospělého. Poznamenejte první dotyk, co dítě očekávalo po otevření mušle a podle čeho poznalo, že je Pip v bezpečí.
 
 - Na Macu otevřete `Spustit-Oriu.command` s dostupným Node.js. Pro přenositelný soubor spusťte `node scripts/probuzeni.mjs` a otevřete `Oria.html` v prohlížeči. Přes běžný vývojový server stačí `/probuzeni.html`.
-- Po vytvoření Oria.html lze spustit `node scripts/preview-dawn.cjs` a otevřít `qa72.html`. Šest vložených scén kontroluje střed každého cíle a vyvolá 14 kliknutí, polovina vynutí omezení pohybu. Tato kontrola nesimuluje dotykový ovladač zařízení.
+- Po vytvoření Oria.html lze spustit `node scripts/preview-dawn.cjs` a otevřít `qa72.html`. Šest vložených scén kontroluje střed každého cíle a vyvolá 19 kliknutí včetně kontroly překryvů na hladině, opakovaného otevření mapy a volby značky, polovina vynutí omezení pohybu. Tato kontrola nesimuluje dotykový ovladač zařízení.
 - `node check-dawn.cjs` s Playwrightem testuje klepnutí, přetažení, mapu a opakování. Nastavením SHOTS na složku lze uložit snímky. Před začleněním ověřit na skutečném telefonu a tabletu včetně hlasu a prvního dotyku dítěte.
+
+Po prvním pozorování hráče má Pip během volání vlastní podobiznu. Velryba a loď mají základnu odvozenou od hladiny, nikoli od středu obrazovky. Po návratu Pipa dítě na třech ostrovech porovnává symbol s amuletem. Správný výběr rozsvítí značku na krabově ulitě a nabídne opakování. Tady ukázka končí.

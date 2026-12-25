@@ -33,10 +33,26 @@ function makeSound(ctx) {
   }
   const phrases = {
     wake:[0,7,12,16], shell:[12,19], gem:[16,19,24], fit:[0,7,16,19,24],
-    whale:[-12,-5,0], boat:[7,12,14], crab:[19,16,19], tap:[7],
+    boat:[19,19], crab:[19,16,19], tap:[7],
     home:[0,7,12,16,19,16,14,12,7,12], map:[12,14,16,24]
   }
   return name => {
+    if(name==='whale') {
+      // A rising and falling call, recognizable even on a small speaker.
+      const t=ctx.currentTime
+      for(const harmonic of [1,2]) {
+        const osc=ctx.createOscillator(), gain=ctx.createGain()
+        osc.frequency.setValueAtTime(240*harmonic,t)
+        osc.frequency.exponentialRampToValueAtTime(520*harmonic,t+.48)
+        osc.frequency.exponentialRampToValueAtTime(312*harmonic,t+1.35)
+        gain.gain.setValueAtTime(0,t)
+        gain.gain.linearRampToValueAtTime(.32/(harmonic**2),t+.17)
+        gain.gain.exponentialRampToValueAtTime(.0001,t+1.58)
+        osc.connect(gain).connect(out)
+        osc.start(t); osc.stop(t+1.6)
+      }
+      return
+    }
     const phrase = phrases[name]
     phrase.forEach((note,i) => {
       const t = i*(name === 'home' ? .19 : .115)

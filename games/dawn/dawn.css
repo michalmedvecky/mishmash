@@ -40,7 +40,7 @@ canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:non
 #stage:not([data-phase=sleep]) #amulet::after { display:none }
 #shell { left:63%; width:min(17%,24cqh); bottom:9% }
 #shell img { animation:rise .55s ease-out }
-#shell.guide img { filter:drop-shadow(0 0 10px #ffe899); animation:beckon 3s infinite }
+#shell.guide img { filter:drop-shadow(0 0 10px #ffe899); animation:glow 2.8s infinite }
 #gem { left:63%; bottom:19%; width:min(12%,16cqh); translate:-50%; touch-action:none; z-index:3; filter:drop-shadow(0 0 14px #ffe990) }
 #gem img { animation:rise .42s ease-out }
 #crab { left:87%; width:min(11%,16cqh); bottom:5%; animation:rise .5s }
@@ -60,8 +60,6 @@ canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:non
 #pip { left:52%; width:min(15%,21cqh); bottom:9%; animation:rise .55s }
 #map { left:73%; width:min(24%,29cqh); bottom:3%; transition:width .45s,left .45s,bottom .45s; z-index:4 }
 #map img { animation:rise .7s }
-#map.large { width:min(84%,78cqh); left:50%; bottom:12%; filter:drop-shadow(0 8px 26px #001324); }
-#stage:has(.large)::after { background:#011a36bd; pointer-events:auto }
 nav { position:fixed; top:max(10px,env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right)); display:flex; gap:7px; z-index:6 }
 nav button { position:relative; display:grid; place-items:center; background:#061d36a8; border:1px solid #fff4c657; border-radius:50%; color:#fff5da; backdrop-filter:blur(8px) }
 nav svg { width:22px; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; fill:none }
@@ -83,7 +81,6 @@ nav svg { width:22px; stroke:currentColor; stroke-width:1.9; stroke-linecap:roun
   #mist { inset:32% -25% 14% }
   #pip { left:58%; width:23%; bottom:15% }
   #map { left:76%; width:38%; bottom:3% }
-  #map.large { bottom:28% }
 }
 @media (max-aspect-ratio: 5/4) and (orientation:landscape) {
   #tower,#shine { top:18.7% }
@@ -94,8 +91,75 @@ nav svg { width:22px; stroke:currentColor; stroke-width:1.9; stroke-linecap:roun
 @keyframes ring { from { opacity:1; scale:.6 } to { opacity:0; scale:1.6 } }
 @keyframes shine { 50% { scale:1.22; filter:brightness(1.3) } }
 @keyframes mist { from { translate:-5% } to { translate:5% } }
-@keyframes beckon { 8% { rotate:6deg } 16% { rotate:-6deg } 23% {rotate:0deg} }
 @keyframes wings { 0% { visibility:visible } 50% { visibility:hidden } }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation:none !important; transition:none !important }
+}
+
+/* Depth: the waterline follows the painted background crop. */
+#mist { opacity:1; inset:20% -24% 18%; background:
+  radial-gradient(ellipse 29% 42% at 26% 52%,#d1e4ee 8%,transparent 84%),
+  radial-gradient(ellipse 35% 44% at 67% 49%,#dfedf2f2 5%,transparent 86%),
+  linear-gradient(transparent 8%,#91b6dce8 46%,#92b9dbe6 62%,transparent 80%) }
+#mist::before { content:''; position:absolute; inset:0; background:
+  radial-gradient(ellipse 24% 19% at 46% 41%,#effaffc4,transparent),
+  radial-gradient(ellipse 25% 24% at 75% 64%,#a1cce1ee,transparent);
+  animation:mist 8s ease-in-out infinite alternate-reverse }
+#stage[data-phase=sleep] #mist { opacity:.55 }
+#stage:is([data-phase=home],[data-phase=done]) #mist { opacity:0 }
+#stage[data-phase=sea] #fox { width:min(36cqw,26cqh); bottom:3%; left:23% }
+#stage[data-phase=sea] #shell { width:min(23cqw,19cqh); bottom:4% }
+#sea :is(#boat,#whale) { top:var(--water); width:min(20cqw,16cqh); translate:-50% -92% }
+#sea :is(#boat,#whale) img { max-height:16cqh; object-fit:contain; align-self:end }
+#whale { left:42% }
+#boat { left:72% }
+#sea img { opacity:.72; filter:brightness(.58) saturate(.55) drop-shadow(0 0 5px #defbff) }
+#sea .found img { filter:drop-shadow(0 3px 4px #08182d55) }
+#sea #bird { width:min(26cqw,21cqh); left:53%; top:34% !important }
+#sea #bird img { width:100% }
+#sea button.guide::after { top:97%; width:24% }
+#sea :is(#boat,#whale).found::before { content:''; position:absolute; bottom:-2%; left:-4%; width:108%; height:9%; border-radius:50%; background:radial-gradient(ellipse,#ccfcff98,transparent 70%) }
+#stage:is([data-phase=home],[data-phase=done]) #fox { display:none }
+#pip { left:33%; width:min(52cqw,61cqh); bottom:3% }
+#map { left:70%; width:min(20cqw,26cqh); bottom:5% }
+#stage[data-phase=home] #crab { left:91%; width:min(15cqw,13cqh); bottom:3% }
+#stage[data-phase=done] #crab { left:75%; width:min(30cqw,30cqh); bottom:6% }
+#again { bottom:4%; right:3%; font-size:32px; border-radius:50%; background:#063b51; border:2px solid #ffe6a9 }
+#caller { position:absolute; left:45%; top:30%; width:min(21cqw,19cqh); z-index:2; pointer-events:none; border-radius:50%; background:#0f5267cf; border:3px solid #ffecad; padding:1%; box-shadow:0 0 18px #76edfcb0 }
+#caller img { transform:scaleX(-1) }
+#caller::before { content:''; position:absolute; bottom:-8%; left:15%; width:21%; height:19%; background:#ffecad; clip-path:polygon(0 100%,30% 0,100% 20%) }
+.talking img, #stage.speech #sample img { animation:talk .47s ease-in-out infinite }
+#pip.talking img { transform-origin:69% 90%; animation:glow 1s infinite }
+#pip.talking::after, #bird.talking::before { content:'❯  ❯'; color:#fff9b4; font:bold clamp(14px,3cqh,36px) system-ui; position:absolute; top:51%; left:57%; rotate:225deg; text-shadow:0 0 6px #ef8134; animation:talk .42s infinite }
+#bird.talking::before { top:70%; left:4% }
+@keyframes talk { 50% { translate:0 -6% } }
+@keyframes glow { 50% { filter:drop-shadow(0 0 14px #ffe39a) brightness(1.13) } }
+#amulet,#pip span,#crab span { display:grid; place-items:center; font:bold min(3cqw,4cqh) Georgia; color:#fff9bf; text-shadow:0 0 5px #00546a }
+#pip span,#crab span { position:absolute; left:46%; top:68%; translate:-50% -50% }
+#crab span { display:none; top:8%; font-size:min(12cqw,10cqh); color:#ffdf65; text-shadow:0 0 10px #ff8e27 }
+#stage[data-phase=done] #crab span { display:block; animation:shine 2s infinite }
+#chart { border:0; padding:0; background:none; color:white; width:min(88vw,68dvh); overflow:visible; margin:auto; top:9dvh }
+#chart::backdrop { background:#02162dd9; backdrop-filter:blur(4px) }
+#chart button,#sample span { display:grid; place-items:center; width:17%; aspect-ratio:1; border-radius:50%; background:radial-gradient(#17acb6,#003458); box-shadow:0 4px 9px #46210199; border:3px solid #ffda7c; font:bold clamp(25px,6vmin,54px) Georgia; color:#fff6bc; translate:-50% -50% }
+#sample { position:absolute; bottom:100%; width:100%; height:20%; pointer-events:none }
+#sample img { width:18%; position:absolute; left:55%; bottom:0 }
+#sample span { position:absolute; left:44%; top:50% }
+#chart #village { top:35%; left:28% }
+#chart #beacon { top:33%; left:73% }
+#chart #secret { top:73%; left:40% }
+#chart #fold { top:2%; left:97%; background:#0b283c; width:11%; font:28px system-ui }
+#chart button.tried { opacity:.6; box-shadow:none }
+#mapCaption:not(:empty) { position:absolute; top:101%; left:50%; translate:-50%; width:90vw; text-align:center; font:600 clamp(13px,2.4vmin,23px) system-ui }
+@media (orientation:portrait) {
+  #whale { left:35% }
+  #boat { left:77% }
+  #sea #bird { top:38% !important }
+  #pip { left:33%; width:min(63cqw,43cqh); bottom:6% }
+  #map { left:80%; bottom:19%; width:31% }
+  #stage[data-phase=home] #crab { left:83%; width:22%; bottom:3% }
+  #stage[data-phase=done] #crab { left:79%; bottom:14% }
+  #caller { left:35%; top:36% }
+}
+@media (prefers-reduced-motion:reduce) {
+  #pip.talking img, #stage.speech #sample img { filter:drop-shadow(0 0 7px gold) }
 }

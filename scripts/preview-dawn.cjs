@@ -20,10 +20,21 @@ async function test(){
   await tap('crab');await tap('shell');await wait(700)
   await tap('gem');await tap('tower');await wait(1000)
   await tap('whale');await tap('boat')
+  await wait(1100)
+  for(const item of ['whale','boat']) {
+    const a=get(item).getBoundingClientRect()
+    for(const prop of ['fox','shell','crab']) {
+      const b=get(prop).getBoundingClientRect()
+      if(a.bottom>b.top && a.right>b.left && a.left<b.right)throw Error(item+' overlaps '+prop)
+    }
+  }
   for(let i=0;i<3;i++){await tap('bird');for(let j=0;j<90 && get('bird').disabled;j++) await wait(100)}
   await wait(750);if(get('stage').dataset.phase!=='home')throw Error('missing home')
-  await tap('map');await wait(600);await tap('map')
-  await tap('reset')
+  await tap('map');await wait(600);await tap('fold');await tap('map')
+  await tap('village');await tap('beacon');await tap('secret')
+  if(get('stage').dataset.phase!=='done')throw Error('missing ending')
+  await tap('crab')
+  await tap('again')
   if(get('stage').dataset.phase!=='sleep')throw Error('reset')
   parent.postMessage(innerWidth+' PASS '+success,'*')
  } catch(e){parent.postMessage(innerWidth+' '+e.message,'*')}

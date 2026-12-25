@@ -11,6 +11,7 @@
     <button id="tower" aria-label="Maják"><span></span></button>
   </div>
   <div id="mist"></div>
+  <div id="caller" hidden aria-hidden="true"><img src="games/dawn/pip.webp" alt=""><i></i></div>
   <canvas aria-hidden="true"></canvas>
   <div id="title" aria-hidden="true">
     <svg viewBox="0 0 500 214">
@@ -27,20 +28,30 @@
   <button id="fox" aria-label="Probudit Mima">
     <img id="sleep" src="games/dawn/mimo0.webp" alt="">
     <img id="awake" src="games/dawn/mimo1.webp" alt="">
-    <span id="amulet"></span>
+    <span id="amulet">✦</span>
   </button>
   <button id="shell" aria-label="Otevřít mušli" hidden>
     <img src="games/dawn/closed.webp" alt=""><img src="games/dawn/open.webp" alt="" hidden>
   </button>
   <button id="gem" aria-label="Vzít čočku" hidden><img src="games/dawn/lens.webp" alt=""></button>
-  <button id="crab" aria-label="Krab" hidden><img src="games/dawn/crab.webp" alt=""></button>
+  <button id="crab" aria-label="Krab" hidden><img src="games/dawn/crab.webp" alt=""><span aria-hidden="true">✦</span></button>
   <div id="sea" hidden>
     <button id="whale" aria-label="Prosvítit levou část mlhy"><img src="games/dawn/whale.webp" alt=""></button>
     <button id="boat" aria-label="Prosvítit pravou část mlhy"><img src="games/dawn/boat.webp" alt=""></button>
     <button id="bird" aria-label="Posvítit Pipovi"><img src="games/dawn/up.webp" alt=""><img src="games/dawn/down.webp" alt=""></button>
   </div>
-  <button id="pip" aria-label="Poslechnout Pipa" hidden><img src="games/dawn/pip.webp" alt=""></button>
+  <button id="pip" aria-label="Poslechnout Pipa" hidden><img src="games/dawn/friends.webp" alt=""><span aria-hidden="true">✦</span></button>
   <button id="map" aria-label="Prohlédnout Pipovu mapu" hidden><img src="games/dawn/map.webp" alt=""></button>
+  <button id="again" hidden aria-label="Přehrát příběh znovu">↻</button>
+  <dialog id="chart" aria-label="Najdi na mapě stejnou značku jako na amuletu">
+    <img src="games/dawn/map.webp" alt="Tři ostrovy">
+    <div id="sample" aria-hidden="true"><img src="games/dawn/pip.webp" alt=""><span>✦</span></div>
+    <button id="village" aria-label="Vesnice, půlměsíc">☾</button>
+    <button id="beacon" aria-label="Maják, slunce">☀</button>
+    <button id="secret" aria-label="Skrytá zátoka, hvězda">✦</button>
+    <button id="fold" aria-label="Složit mapu">×</button>
+    <output id="mapCaption"></output>
+  </dialog>
   <output id="caption" aria-live="polite"></output>
 </main>
 <nav aria-label="Ovládání">

@@ -4,6 +4,16 @@ Na Macu můžeš dvakrát kliknout na `Spustit-MishMash.command`. Spouštěč ot
 
 V kořeni projektu spusť `python3 -m http.server 8197 --bind 127.0.0.1` a otevři [rozcestník](http://127.0.0.1:8197/). Moduly potřebují HTTP. Hry fungují bez externích služeb a instalace balíčků. Vydání pro věk 9–10 let nabízí 150 výzev, volitelný odhad a nápovědu na vyžádání. Rozcestník ukazuje splněné výzvy v aktuální sérii. Starší série se zachovají odděleně. První zpětná vazba od dítěte vedla k opravě zobrazení barev a rozšíření Mostu.
 
+## Oria · Mimův první den (#77)
+
+Samostatný český prototyp navazuje na #72. Otevři [probuzeni.html](http://127.0.0.1:8197/probuzeni.html) na stejném místním serveru. Pro samostatný soubor použij `node scripts/probuzeni.mjs` a otevři `Oria.html`. Na Macu také funguje `Spustit-Oriu.command` s Node v cestě. Pro návrat používej stejné umístění a prohlížeč. U souborů otevřených přímo z disku se podpora místního uložení mezi prohlížeči liší.
+
+Po mapě následuj Klepa. Klepnutí na břeh posune Mima, šipky dole i na klávesnici vedou k nejbližšímu místu. Interaktivní předměty lze vybrat přímo nebo klávesou Tab a potvrdit. Otazník pomůže. V horním patře zkus zrcadlo, pak se vrať po laně vlevo. Po večerním setkání lze prozkoumat i druhou cestu. Obnovení začátku vyžaduje potvrzení.
+
+Jeden místní postup na prohlížeč a adresu v klíči `oria.first-day.v1`. Režim pro jednu kartu. Serverové profily, souběžné ukládání a hodnocení dovedností sem zatím nepatří. Při blokaci úložiště zůstávají změny jen v paměti. Poškozený záznam se automaticky nepřepisuje. Nová část používá obrázky, hudební odezvu a na vyžádání textovou radu. Stávající Pipovy repliky jsou v úvodu.
+
+Po sestavení spusť `node check-day.cjs` s dostupným jsdom pro logiku včetně obnovení a `node check-dawn.cjs` s Playwrightem pro dotyk. Alternativní kontrola v Chromu vznikne příkazem `node scripts/preview-dawn.cjs`. Otevři `qa72.html`, nech kartu aktivní a očekávej šestkrát PASS. Tato varianta používá volání click a ověření zásahu středem prvku v šesti rámcích s oddělenými testovacími klíči. Fyzický dotyk je třeba vyzkoušet zvlášť.
+
 ## Plavba mezi ostrovy
 
 Na 3D mapě klepni kamkoliv na vodu. Mimo vypluje k bójce a sám objede břehy a mola. Dalším klepnutím změníš kurz, tlačítkem **Zastavit** necháš vor na místě. Ikona loďky přiblíží Mima, takže ho můžeš sledovat zblízka. Po zastavení můžeš pokračovat v plavbě nebo zvolit **K nejbližšímu molu**. Volná plavba neotevírá úlohu a nepočítá se jako pokus. Při obnovení stránky se vor vrátí k poslednímu navštívenému molu.

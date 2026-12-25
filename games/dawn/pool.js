@@ -17,7 +17,7 @@ function poolRoute(level) {
   return {points,cells,litCount}
 }
 
-function createPool({play,reduced,onExit}) {
+function createPool({play,reduced,onExit,onSave}) {
   const $=id=>document.getElementById(id)
   const pool=$('pool'), stones=$('stones'), baby=$('baby')
   const adult=$('parentCrab'), next=$('nextPool'), again=$('again')
@@ -45,6 +45,7 @@ function createPool({play,reduced,onExit}) {
     const before=route.litCount()
     route.cells[i].angle++
     refresh()
+    onSave(level,route.cells.map(c=>c.angle%4))
     const after=route.litCount()
     if(after===route.cells.length) cross()
     else play(after>before?'gem':'tap')
@@ -61,7 +62,7 @@ function createPool({play,reduced,onExit}) {
       el.setAttribute('aria-label','Otočit kámen '+(i+1)+(i<lit?', svítí':i===lit?', tady světlo končí':''))
     })
     status('Svítí '+lit+' z '+route.cells.length+' kamenů.')
-    if(lit<route.cells.length) help=setTimeout(call,5500)
+    if(!level && lit<route.cells.length) help=setTimeout(call,5500)
   }
   function cross(){
     state='moving'
@@ -89,10 +90,12 @@ function createPool({play,reduced,onExit}) {
     }
     timer=setTimeout(step,reduced.matches?0:450)
   }
-  function setup(n){
+  function setup(n,angles){
     stop()
     level=n
     route=poolRoute(n)
+    if(angles) route.cells.forEach((c,i)=>c.angle=angles[i])
+    onSave(n,route.cells.map(c=>c.angle%4))
     state='ready'
     pool.classList.remove('reunion','crossing')
     $('sibling').hidden=next.hidden=again.hidden=true
@@ -113,6 +116,7 @@ function createPool({play,reduced,onExit}) {
       stones.append(el)
     })
     refresh()
+    if(route.litCount()===route.cells.length) return cross()
     stones.children[route.litCount()].focus({preventScroll:true})
     play('map')
   }
@@ -130,8 +134,8 @@ function createPool({play,reduced,onExit}) {
   adult.onclick=baby.onclick=call
   $('backPier').onclick=leave
   document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !pool.hidden) leave() })
-  return {reset,enter(){
+  return {reset,enter(n,angles){
     pool.hidden=false
-    setup(level)
+    setup(n,angles)
   }}
 }

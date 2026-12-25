@@ -7,7 +7,7 @@ const embed=path=>{
   return 'data:'+type+';base64,'+readFileSync(new URL(path,root)).toString('base64')
 }
 const html=read('probuzeni.html')
-  .replace(/<link rel="stylesheet" href="([^"]+)">/,(_,path)=>'<style>'+read(path)+'</style>')
+  .replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,path)=>'<style>'+read(path)+'</style>')
   .replace(/<script src="([^"]+)"><\/script>/g,(_,path)=>'<script>'+read(path)+'</script>')
   .replace(/games\/[\w./-]+\.(?:webp|mp3)/g,embed)
 writeFileSync(new URL('Oria.html',root),html)

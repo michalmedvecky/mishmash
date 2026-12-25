@@ -111,7 +111,7 @@
     })
     pen.globalAlpha=1
     pen.shadowBlur=0
-    if (phase!=='pool' && stage.classList.contains('lit')) {
+    if (!['coast','pool'].includes(phase) && stage.classList.contains('lit')) {
       const [x,y]=beamOrigin
       const [u,v]=target ? center(target) : [width*(.48+.38*Math.sin(t*.62)),height*.54]
       const d=Math.hypot(u-x,v-y), radius=Math.min(width,height)*.1
@@ -133,7 +133,7 @@
       pen.fillRect(u-radius,v-radius,radius*2,radius*2)
       if (now>rayTime && !reduced.matches) target=null
     }
-    if (!reduced.matches && phase!=='pool') frame=requestAnimationFrame(draw)
+    if (!reduced.matches && !['coast','pool'].includes(phase)) frame=requestAnimationFrame(draw)
   }
   function resize() {
     width=stage.clientWidth; height=stage.clientHeight
@@ -151,6 +151,7 @@
   function change(next) {
     clearTimeout(hintTimer)
     phase=stage.dataset.phase=next
+    if(!restoring) day.save({phase,steps:Math.min(steps,2)})
     stage.querySelectorAll('.guide').forEach(el=>el.classList.remove('guide'))
     const guide={search:'shell',glass:'gem',held:'tower',home:'map',done:'crab'}[phase]
     if (guide) $(guide).classList.add('guide')
@@ -161,10 +162,19 @@
     showText()
     drawOnce()
   }
-  const pool = createPool({ play, reduced, onExit:()=>{
-    change('done')
-    $('crab').focus({preventScroll:true})
-  } })
+  let restoring=true
+  const day=createDay({play,reduced,openPool(){
+    $('coast').hidden=true
+    change('pool')
+    pool.enter(day.state.level,day.state.angles)
+  }})
+  const pool=createPool({play,reduced,onSave:(level,angles)=>day.save({level,angles}),onExit:()=>shore(false)})
+  function shore(crossed){
+    speak('')
+    pool.reset()
+    change('coast')
+    day.enter(crossed)
+  }
   function restart() {
     pool.reset()
     $('crab').ariaLabel='Krab'
@@ -191,7 +201,13 @@
     stage.classList.remove('lit')
     change('sleep')
   }
-  $('reset').onclick=restart
+  $('reset').onclick=()=>{if(phase!=='sleep') $('confirmDay').showModal()}
+  $('keepDay').onclick=()=>$('confirmDay').close()
+  $('newDay').onclick=()=>{
+    $('confirmDay').close()
+    day.reset()
+    restart()
+  }
   $('fox').onclick=()=>{
     if (phase!=='sleep') {
       burst($('amulet'))
@@ -206,9 +222,7 @@
   }
   $('crab').onclick=()=>{
     if(phase==='done') {
-      change('pool')
-      speak('')
-      pool.enter()
+      shore(false)
       return
     }
     play('crab'); burst($('crab'))
@@ -296,6 +310,7 @@
     if(!steps) speak('light')
     const path=height>=width ? [[59,30],[54,37],[47,78]] : [[43,29],[56,34],[44,80]]
     const destination=path[steps++]
+    if(steps<3 && !restoring) day.save({steps})
     const [x,y]=center(bird)
     bird.style.left=destination[0]+'%'
     bird.style.setProperty('top',destination[1]+'%','important')
@@ -352,11 +367,42 @@
     $('crab').focus({preventScroll:true})
     play('home'); burst($('crab')); burst($('pip'))
   }
-  $('again').onclick=restart
+  $('again').onclick=()=>shore(true)
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden) { ctx?.suspend(); voice.pause() }
     else if(!muted) { ctx?.resume(); if(line) speak(line) }
   })
   restart()
+  const saved=day.state
+  if(saved.phase==='coast') shore(false)
+  else if(saved.phase==='pool'){
+    change('pool')
+    pool.enter(saved.level,saved.angles)
+  } else if(saved.phase!=='sleep'){
+    const p=saved.phase
+    $('crab').hidden=false
+    $('shell').hidden=!['search','glass','held'].includes(p)
+    if(p==='glass'||p==='held'){
+      $('shell').firstElementChild.hidden=true
+      $('shell').lastElementChild.hidden=false
+      gem.hidden=false
+    }
+    if(['sea','home','done'].includes(p)) stage.classList.add('lit')
+    if(p==='sea'){
+      $('sea').hidden=false
+      steps=saved.steps
+      if(steps){
+        const path=matchMedia('(orientation:portrait)').matches?[[59,30],[54,37]]:[[43,29],[56,34]]
+        bird.style.left=path[steps-1][0]+'%'
+        bird.style.setProperty('top',path[steps-1][1]+'%','important')
+      }
+    }
+    if(p==='home'||p==='done'){
+      $('pip').hidden=false
+      $('map').hidden=p==='done'
+    }
+    change(p)
+  }
+  restoring=false
   resize()
 })()

@@ -2,9 +2,10 @@
 <html lang="cs">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Oria · Mimovo probuzení</title>
+<title>Oria · Mimův první den</title>
 <link rel="stylesheet" href="games/dawn/dawn.css">
-<main id="stage" data-phase="sleep" aria-label="Oria – Mimovo probuzení">
+<link rel="stylesheet" href="games/dawn/day.css">
+<main id="stage" data-phase="sleep" aria-label="Oria – Mimův první den">
   <div id="land">
     <picture><source media="(orientation:portrait)" srcset="games/dawn/bay.webp"><img alt="" src="games/home/pier-twilight.webp"></picture>
     <div id="shine"></div>
@@ -48,6 +49,40 @@
   </div>
   <button id="pip" aria-label="Poslechnout Pipa" hidden><img src="games/dawn/friends.webp" alt=""><span aria-hidden="true">✦</span></button>
   <button id="map" aria-label="Prohlédnout Pipovu mapu" hidden><img src="games/dawn/map.webp" alt=""></button>
+  <section id="coast" hidden aria-label="Klepovo pobřeží">
+    <img id="horizon" src="games/dawn/coast.webp" alt="">
+    <div id="shore">
+      <img id="returnBoat" src="games/dawn/boat.webp" alt="Loď u mola" hidden>
+      <span id="returnStars" hidden>✧︒⋆ ˚ ✦ ˚ ⋆︒✧</span>
+      <div class="jetty west"></div><div class="jetty east"></div>
+      <div id="crossing"></div>
+      <div class="jetty ridge"></div>
+      <div id="lineHome"></div>
+      <button id="rope" aria-label="Sjet po laně domů"><span>✦</span></button>
+      <button id="lift" aria-label="Vyvážit výtah"><img src="games/dawn/lift.webp" alt=""></button>
+      <button id="family" aria-label="Pomoci kráběti"><img src="games/dawn/crab.webp" alt=""></button>
+      <button id="sprout" aria-label="Zavlažit rostlinku"><img src="games/dawn/sprout.webp" alt=""></button>
+      <button id="vine" aria-label="Vyšplhat po liáně"><img src="games/dawn/vine.webp" alt=""></button>
+      <button id="reflect" aria-label="Zrcadlo na římse"><img src="games/dawn/mirror.webp" alt=""></button>
+      <div id="loot"></div>
+      <div id="walker"><img src="games/dawn/mimo1.webp" alt="Mimo"></div>
+      <img id="pal" src="games/dawn/pip.webp" alt="Pip">
+    </div>
+    <div id="fireflies"></div>
+    <button id="prevPlace" aria-label="Doleva">‹</button>
+    <button id="nextPlace" aria-label="Doprava">›</button>
+    <output id="journey" aria-live="polite"></output>
+    <button id="helpDay" aria-label="Pip napoví">?</button>
+    <output id="dayNote" hidden></output>
+  </section>
+  <dialog id="detail" aria-label="Na pobřeží">
+    <button id="quitDetail" aria-label="Zpět na pobřeží">×</button>
+    <div id="bench"></div>
+    <button id="assist" aria-label="Pip pomůže"><img src="games/dawn/pip.webp" alt="">?</button>
+    <output id="hintDay" aria-live="polite"></output>
+  </dialog>
+  <dialog id="confirmDay"><p>Začít celý den znovu?</p><button id="keepDay">Pokračovat</button><button id="newDay">Od začátku</button></dialog>
+  <div id="unsaved" hidden role="status">Hraješ bez ukládání</div>
   <section id="pool" aria-label="Světelná cesta zátokou" hidden>
     <img class="lagoon" src="games/dawn/pool.webp" alt="">
     <div id="trail">
@@ -60,7 +95,7 @@
     <button id="nextPool" aria-label="Najít druhé krábě" hidden>➜</button>
     <output id="poolStatus" aria-live="polite"></output>
   </section>
-  <button id="again" hidden aria-label="Přehrát příběh znovu">↻</button>
+  <button id="again" hidden aria-label="Přejít přes kameny">➜</button>
   <dialog id="chart" aria-label="Najdi na mapě stejnou značku jako na amuletu">
     <img src="games/dawn/map.webp" alt="Tři ostrovy">
     <div id="sample" aria-hidden="true"><img src="games/dawn/pip.webp" alt=""><span>✦</span></div>
@@ -79,5 +114,6 @@
 </nav>
 <script src="games/dawn/music.js"></script>
 <script src="games/dawn/pool.js"></script>
+<script src="games/dawn/day.js"></script>
 <script src="games/dawn/dawn.js"></script>
 </html>

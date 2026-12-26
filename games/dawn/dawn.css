@@ -1,0 +1,221 @@
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none }
+body { margin:0; background:#05152b; color:white; overflow:hidden; display:grid; height:100dvh; place-items:center }
+button { position:absolute; border:0; background:none; padding:0; color:inherit; cursor:pointer; touch-action:manipulation; min-width:44px; min-height:44px }
+button:focus-visible { outline:3px solid #fff3a1; border-radius:20px; outline-offset:3px }
+button:disabled { cursor:default }
+[hidden], #sound[aria-pressed=true] #mute, #sound[aria-pressed=false] #waves { display:none !important }
+#stage { width:min(100vw,215dvh); height:min(100dvh,225vw); position:relative; overflow:hidden; isolation:isolate; touch-action:none; container-type:size }
+#stage::after { content:''; position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 53%,transparent 55%,#010e2444 90%,#00112b99) }
+#land { width:max(100cqw,177.68cqh); aspect-ratio:1672/941; position:absolute; left:50%; top:50%; translate:-50% -50%; pointer-events:none }
+img { display:block; width:100%; pointer-events:none; -webkit-user-drag:none }
+#tower,#shine { position:absolute; left:71.3%; top:18.7%; translate:-50% -50%; width:7%; aspect-ratio:1; border-radius:50% }
+#tower { pointer-events:auto }
+#shine { background:radial-gradient(closest-side,white 4%,#fff5b2 13%,#ffb235ad 39%,transparent); opacity:0 }
+.lit #shine { opacity:1; animation:shine 3s ease-in-out infinite }
+#mist { position:absolute; inset:28% -25% 19%; pointer-events:none; opacity:.85; transition:opacity 1.4s; background:
+ radial-gradient(ellipse 32% 28% at 63% 46%,#adcddbde,transparent),
+ radial-gradient(ellipse 46% 34% at 37% 46%,#98c2d9e8,transparent),
+ radial-gradient(ellipse 28% 22% at 81% 40%,#d1e4ebde,transparent);
+ animation:mist 13s ease-in-out infinite alternate }
+#stage[data-phase=sleep] #mist { opacity:.28 }
+#stage[data-phase=home] #mist { opacity:0 }
+canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+#title { position:absolute; top:8%; left:44%; width:min(35%,62cqh); translate:-50%; filter:drop-shadow(0 3px 4px #071324) drop-shadow(0 0 18px #00102d); pointer-events:none; transition:opacity .7s,translate .8s }
+#stage:not([data-phase=sleep]) #title { opacity:0; translate:-50% -18% }
+#fox, #shell, #pip, #map, #crab { bottom:4%; translate:-50%; filter:drop-shadow(0 7px 5px #230e10ad) }
+#fox { width:min(40%,54cqh); left:32%; transition:width .55s; }
+#fox::before,#shell::before,#pip::before { content:''; position:absolute; inset:auto 0 -3%; height:14%; background:radial-gradient(ellipse,#230d09c4,transparent 70%); z-index:-1 }
+#sleep { position:absolute; bottom:-2%; left:0 }
+#awake { opacity:0 }
+#stage:not([data-phase=sleep]) #fox { width:min(33%,48cqh) }
+#stage:not([data-phase=sleep]) #sleep { display:none }
+#stage:not([data-phase=sleep]) #awake { opacity:1; animation:rise .52s ease-out }
+#amulet { position:absolute; left:73%; bottom:13%; width:24%; aspect-ratio:1; translate:-50% 50%; border-radius:50%; background:radial-gradient(closest-side,#fff 6%,#bbffff 13%,#1affea88 40%,transparent); animation:shine 2.2s ease-in-out infinite }
+#amulet::after, .guide::after, #sea button:not(.found)::after {
+  content:''; position:absolute; width:65%; aspect-ratio:1; top:50%; left:50%; translate:-50% -50%;
+  border-radius:50%; box-shadow:0 0 8px #fff3a6,inset 0 0 8px #ffe993; border:2px solid #fff4bd;
+  animation:ring 2.4s ease-out infinite; pointer-events:none
+}
+#stage:not([data-phase=sleep]) #amulet { bottom:35%; left:78%; width:18% }
+#stage:not([data-phase=sleep]) #amulet::after { display:none }
+#shell { left:63%; width:min(17%,24cqh); bottom:9% }
+#shell img { animation:rise .55s ease-out }
+#shell.guide img { filter:drop-shadow(0 0 10px #ffe899); animation:glow 2.8s infinite }
+#gem { left:63%; bottom:19%; width:min(12%,16cqh); translate:-50%; touch-action:none; z-index:3; filter:drop-shadow(0 0 14px #ffe990) }
+#gem img { animation:rise .42s ease-out }
+#crab { left:87%; width:min(11%,16cqh); bottom:5%; animation:rise .5s }
+#sea button { top:56%; translate:-50% -50%; width:min(16%,22cqh); aspect-ratio:1; display:grid; place-items:center }
+#sea img { opacity:.27; filter:brightness(.5) saturate(.35); transition:opacity .4s,filter .4s; grid-area:1/1 }
+#sea .found img { opacity:1; filter:none }
+#whale { left:17% }
+#boat { left:84% }
+#bird { left:51%; top:39% !important }
+#sea #bird img { width:78%; }
+#bird img:nth-child(2) { visibility:hidden }
+#bird.flying img:first-child { animation:wings .52s steps(1) infinite }
+#bird.flying img:nth-child(2) { animation:wings .52s steps(1) -.26s infinite }
+#sea button:not(.found)::after { width:37%; animation-duration:3.2s }
+#sea #bird:not(.found)::after { box-shadow:0 0 20px #ffcb45; animation-delay:-.8s }
+#sea #boat:not(.found)::after { animation-delay:-1.6s }
+#pip { left:52%; width:min(15%,21cqh); bottom:9%; animation:rise .55s }
+#map { left:73%; width:min(24%,29cqh); bottom:3%; transition:width .45s,left .45s,bottom .45s; z-index:4 }
+#map img { animation:rise .7s }
+nav { position:fixed; top:max(10px,env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right)); display:flex; gap:7px; z-index:6 }
+nav button { position:relative; display:grid; place-items:center; background:#061d36a8; border:1px solid #fff4c657; border-radius:50%; color:#fff5da; backdrop-filter:blur(8px) }
+nav svg { width:22px; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; fill:none }
+#cc[aria-pressed=true], nav button:active { background:#ffdf91; color:#062337 }
+#caption { position:absolute; top:16%; left:50%; translate:-50%; width:max-content; max-width:76%; z-index:5; text-align:center; font:600 clamp(15px,2.4vmin,24px)/1.35 system-ui; background:#001627eb; border-radius:16px; padding:.46em 1em; pointer-events:none }
+#caption:empty { display:none }
+@media (orientation:portrait) {
+  #land { width:max(100cqw,56.28cqh); aspect-ratio:941/1672; top:54%; translate:-50% -54% }
+  #tower,#shine { left:74.2%; top:32.4%; width:15% }
+  #title { left:47%; width:60%; top:max(62px,9%) }
+  #fox { width:63%; left:33%; bottom:10% }
+  #stage:not([data-phase=sleep]) #fox { width:49%; left:26% }
+  #shell { left:74%; width:32%; bottom:11% }
+  #gem { left:74%; width:23%; bottom:19% }
+  #crab { left:88%; width:19%; bottom:1% }
+  #sea button { width:25%; top:54% }
+  #whale { left:17% } #boat { left:82% }
+  #bird { top:46% !important }
+  #mist { inset:32% -25% 14% }
+  #pip { left:58%; width:23%; bottom:15% }
+  #map { left:76%; width:38%; bottom:3% }
+}
+@media (max-aspect-ratio: 5/4) and (orientation:landscape) {
+  #tower,#shine { top:18.7% }
+  #fox { bottom:7% }
+  #title { left:42%; width:42%; top:13% }
+}
+@keyframes rise { from { opacity:0; transform:translateY(12%) } }
+@keyframes ring { from { opacity:1; scale:.6 } to { opacity:0; scale:1.6 } }
+@keyframes shine { 50% { scale:1.22; filter:brightness(1.3) } }
+@keyframes mist { from { translate:-5% } to { translate:5% } }
+@keyframes wings { 0% { visibility:visible } 50% { visibility:hidden } }
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation:none !important; transition:none !important }
+}
+
+/* Depth: the waterline follows the painted background crop. */
+#mist { opacity:1; inset:20% -24% 18%; background:
+  radial-gradient(ellipse 29% 42% at 26% 52%,#d1e4ee 8%,transparent 84%),
+  radial-gradient(ellipse 35% 44% at 67% 49%,#dfedf2f2 5%,transparent 86%),
+  linear-gradient(transparent 8%,#91b6dce8 46%,#92b9dbe6 62%,transparent 80%) }
+#mist::before { content:''; position:absolute; inset:0; background:
+  radial-gradient(ellipse 24% 19% at 46% 41%,#effaffc4,transparent),
+  radial-gradient(ellipse 25% 24% at 75% 64%,#a1cce1ee,transparent);
+  animation:mist 8s ease-in-out infinite alternate-reverse }
+#stage[data-phase=sleep] #mist { opacity:.55 }
+#stage:is([data-phase=home],[data-phase=done]) #mist { opacity:0 }
+#stage[data-phase=sea] #fox { width:min(36cqw,26cqh); bottom:3%; left:23% }
+#stage[data-phase=sea] #shell { width:min(23cqw,19cqh); bottom:4% }
+#sea :is(#boat,#whale) { top:var(--water); width:min(20cqw,16cqh); translate:-50% -92% }
+#sea :is(#boat,#whale) img { max-height:16cqh; object-fit:contain; align-self:end }
+#whale { left:42% }
+#boat { left:72% }
+#sea img { opacity:.72; filter:brightness(.58) saturate(.55) drop-shadow(0 0 5px #defbff) }
+#sea .found img { filter:drop-shadow(0 3px 4px #08182d55) }
+#sea #bird { width:min(26cqw,21cqh); left:53%; top:34% !important }
+#sea #bird img { width:100% }
+#sea button.guide::after { top:97%; width:24% }
+#sea :is(#boat,#whale).found::before { content:''; position:absolute; bottom:-2%; left:-4%; width:108%; height:9%; border-radius:50%; background:radial-gradient(ellipse,#ccfcff98,transparent 70%) }
+#stage:is([data-phase=home],[data-phase=done]) #fox { display:none }
+#pip { left:33%; width:min(52cqw,61cqh); bottom:3% }
+#map { left:70%; width:min(20cqw,26cqh); bottom:5% }
+#stage[data-phase=home] #crab { left:91%; width:min(15cqw,13cqh); bottom:3% }
+#stage[data-phase=done] #crab { left:75%; width:min(30cqw,30cqh); bottom:6% }
+#again { bottom:4%; right:3%; font-size:32px; border-radius:50%; background:#063b51; border:2px solid #ffe6a9 }
+#caller { position:absolute; left:45%; top:30%; width:min(21cqw,19cqh); z-index:2; pointer-events:none; border-radius:50%; background:#0f5267cf; border:3px solid #ffecad; padding:1%; box-shadow:0 0 18px #76edfcb0 }
+#caller img { transform:scaleX(-1) }
+#caller::before { content:''; position:absolute; bottom:-8%; left:15%; width:21%; height:19%; background:#ffecad; clip-path:polygon(0 100%,30% 0,100% 20%) }
+.talking img, #stage.speech #sample img { animation:talk .47s ease-in-out infinite }
+#pip.talking img { transform-origin:69% 90%; animation:glow 1s infinite }
+#pip.talking::after, #bird.talking::before { content:'❯  ❯'; color:#fff9b4; font:bold clamp(14px,3cqh,36px) system-ui; position:absolute; top:51%; left:57%; rotate:225deg; text-shadow:0 0 6px #ef8134; animation:talk .42s infinite }
+#bird.talking::before { top:70%; left:4% }
+@keyframes talk { 50% { translate:0 -6% } }
+@keyframes glow { 50% { filter:drop-shadow(0 0 14px #ffe39a) brightness(1.13) } }
+#amulet,#pip span,#crab span { display:grid; place-items:center; font:bold min(3cqw,4cqh) Georgia; color:#fff9bf; text-shadow:0 0 5px #00546a }
+#pip span,#crab span { position:absolute; left:46%; top:68%; translate:-50% -50% }
+#crab span { display:none; top:8%; font-size:min(12cqw,10cqh); color:#ffdf65; text-shadow:0 0 10px #ff8e27 }
+#stage[data-phase=done] #crab span { display:block; animation:shine 2s infinite }
+#chart { border:0; padding:0; background:none; color:white; width:min(88vw,68dvh); overflow:visible; margin:auto; top:9dvh }
+#chart::backdrop { background:#02162dd9; backdrop-filter:blur(4px) }
+#chart button,#sample span { display:grid; place-items:center; width:17%; aspect-ratio:1; border-radius:50%; background:radial-gradient(#17acb6,#003458); box-shadow:0 4px 9px #46210199; border:3px solid #ffda7c; font:bold clamp(25px,6vmin,54px) Georgia; color:#fff6bc; translate:-50% -50% }
+#sample { position:absolute; bottom:100%; width:100%; height:20%; pointer-events:none }
+#sample img { width:18%; position:absolute; left:55%; bottom:0 }
+#sample span { position:absolute; left:44%; top:50% }
+#chart #village { top:35%; left:28% }
+#chart #beacon { top:33%; left:73% }
+#chart #secret { top:73%; left:40% }
+#chart #fold { top:2%; left:97%; background:#0b283c; width:11%; font:28px system-ui }
+#chart button.tried { opacity:.6; box-shadow:none }
+#mapCaption:not(:empty) { position:absolute; top:101%; left:50%; translate:-50%; width:90vw; text-align:center; font:600 clamp(13px,2.4vmin,23px) system-ui }
+@media (orientation:portrait) {
+  #whale { left:35% }
+  #boat { left:77% }
+  #sea #bird { top:38% !important }
+  #pip { left:33%; width:min(63cqw,43cqh); bottom:6% }
+  #map { left:80%; bottom:19%; width:31% }
+  #stage[data-phase=home] #crab { left:83%; width:22%; bottom:3% }
+  #stage[data-phase=done] #crab { left:79%; bottom:14% }
+  #caller { left:35%; top:36% }
+}
+@media (prefers-reduced-motion:reduce) {
+  #pip.talking img, #stage.speech #sample img { filter:drop-shadow(0 0 7px gold) }
+}
+
+/* Drawn sleep poses share a fixed paw/amulet anchor. */
+#sleep { width:100%; aspect-ratio:4/3; bottom:0 }
+#sleep img { position:absolute; inset:0 }
+#sleep img+img { opacity:0 }
+#stage[data-phase=sleep] #amulet { bottom:18.5%; left:72% }
+#sleep i { display:none }
+@media (prefers-reduced-motion:no-preference) {
+  #sleep img:first-child { animation:rest 4.4s steps(1) infinite, earBase 8.8s steps(1) infinite }
+  #sleep img:nth-child(2) { animation:inhale 4.4s infinite }
+  #sleep img:nth-child(3) { animation:exhale 4.4s infinite }
+  #sleep img:nth-child(4) { animation:twitch 8.8s steps(1) infinite }
+  #sleep i { display:block; position:absolute; left:86%; top:62%; width:3%; aspect-ratio:1; border-radius:50%; background:radial-gradient(closest-side,#fffbd4,transparent); animation:breath 4.4s ease-out infinite }
+  #sleep i+i { animation-delay:.33s; width:2% }
+}
+@keyframes rest { 0%,75%,100% { opacity:1 } 26%,70% { opacity:0 } }
+@keyframes inhale { 0%,13%,88%,100% { opacity:0 } 26%,75% { opacity:1 } }
+@keyframes exhale { 0%,36%,69%,100% { opacity:0 } 47%,59% { opacity:1 } }
+@keyframes earBase { 0%,93%,96%,100% { visibility:visible } 91%,95% { visibility:hidden } }
+@keyframes twitch { 0%,93%,96%,100% { opacity:0 } 91%,95% { opacity:1 } }
+@keyframes breath { 0%,51%,100% { opacity:0 } 52% { opacity:0; transform:translate(0,0) } 60% { opacity:1 } 96% { opacity:0; transform:translate(520%,-380%) } }
+
+#stage[data-phase=pool] > :not(#pool,#again) { visibility:hidden }
+#stage[data-phase=pool]::after { display:none }
+#pool { position:absolute; inset:0; background:#003246; overflow:hidden; animation:rise .45s ease-out }
+.lagoon { position:absolute; inset:0; height:100%; object-fit:cover }
+#trail { position:absolute; top:54%; left:50%; translate:-50% -50%; width:min(91cqw,123cqh); aspect-ratio:5/3 }
+#trail button, #sibling { left:var(--across); top:var(--down); translate:-50% -50%; width:18%; aspect-ratio:1; border-radius:50%; filter:drop-shadow(0 5px 5px #00232dba) }
+#trail img { height:100%; object-fit:contain }
+#trail .pebble { width:20%; display:grid; place-items:center }
+#trail .pebble img { width:92%; height:92% }
+.pebble svg { position:absolute; inset:0; width:100%; rotate:var(--turn); transition:rotate .28s ease-out; overflow:visible; pointer-events:none }
+.pebble path { fill:none; stroke:#06202c; stroke-width:16; stroke-linecap:round }
+.pebble path+path { stroke:#9edada; stroke-width:9; transition:stroke .3s }
+.pebble.on path+path { stroke:#fff8be; filter:drop-shadow(0 0 5px #ffae21) }
+.pebble.edge::before { content:''; position:absolute; inset:3%; border-radius:50%; border:3px dashed #ffdd89; animation:spin 14s linear infinite }
+@keyframes spin { to { rotate:360deg } }
+#parentCrab span { position:absolute; top:0; left:50%; translate:-50%; color:#ffe67b; font-size:clamp(26px,5vmin,68px); text-shadow:0 0 12px orange; animation:shine 2s infinite }
+#pool.crossing #baby { transition:top .36s ease-in-out,left .36s ease-in-out }
+#baby img { animation:talk 1.8s ease-in-out infinite }
+#pool.reunion #parentCrab { width:31%; left:38%; top:50% }
+#pool.reunion #baby { width:22%; left:66%; top:52%; transition:none }
+#pool.reunion #sibling { position:absolute; width:15%; height:auto; left:83%; top:18%; filter:hue-rotate(35deg) }
+#backPier,#nextPool,#again { width:clamp(44px,7vmin,74px); aspect-ratio:1; font-size:clamp(26px,4vmin,46px); border-radius:50%; border:2px solid #fff3be; background:#073e53da; color:#fff6c1; box-shadow:0 4px 12px #01233599 }
+#backPier { top:max(10px,env(safe-area-inset-top)); left:max(12px,env(safe-area-inset-left)) }
+#nextPool,#again { right:max(4%,env(safe-area-inset-right)); bottom:max(6%,env(safe-area-inset-bottom)); background:#ffdf88; color:#053249; animation:glow 2s infinite }
+#poolStatus { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+@media (orientation:portrait) {
+  #trail { width:min(92cqw,48cqh); aspect-ratio:3/5; top:53% }
+  #trail button { left:var(--down); top:var(--across); width:30% }
+  #trail .pebble { width:33.333% }
+  .pebble svg { rotate:calc(90deg - var(--turn)); transform:scaleY(-1) }
+  #pool.reunion #parentCrab { width:45%; left:25%; top:52% }
+  #pool.reunion #baby { width:33%; left:70%; top:55% }
+  #pool.reunion #sibling { width:26%; left:66%; top:30% }
+}

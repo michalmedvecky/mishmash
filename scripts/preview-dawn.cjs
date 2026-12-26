@@ -40,7 +40,18 @@ async function test(){
   await tap('village');await tap('beacon');await tap('secret')
   if(get('stage').dataset.phase!=='done')throw Error('missing ending')
   await tap('crab')
-  await tap('nextPlace');await tap('nextPlace')
+  await tap('letter')
+  const liftFirst=innerWidth===390||innerWidth===1024||innerWidth===320
+  await tap('nextPlace');await wait(1050)
+  if(liftFirst){
+    await tap('lift')
+    for(const [i,el] of [...get('weights').children].entries()) el.id='weight'+i
+    await tap('weight0');await tap('weight2');await wait(2100)
+    await tap('nextPlace');await wait(1650)
+    await tap('reflect');await tap('trader');await wait(3550)
+    await tap('lift');await wait(800)
+  }
+  await tap('nextPlace')
   await wait(1550)
   await tap('family')
   const ready=async id=>{
@@ -78,18 +89,19 @@ async function test(){
   await tap('sprout')
   for(let i=0;i<3;i++){await tap('bend');await wait(400)}
   await wait(2100)
-  await tap('prevPlace');await wait(1500)
-  await tap('reflect');await tap('cavern');await wait(3500)
-  await tap('prevPlace');await wait(1000)
-  await tap('rope')
+  await tap('skyLine')
+  if(!liftFirst){
+    await wait(1550)
+    await tap('reflect');await tap('cavern');await wait(2200)
+  }
+  await tap(liftFirst?'patch-cloth':'patch-map');await wait(1200)
+  await tap('stamp-crab');await tap('seal77');await tap('launch77')
+  await wait(3900);await tap('unpack77')
   if(get('detail').dataset.kind!=='end')throw Error('missing ending')
-  await tap('continueDay');await tap('nextPlace');await wait(1200)
-  await tap('lift')
-  for(const [i,el] of [...get('weights').children].entries())el.id='weight'+i
-  await tap('weight0');await tap('weight2');await wait(2100)
-  await tap('nextPlace');await wait(1600)
-  await tap('reflect');await tap('trader');await wait(3500)
-  if(get('loot').children.length!==2)throw Error('missing gifts')
+  await tap('tickle');await tap('continueDay')
+  await tap('helpDay')
+  if(get('detail').dataset.kind!=='end')throw Error('hint loop')
+  await tap('continueDay')
   await tap('reset');await tap('newDay')
   if(get('stage').dataset.phase!=='sleep')throw Error('reset')
   checkSleep()

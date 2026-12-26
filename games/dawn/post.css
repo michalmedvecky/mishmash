@@ -1,0 +1,72 @@
+/* Sky post uses the existing stage and one close-up at a time. */
+#mission77 {left:50%;translate:-50%;bottom:3%;height:clamp(44px,11cqh,86px);width:auto;display:flex;align-items:center;gap:6px;padding:4px 12px;color:#ffdf88;background:#09253ee8;border:1px solid #e8b568;border-radius:26px;font:bold 30px Georgia}
+#mission77 img {width:auto;height:100%;max-width:16cqw;object-fit:contain}
+#mission77.complete img:first-child,#mission77.complete span {display:none}
+#journey {width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
+#shore #skyLine {bottom:64%;width:11cqh;transform-origin:top;animation:swing77 2.8s ease-in-out infinite alternate}
+#skyLine::after {content:"";position:absolute;left:48%;bottom:96%;height:40cqh;width:5%;background:repeating-linear-gradient(45deg,#a7541a,#ffe183 5px,#ffe183 6px);z-index:-1}
+#shore #skyLine.starred::before {left:128%;bottom:25%}
+#shore #skyLine.attached {width:15cqh}
+#shore #lift.starred::before {bottom:80%;left:107%}
+#coast.high #dayNote {top:50%}
+#pal.calling {filter:drop-shadow(0 0 6px #fff398);animation:tide .29s alternate infinite}
+#detail:has(.sky77) {background:linear-gradient(#14224c47,#013a5366),var(--coast-image) center/cover}
+#detail:has(.end) {background:linear-gradient(#111c4ebb,#18205262),var(--coast-image) center/cover}
+#detail .sky77 {isolation:isolate}
+#detail .sky77 img {object-fit:contain;filter:drop-shadow(0 1cqh .9cqh #12234285)}
+#detail .sky77 button:active {scale:.96}
+#detail .sky77 button:focus-visible {outline:3px dashed #fff3a1}
+#pipLine,#detail:has(.sky77) #hintDay {position:absolute;top:auto;bottom:2%;left:50%;translate:-50%;width:max-content;max-width:96%;padding:5px 10px;text-align:center;border-radius:14px;background:#041e36ec;font:600 clamp(12px,2.1vmin,18px)/1.2 system-ui;color:#fff4d0;pointer-events:none}
+#pipLine:empty {display:none}
+#bench>.skyShadow {position:absolute;top:3%;left:5%;width:66%;opacity:.7;fill:#0c1b33;filter:blur(.5cqw);animation:pass77 5.3s ease-out both;pointer-events:none}
+.sky77 .falling {position:absolute;left:13%;top:18%;width:42%;animation:land77 2s ease-out both}
+.falling span {position:absolute;right:-11%;bottom:-6%;width:58%;animation:escape77 2.2s ease-in-out both}
+#letter {width:28%;right:10%;top:39%;rotate:12deg;animation:invite77 1.8s infinite alternate}
+#letter::before,#unpack77::before,.scraps button::before {content:'✦';position:absolute;top:-35%;left:40%;font:8cqw Georgia;color:#fff196;text-shadow:0 0 10px #e77600}
+.mend {position:absolute;left:33%;top:9%;width:34%}
+.scraps,.stamps {display:flex;position:absolute;justify-content:center;align-items:center;gap:7cqw;left:8%;width:84%;height:21%;bottom:18%}
+.scraps button,.stamps button {position:relative;width:24%;height:100%}
+.scraps button img,.stamps button img {height:100%}
+.scraps button {animation:invite77 1.4s alternate infinite}
+.stitched .scraps {visibility:hidden}
+.paperPatch {position:absolute;top:55%;left:33%;width:41%;rotate:-8deg;clip-path:ellipse(49% 41% at center)}
+.sky77 .card77 {position:absolute;left:18%;top:15%;width:64%;aspect-ratio:8/5;background:radial-gradient(#fff4d3,#ffe4aa 75%,#c88a38);border:3px solid #9a5d26;box-shadow:0 1cqh 3cqh #121e3a8c,inset 0 0 1.5cqh #9760279c;border-radius:8%;touch-action:none;cursor:crosshair;overflow:hidden}
+.sky77 .card77 svg {position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#095774;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.sky77 .card77 img {width:46%;height:78%;margin:6% auto}
+.card77.blank::after {content:'✎';position:absolute;top:24%;left:40%;font:14cqw/1 Georgia;color:#9e6339;pointer-events:none}
+#undo77 {top:37%;left:1%;width:15%;font:700 8cqw Georgia;background:#092d4ae0;border-radius:50%}
+.stamps {width:61%;left:5%;gap:3%;bottom:16%}
+.stamps button {width:31%;height:88%;background:#063451d4;border-radius:30%;border:1px solid #e9c483}
+#seal77 {right:7%;width:23%;bottom:18%;animation:invite77 1.4s infinite alternate}
+#seal77:disabled {opacity:.42;animation:none}
+#launch77,#unpack77 {left:32%;width:36%;bottom:20%;aspect-ratio:1/1.45}
+#launch77::before,#unpack77::after {content:'';position:absolute;bottom:70%;height:100%;left:49%;width:4%;background:repeating-linear-gradient(45deg,#9b5012,#ffe18b 5px,#9b5012 10px);z-index:-1}
+.parcel77 {position:absolute;left:0;bottom:0;width:100%}
+.parcel77>img:last-child {position:absolute;top:28%;left:23%;width:54%;rotate:-7deg}
+.pull77 {position:absolute;top:-6%;left:30%;width:40%;background:#153851;border-radius:50%;color:#fff1b7;font:8cqw Georgia;animation:invite77 1s infinite alternate}
+.away #launch77 {animation:up77 1.55s ease-in forwards}
+#unpack77 {animation:down77 1s ease-out both}
+#unpack77::before {top:11%;left:110%}
+.tip77 {position:absolute;width:63%;top:-3%;right:-17%;rotate:7deg}
+.returnedCard {position:absolute;inset:14% 0 auto;height:43%;rotate:-5deg}
+.returnedCard .card77 {width:44%;left:21%;top:4%;cursor:auto}
+.returnedCard span {position:absolute;left:58%;top:26%;width:20%;rotate:17deg}
+.pair77 {position:absolute;bottom:12%;width:39%;left:3%}
+#tickle {width:31%;bottom:15%;left:46%;aspect-ratio:1}
+#tickle img:first-child {position:absolute;width:61%;bottom:0;left:3%;transition:translate .4s}
+#tickle img+img {position:absolute;bottom:0;width:100%;transition:rotate .35s;transform-origin:bottom left}
+#tickle.peek img:first-child {translate:58% -24%}
+#tickle.peek img+img {rotate:-34deg}
+#detail .end #continueDay {bottom:17%;right:3%}
+#detail .end .skyShadow {animation-delay:.7s}
+@keyframes swing77 {from{rotate:-6deg}to{rotate:6deg}}
+@keyframes pass77 {0%{translate:-125%}100%{translate:170%}}
+@keyframes invite77 {to{translate:0 -7%;filter:drop-shadow(0 0 7px #ffe58d)}}
+@keyframes land77 {0%{translate:0 -145%}48%{translate:0 0}63%{translate:0 -22%}100%{translate:0 0}}
+@keyframes escape77 {0%{translate:0 120%}45%{translate:-58% -97%}65%{translate:-58% -97%}100%{translate:0 0}}
+@keyframes up77 {to{translate:0 -170%}}
+@keyframes down77 {from{translate:0 -170%}}
+@media(prefers-reduced-motion:reduce){
+  #detail .sky77 *,#coast #skyLine {animation:none!important;transition:none!important}
+  #bench>.skyShadow {width:32%;left:55%;top:2%}
+}

@@ -53,6 +53,7 @@
   }
   $('sound').onclick=()=>{
     muted=!muted
+    if(muted) day.quiet()
     $('sound').setAttribute('aria-pressed',String(!muted))
     if (muted) { voice.pause(); ctx?.suspend() }
     else { play('tap'); if(line) speak(line) }
@@ -163,7 +164,7 @@
     drawOnce()
   }
   let restoring=true
-  const day=createDay({play,reduced,openPool(){
+  const day=createDay({play,reduced,muted:()=>muted,subtitles:()=>subtitles,openPool(){
     $('coast').hidden=true
     change('pool')
     pool.enter(day.state.level,day.state.angles)
@@ -369,7 +370,7 @@
   }
   $('again').onclick=()=>shore(true)
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden) { ctx?.suspend(); voice.pause() }
+    if(document.hidden) { day.quiet(); ctx?.suspend(); voice.pause() }
     else if(!muted) { ctx?.resume(); if(line) speak(line) }
   })
   restart()

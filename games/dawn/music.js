@@ -32,6 +32,7 @@ function makeSound(ctx) {
     osc.stop(t+duration+.01)
   }
   const phrases = {
+    arrive:[12,7,0,-5,7], up:[0,7,12,16,19,24,28,31], answer:[31,28,24,19,16,12,7,0,14],
     wake:[0,7,12,16], shell:[12,19], gem:[16,19,24], fit:[0,7,16,19,24],
     boat:[19,19], crab:[19,16,19], tap:[7],
     home:[0,7,12,16,19,16,14,12,7,12], map:[12,14,16,24]

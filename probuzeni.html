@@ -5,6 +5,7 @@
 <title>Oria · Mimův první den</title>
 <link rel="stylesheet" href="games/dawn/dawn.css">
 <link rel="stylesheet" href="games/dawn/day.css">
+<link rel="stylesheet" href="games/dawn/post.css">
 <main id="stage" data-phase="sleep" aria-label="Oria – Mimův první den">
   <div id="land">
     <picture><source media="(orientation:portrait)" srcset="games/dawn/bay.webp"><img alt="" src="games/home/pier-twilight.webp"></picture>
@@ -64,6 +65,7 @@
       <button id="sprout" aria-label="Zavlažit rostlinku"><img src="games/dawn/sprout.webp" alt=""></button>
       <button id="vine" aria-label="Vyšplhat po liáně"><img src="games/dawn/vine.webp" alt=""></button>
       <button id="reflect" aria-label="Zrcadlo na římse"><img src="games/dawn/mirror.webp" alt=""></button>
+      <button id="skyLine" aria-label="Chytit lano nad liánou"><img src="games/dawn/loop.webp" alt=""></button>
       <div id="loot"></div>
       <div id="walker"><img src="games/dawn/mimo1.webp" alt="Mimo"></div>
       <img id="pal" src="games/dawn/pip.webp" alt="Pip">
@@ -71,6 +73,7 @@
     <div id="fireflies"></div>
     <button id="prevPlace" aria-label="Doleva">‹</button>
     <button id="nextPlace" aria-label="Doprava">›</button>
+    <button id="mission77" aria-label="Co potřebuje košík?"><img src="games/dawn/torn.webp" alt=""><span>›</span><img id="need77" alt=""></button>
     <output id="journey" aria-live="polite"></output>
     <button id="helpDay" aria-label="Pip napoví">?</button>
     <output id="dayNote" hidden></output>
@@ -79,6 +82,7 @@
     <button id="quitDetail" aria-label="Zpět na pobřeží">×</button>
     <div id="bench"></div>
     <button id="assist" aria-label="Pip pomůže"><img src="games/dawn/pip.webp" alt="">?</button>
+    <output id="pipLine" aria-live="polite"></output>
     <output id="hintDay" aria-live="polite"></output>
   </dialog>
   <dialog id="confirmDay"><p>Začít celý den znovu?</p><button id="keepDay">Pokračovat</button><button id="newDay">Od začátku</button></dialog>
@@ -114,6 +118,7 @@
 </nav>
 <script src="games/dawn/music.js"></script>
 <script src="games/dawn/pool.js"></script>
+<script src="games/dawn/post.js"></script>
 <script src="games/dawn/day.js"></script>
 <script src="games/dawn/dawn.js"></script>
 </html>
